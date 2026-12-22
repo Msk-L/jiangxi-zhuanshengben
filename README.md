@@ -4,7 +4,7 @@
 
 ## 下载方式
 
-- **安卓 APK（推荐）**：下载本仓库的 `jiangxi-zhuanshengben.apk` 直接安装（APK 文件由仓库维护者手动上传至本仓库根目录）。应用名为「专升本」，约 81KB。安装时安卓可能提示「未知来源」或自签名风险，这是因为 APK 未上架应用商店、由开发者自签名，允许安装即可；不放心的话可用下面的网页版，功能完全一致。
+- **安卓 APK（推荐）**：[直接下载 jiangxi-zhuanshengben.apk](https://github.com/Msk-L/jiangxi-zhuanshengben/raw/main/jiangxi-zhuanshengben.apk) 后安装。应用名为「专升本」，版本 1.0.3，约 85KB。安装时安卓可能提示「未知来源」或自签名风险，这是因为 APK 未上架应用商店、由开发者自签名，允许安装即可；不放心的话可用下面的网页版，功能完全一致。
 - **网页版**：下载 `index.html` 单个文件，用手机或电脑浏览器打开即可，无需安装。
 
 > 中国大陆用户提示：GitHub 在部分网络下打开较慢，可多刷新几次，或请已下载的朋友直接转发 APK / `index.html` 单个文件，转发后离线即可使用，不依赖 GitHub。
