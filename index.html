@@ -50,6 +50,14 @@ function seedState(){
 }
 var state;
 try { state = JSON.parse(localStorage.getItem(LS_KEY)) || seedState(); } catch(e){ state = seedState(); }
+if(!state || typeof state!=='object') state=seedState();
+if(!state.history) state.history={};
+if(!state.attempts) state.attempts={};
+if(!state.memorized) state.memorized=[];
+if(!state.dictation) state.dictation={};
+if(!state.targetDate) state.targetDate=DATA.countdown.targetDate;
+if(!state.status) state.status=DATA.countdown.status;
+if(state.professional && !subjectOf(state.professional)) state.professional=null;
 if(!state.wrong){
   state.wrong = {};
   Object.keys(state.history||{}).forEach(function(key){
@@ -158,6 +166,7 @@ function newPoints(){
   return allPoints().filter(function(p){ return mem[p.id] && !state.dictation[p.id]; });
 }
 function render(){
+ try{
   if(timer){ clearInterval(timer); timer=null; }
   if(view.name==="picker" || !state.professional) renderPicker();
   else if(view.name==="home") renderHome();
@@ -171,6 +180,10 @@ function render(){
   else if(view.name==="wrongDone") renderWrongDone();
   else if(view.name==="wrongEmpty") renderWrongEmpty();
   window.scrollTo(0,0);
+ }catch(e){
+  app.innerHTML='<section class="card"><h1>页面加载出错</h1><p class="dim" style="line-height:1.7">已保存的进度不会丢失。点下面按钮重新选择科目即可恢复。</p><p><button class="btn btn-p" id="recover">重新选择科目</button></p></section>';
+  document.getElementById("recover").onclick=function(){ state.professional=null; save(); view={name:"picker"}; render(); };
+ }
 }
 
 function renderPicker(){
@@ -204,7 +217,7 @@ function renderHome(){
   html += '<section class="card"><p class="dim" style="margin:0">距离统一考试还有</p>'
     + '<p style="margin:8px 0 0"><span id="cd-days" style="font-size:88px;font-weight:650;line-height:1;letter-spacing:-.04em">'+r.days+'</span> <span class="acc" style="font-size:28px;font-weight:600">天</span></p>'
     + '<p class="dim" style="font-variant-numeric:tabular-nums">考试日 '+esc(state.targetDate)+' 09:00 · 还剩 <span id="cd-hms">'+pad(r.hours)+':'+pad(r.minutes)+':'+pad(r.seconds)+'</span></p>'
-    + '<p class="dim small">这是离线快照（导出于 '+esc(DATA.exportedAt.slice(0,10))+'），进度只存在这个文件里，不与空间自动同步；联网时请以空间为准，官方公布日期后重新下载一份即可。</p></section>';
+    + '<p class="dim small">进度保存在本机，不与空间自动同步；官方公布考试日期后，更新应用即可。</p></section>';
   var proSubject = subjectOf(state.professional);
   html += '<div class="row" style="margin:28px 4px 0;justify-content:space-between"><h2>备考科目</h2><button class="btn" id="change-pro">更换专业科目</button></div>'
     + '<p class="dim small" style="margin:4px">你要考的四科：公共基础合卷「政治+英语+信息技术」（150 分钟、共 300 分）+ 专业科目《'+esc(proSubject?proSubject.fullName:"")+'》（150 分、120 分钟，九选一）。范围与题型按 2027 年考试说明，2028 年以当年为准。点击科目刷题，进度按刷题效果预测；更换专业科目不会清除任何科目的进度。</p><div class="grid">';
