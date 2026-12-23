@@ -65,6 +65,16 @@ main{padding-bottom:124px}
 .warn-modal{position:relative}
 .warn-x{position:absolute;top:12px;right:12px;width:40px;height:40px;display:grid;place-items:center;border:1px solid rgba(244,63,94,.55);border-radius:12px;background:rgba(244,63,94,.14);color:#f43f5e;font-size:26px;font-weight:700;line-height:1;cursor:pointer}
 .warn-x:hover{background:rgba(244,63,94,.24)}
+.pick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.pick-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;padding:26px 8px 22px;border-radius:18px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font:inherit;box-shadow:var(--hi);transition:border-color .15s,box-shadow .15s}
+.pick-card svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pick-card b{font-size:16px;font-weight:700}
+.pick-card .pick-sub{font-size:11px;color:var(--dim)}
+.pick-card.sel{border-color:#4f7cff;box-shadow:0 0 0 1px #4f7cff,0 0 22px rgba(79,124,255,.45)}
+.pick-check{position:absolute;top:10px;right:10px;width:24px;height:24px;border-radius:50%;background:#3b6cff;color:#fff;display:grid;place-items:center;font-size:14px;font-weight:800}
+.pick-tip{margin-top:16px;padding:16px 18px;border-radius:16px;border:1px solid var(--border);background:var(--card);color:var(--dim);line-height:1.7;font-size:14px}
+.pick-start{width:100%;margin-top:18px;min-height:58px;border:0;border-radius:16px;background:linear-gradient(90deg,#3b6cff,#7c4dff);color:#fff;font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 14px 34px -12px rgba(90,90,255,.65)}
+@media(max-width:420px){.pick-card b{font-size:14px}.pick-card svg{width:28px;height:28px}}
 </style>
 </head>
 <body>
@@ -379,28 +389,45 @@ function render(){
  }
 }
 
+function subjectIcon(key){
+  var paths={
+    yuwen:'<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
+    jingjixue:'<path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/>',
+    falv:'<path d="M12 3v18"/><path d="M5 7h14"/><path d="m5 7-3 6a3.5 3.5 0 0 0 6 0L5 7Z"/><path d="m19 7-3 6a3.5 3.5 0 0 0 6 0l-3-6Z"/><path d="M8 21h8"/>',
+    jiaoyuxue:'<path d="M22 9 12 4 2 9l10 5 10-5Z"/><path d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/><path d="M22 9v5"/>',
+    gaoshu:'<path d="M18 4H6l6 8-6 8h12"/>',
+    huaxue:'<path d="M9 3h6"/><path d="M10 3v6L4.5 19a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V3"/><path d="M7.5 14h9"/>',
+    jiepou:'<path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6.5 5.4 5.4 0 0 1 21.3 12C19 16.4 12 21 12 21Z"/><path d="M3 12h4l2-3 3 6 2-3h7"/>',
+    guanlixue:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>',
+    yishu:'<circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="15.5" cy="10" r="1"/><path d="M12 21a2.5 2.5 0 0 1 0-5h2a4 4 0 0 0 4-4"/>'
+  };
+  return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(paths[key]||paths.yuwen)+'</svg>';
+}
 function renderPicker(){
+  if(!view.pickKey || !subjectOf(view.pickKey)) view.pickKey=state.professional||'gaoshu';
+  var sel=subjectOf(view.pickKey);
   var html = '<div class="row"><span class="chip">'+examYear()+' · 江西专升本</span><span class="chip acc">离线版 · 无需网络</span></div>';
-  html += '<section class="card"><h2>先选考试年份</h2>'+yearPickerHtml()+'</section>';
   html += '<h1 style="margin-top:20px;font-size:26px">'+(state.professional?"更换专业科目":"先选你的专业科目")+'</h1>'
-    + '<p class="dim" style="line-height:1.7;max-width:680px">江西专升本考四科：公共基础合卷「政治 + 英语 + 信息技术」（150 分钟、满分 300 分、每门 100 分）所有考生必考；专业基础及技能知识科目从下面九科中选一科（150 分、120 分钟），按你报考的专业类别选。选好后首页显示政治、英语、信息技术 + 你选的专业科目，之后随时能换，更换不会清除任何科目的进度。</p>'
-    + '<div class="grid" style="margin-top:20px">';
+    + '<p class="dim" style="line-height:1.7;max-width:680px">公共基础合卷「政治 + 英语 + 信息技术」必考；专业科目从下面九科中选一科（150 分、120 分钟），按你报考的专业类别选。</p>'
+    + '<section class="card"><h2>考试年份</h2>'+yearPickerHtml()+'</section>'
+    + '<div class="pick-grid">';
   professionalSubjects().forEach(function(s){
-    var ins = insight(s.key); var isCur = state.professional===s.key;
-    html += '<section class="card" style="margin-top:0'+(isCur?';border-color:var(--accent2)':'')+'">'
-      + '<div class="row" style="justify-content:space-between"><h2>'+esc(s.fullName)+'</h2><span><b style="font-size:22px">150</b> <span class="dim">分</span></span></div>'
-      + '<p class="row" style="margin:10px 0"><span class="chip dim">120 分钟 · 单独一卷</span>'
-      + (isCur?'<span class="chip acc">当前选择</span>':'')
-      + (ins.answered?'<span class="chip gold">已刷 '+ins.answered+' 题'+(ins.predicted!==null?' · 预测 '+ins.predicted+'%':'')+'</span>':'')
-      + '</p><p class="dim small" style="line-height:1.7">'+esc(s.focus)+'</p>'
-      + (s.questionTypes?'<p class="dim small">题型：'+esc(s.questionTypes)+'</p>':'')
-      + '<p style="margin:14px 0 0"><button class="btn '+(isCur?'':'btn-p')+'" data-pick="'+s.key+'" style="width:100%">'+(isCur?'继续考这一科':'选这一科')+'</button></p></section>';
+    var ins = insight(s.key); var isSel = view.pickKey===s.key;
+    html += '<button type="button" class="pick-card'+(isSel?' sel':'')+'" data-pick="'+s.key+'" aria-pressed="'+isSel+'">'
+      + (isSel?'<span class="pick-check">✓</span>':'')
+      + subjectIcon(s.key)
+      + '<b>'+esc(s.name)+'</b>'
+      + '<span class="pick-sub">'+(ins.answered?'已刷 '+ins.answered+' 题':'150 分 · 120 分钟')+'</span>'
+      + '</button>';
   });
-  html += '</div>';
-  if(state.professional) html += '<p style="margin-top:18px"><button class="btn" id="pick-cancel">取消更换，返回首页</button></p>';
+  html += '</div>'
+    + '<div class="pick-tip">之后随时可以更换专业科目，已刷的题、错题和背诵进度都会保留，不会清零。</div>'
+    + '<button type="button" class="pick-start" id="pick-start">以「'+esc(sel?sel.name:'')+'」开始备考 →</button>';
+  if(state.professional) html += '<p style="margin-top:14px"><button class="btn" id="pick-cancel">取消更换，返回首页</button></p>';
   app.innerHTML = html;
   bindYearPicker();
-  app.querySelectorAll("[data-pick]").forEach(function(b){ b.onclick=function(){ state.professional=b.getAttribute("data-pick"); save(); view={name:"home"}; render(); }; });
+  app.querySelectorAll("[data-pick]").forEach(function(b){ b.onclick=function(){ view.pickKey=b.getAttribute("data-pick"); renderPicker(); }; });
+  document.getElementById("pick-start").onclick=function(){ state.professional=view.pickKey; save(); view={name:"home"}; render(); };
   var cancel=document.getElementById("pick-cancel");
   if(cancel) cancel.onclick=function(){ view={name:"home"}; render(); };
 }
@@ -1089,7 +1116,7 @@ function renderMine(){
     +'<p><button class="btn" id="change-pw">修改密码并保存新账号图片</button></p></section>'
     +'<section class="card"><h2>账号</h2><p class="dim small" style="line-height:1.7">退出登录后需要输入账号密码才能再进入；进度仍保存在本机该账号下，不会被删除。不同账号的选科和进度互相隔离。</p>'
     +'<p><button class="btn" id="logout">退出登录</button></p>'
-    +'<p class="dim small">专升本（适用江西）1.3.0 · 离线可用 · 进度不上传任何服务器</p></section>';
+    +'<p class="dim small">专升本（适用江西）1.3.1 · 离线可用 · 进度不上传任何服务器</p></section>';
   app.innerHTML=html;
   bindYearPicker();
   document.getElementById("mine-home").onclick=function(){ view={name:state.professional?"home":"picker"}; render(); };
