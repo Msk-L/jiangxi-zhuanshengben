@@ -6,7 +6,7 @@
 
 ### 安卓手机（APK，推荐）
 
-1. 点这里直接下载：[jiangxi-zhuanshengben.apk](https://github.com/Msk-L/jiangxi-zhuanshengben/raw/main/jiangxi-zhuanshengben.apk)（应用名「专升本」，版本 1.3.1，约 185KB）。
+1. 点这里直接下载：[jiangxi-zhuanshengben.apk](https://github.com/Msk-L/jiangxi-zhuanshengben/raw/main/jiangxi-zhuanshengben.apk)（应用名「专升本」，版本 1.3.2，约 185KB）。
 2. 下载后点开 APK 安装。安卓可能提示「未知来源」或自签名风险，这是因为 APK 未上架应用商店、由开发者自签名；确认文件来自本仓库后，允许本次安装即可。不放心的话用下面的网页版，功能完全一致。
 3. 装好后断网也能用：选科、刷题、错题本、必背默写、账号与备份都在本机，不加载任何外部资源。
 4. 升级时直接覆盖安装新版 APK，不要先卸载旧版（卸载会清掉账号和进度）；升级前建议先在「我的」里导出一份备份。
