@@ -69,6 +69,15 @@ main{padding-bottom:124px}
 </head>
 <body>
 <main id="app"></main>
+<script>(function(){try{
+if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
+var m=document.createElement("link");m.rel="manifest";m.href="manifest.webmanifest";document.head.appendChild(m);
+var a=document.createElement("link");a.rel="apple-touch-icon";a.href="icon.svg";document.head.appendChild(a);
+var meta=document.createElement("meta");meta.name="apple-mobile-web-app-capable";meta.content="yes";document.head.appendChild(meta);
+var meta2=document.createElement("meta");meta2.name="apple-mobile-web-app-title";meta2.content="专升本";document.head.appendChild(meta2);
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}
+}catch(e){}})();</script>
+
 <button id="theme-toggle" aria-label="切换深浅色" title="切换深浅色"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
 <script>(function(){try{var t=localStorage.getItem("zsb-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}var b=document.getElementById("theme-toggle");b.addEventListener("click",function(){var cur=document.documentElement.getAttribute("data-theme");if(!cur)cur=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";var next=cur==="dark"?"light":"dark";document.documentElement.setAttribute("data-theme",next);try{localStorage.setItem("zsb-theme",next);}catch(e){}});})();</script>
 
