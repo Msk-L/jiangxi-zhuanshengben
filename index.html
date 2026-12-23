@@ -65,6 +65,11 @@ main{padding-bottom:124px}
 .warn-modal{position:relative}
 .warn-x{position:absolute;top:12px;right:12px;width:40px;height:40px;display:grid;place-items:center;border:1px solid rgba(244,63,94,.55);border-radius:12px;background:rgba(244,63,94,.14);color:#f43f5e;font-size:26px;font-weight:700;line-height:1;cursor:pointer}
 .warn-x:hover{background:rgba(244,63,94,.24)}
+.star-modal{position:relative;max-width:520px;margin:12vh auto 24px;background:var(--card2)}
+.star-x{position:absolute;top:12px;right:12px;width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--border);border-radius:12px;background:var(--chip);color:var(--text);font-size:26px;font-weight:700;line-height:1;cursor:pointer}
+.star-x:hover{border-color:var(--line2);background:var(--card)}
+.star-ico{width:52px;height:52px;display:grid;place-items:center;border-radius:16px;background:rgba(245,197,66,.14);border:1px solid rgba(245,197,66,.45);color:#f5c542;margin-bottom:14px}
+.star-ico svg{width:28px;height:28px;fill:currentColor;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
 .pick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
 .pick-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;padding:26px 8px 22px;border-radius:18px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font:inherit;box-shadow:var(--hi);transition:border-color .15s,box-shadow .15s}
 .pick-card svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -4797,7 +4802,7 @@ function seedState(){
   DATA.subjects.forEach(function(s){ attempts[s.key] = s.attempts; });
   var wrong = {};
   (DATA.wrongQuestions||[]).forEach(function(w){ wrong[w.key+":"+w.questionId] = {key:w.key,questionId:w.questionId,wrongCount:w.wrongCount,lastWrongAt:w.lastWrongAt,lastChoice:w.lastChoice,mastered:!!w.mastered}; });
-  return { history: DATA.quizHistory, attempts: attempts, memorized: DATA.memorizedPointIds.slice(), dictation: dict, wrong: wrong, targetDate: DATA.countdown.targetDate, status: DATA.countdown.status, professional: DATA.selectedProfessional || null, examYear: 2028 };
+  return { history: DATA.quizHistory, attempts: attempts, memorized: DATA.memorizedPointIds.slice(), dictation: dict, wrong: wrong, targetDate: DATA.countdown.targetDate, status: DATA.countdown.status, professional: DATA.selectedProfessional || null, examYear: 2028, starPrompt: {firstUseAt:null,lastShownAt:null,starred:false} };
 }
 function normalizeStateObj(state){
 
@@ -4825,6 +4830,9 @@ function normalizeStateObj(state){
   if(typeof state.targetDate!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(state.targetDate) || isNaN(new Date(state.targetDate+"T09:00:00+08:00").getTime())) state.targetDate = DATA.countdown.targetDate;
   if(state.status!=='official' && state.status!=='manual' && state.status!=='estimate') state.status = DATA.countdown.status;
   state.deleteWarnShown = !!state.deleteWarnShown;
+  if(!state.starPrompt || typeof state.starPrompt!=='object' || Array.isArray(state.starPrompt)) state.starPrompt = {firstUseAt:null,lastShownAt:null,starred:false};
+  ['firstUseAt','lastShownAt'].forEach(function(f){ var v=state.starPrompt[f]; if(typeof v!=='number' || !isFinite(v) || v<=0) state.starPrompt[f]=null; });
+  state.starPrompt.starred = !!state.starPrompt.starred;
   if(typeof state.examYear!=='number' || !isFinite(state.examYear) || state.examYear<2027 || state.examYear>2035) state.examYear = parseInt(String(state.targetDate||'2028').slice(0,4),10) || 2028;
   var proKeys = ["yuwen","jingjixue","falv","jiaoyuxue","gaoshu","huaxue","jiepou","guanlixue","yishu"];
   if(proKeys.indexOf(state.professional)<0) state.professional = null;
@@ -5244,6 +5252,7 @@ function renderHome(){
   document.getElementById("reset-date").onclick=function(){ state.targetDate=examYear()+"-03-26"; state.status="estimate"; save(); render(); };
   document.getElementById("reset").onclick=function(){ if(confirm("恢复为初始快照？当前账号之后的进度会被清掉。")){ state=seedState(); save(); render(); } };
   maybeShowDeleteWarn();
+  maybeShowStarPrompt();
 }
 function maybeShowDeleteWarn(){
   if(state.deleteWarnShown) return;
@@ -5265,6 +5274,44 @@ function maybeShowDeleteWarn(){
   overlay.querySelector("#warn-close").onclick=function(){ dismiss(false); };
   overlay.querySelector("#warn-x").onclick=function(){ dismiss(false); };
   overlay.querySelector("#warn-export").onclick=function(){ dismiss(true); };
+}
+
+var STAR_URL="https://github.com/Msk-L/jiangxi-zhuanshengben";
+var STAR_DELAY_MS=3*24*60*60*1000, STAR_INTERVAL_MS=21*24*60*60*1000, STAR_ANSWERED_MIN=50;
+function maybeShowStarPrompt(){
+  if(!currentAccount() || pendingCred) return;
+  var sp=state.starPrompt;
+  if(!sp || sp.starred) return;
+  var now=Date.now();
+  if(!sp.firstUseAt){ sp.firstUseAt=now; save(); }
+  var answered=Object.keys(state.history||{}).reduce(function(n,k){return n+(state.history[k]||[]).length;},0);
+  var usedLongEnough=(now-sp.firstUseAt)>=STAR_DELAY_MS;
+  if(!usedLongEnough && answered<STAR_ANSWERED_MIN) return;
+  if(sp.lastShownAt && (now-sp.lastShownAt)<STAR_INTERVAL_MS) return;
+  if(document.getElementById("delete-warn") || document.getElementById("star-prompt") || document.querySelector(".modal-overlay")) return;
+  setTimeout(function(){
+    if(state.starPrompt.starred) return;
+    if(document.getElementById("delete-warn") || document.getElementById("star-prompt") || document.querySelector(".modal-overlay")) return;
+    if(view.name!=="home") return;
+    var overlay=document.createElement("div");
+    overlay.className="modal-overlay"; overlay.id="star-prompt";
+    overlay.innerHTML='<section class="card star-modal" role="dialog" aria-modal="true" aria-label="支持一下">'
+      +'<button type="button" class="star-x" id="star-x" aria-label="关闭提示">×</button>'
+      +'<div class="star-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.4l-5.8 3-1.1-6.4L.4 9.4l6.5-.9Z"/></svg></div>'
+      +'<h1 style="font-size:24px;padding-right:48px;margin:0">觉得好用吗？</h1>'
+      +'<p class="dim" style="line-height:1.8;margin-top:12px">如果你觉得这个应用好用、对你的备考有帮助，可以到 GitHub 给我点个 Star 支持一下。完全自愿，不点也不影响任何功能，谢谢你使用它。</p>'
+      +'<p class="row" style="margin-top:18px;flex-wrap:wrap"><button class="btn btn-p" id="star-go" style="flex:1 1 100%">去 GitHub 点 Star</button>'
+      +'<button class="btn" id="star-done" style="flex:1">已点 Star</button>'
+      +'<button class="btn" id="star-later" style="flex:1">稍后再说</button></p>'
+      +'<p class="dim small" style="margin-top:12px">关闭后至少 3 周内不会再弹；点「已点 Star」后永远不再弹。</p></section>';
+    document.body.appendChild(overlay);
+    state.starPrompt.lastShownAt=Date.now(); save();
+    function dismiss(){ overlay.remove(); }
+    overlay.querySelector("#star-x").onclick=dismiss;
+    overlay.querySelector("#star-later").onclick=dismiss;
+    overlay.querySelector("#star-done").onclick=function(){ state.starPrompt.starred=true; save(); dismiss(); };
+    overlay.querySelector("#star-go").onclick=function(){ dismiss(); if(window.AndroidBridge && AndroidBridge.openUrl){ AndroidBridge.openUrl(STAR_URL); } else window.open(STAR_URL,"_blank"); };
+  },1200);
 }
 function subjectOf(key){ return DATA.subjects.filter(function(s){return s.key===key;})[0]; }
 function renderSubject(){
@@ -6017,7 +6064,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE=11, APP_VERSION_NAME="1.4.0";
+var APP_VERSION_CODE=12, APP_VERSION_NAME="1.4.1";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 function checkUpdate(manual){
   fetch(UPDATE_URL,{cache:"no-store"}).then(function(r){return r.json();}).then(function(v){

@@ -1,6 +1,6 @@
 {
-  "versionCode": 11,
-  "versionName": "1.4.0",
+  "versionCode": 12,
+  "versionName": "1.4.1",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/raw/main/jiangxi-zhuanshengben.apk",
-  "notes": "题库大扩充：12科客观题共11319题（每科822-1070题），抽题优先未刷题目不再重复；新增主观题180道，上传答题图片可AI评价（在「我的」配置API）；应用内可检查更新。"
+  "notes": "新增 GitHub Star 支持弹窗：使用满3天或刷题满50题后才可能出现，可关闭（至少3周内不再弹），点「已点 Star」后永远不再弹，不强制。"
 }
