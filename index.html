@@ -111,8 +111,8 @@ main{max-width:560px;padding:18px 18px 124px}
 .sec h3{font-size:16px;font-weight:650;letter-spacing:-.01em;margin:0}
 .sec span{font-size:12px;color:var(--dim)}
 .sec button{font-size:12.5px;color:var(--accent2);font-weight:550;display:inline-flex;align-items:center;gap:2px;padding:4px 2px;min-height:32px;background:none;border:0;cursor:pointer;font:inherit}
-.subj{padding:17px;text-align:left;width:100%;margin-top:0;font:inherit;color:var(--text);cursor:pointer;transition:border-color .18s,background .18s,transform .18s}
-.subj:hover{border-color:var(--line2);background:var(--card2)}.subj:active{transform:scale(.985)}
+.subj{padding:17px;text-align:left;width:100%;margin-top:0;font:inherit;color:var(--text);transition:border-color .18s,background .18s,transform .18s}
+.subj:hover{border-color:var(--line2)}
 .subj .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}
 .s-ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--border);box-shadow:var(--hi)}
 .s-ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -120,7 +120,17 @@ main{max-width:560px;padding:18px 18px 124px}
 .subj .pct small{font-size:11.5px;color:var(--dim);font-weight:550}
 .subj h4{font-size:15.5px;font-weight:650;margin:0 0 3px}
 .subj p{font-size:12px;color:var(--dim);margin:0 0 12px}
-.subj .bar{height:4px}
+.subj .bar{height:4px;display:block}
+.subj-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.subj-act{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:42px;padding:10px 4px;border-radius:13px;border:1px solid var(--border);background:var(--chip);box-shadow:var(--hi);color:var(--text);font:inherit;font-size:13px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer;transition:border-color .15s,background .15s,transform .1s}
+.subj-act svg{width:14px;height:14px;flex:none}
+.subj-act:hover{border-color:var(--line2);background:var(--card2)}
+.subj-act:active{transform:scale(.97)}
+.subj-act.primary{color:#0a0f1e;border-color:rgba(160,180,255,.45);background:linear-gradient(180deg,#9db8ff,#6e8cff);box-shadow:0 10px 22px -10px rgba(110,140,255,.65),inset 0 1px 0 rgba(255,255,255,.5)}
+:root[data-theme=light] .subj-act.primary{background:linear-gradient(180deg,#5b7fff,#3b63e6);color:#fff}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .subj-act.primary{background:linear-gradient(180deg,#5b7fff,#3b63e6);color:#fff}}
+@media(max-width:400px){.subj{padding:14px}.subj-actions{gap:7px}.subj-act{font-size:12.5px;gap:4px;padding:9px 2px;min-height:40px}.subj-act svg{width:13px;height:13px}}
+.subj-act .act-badge{position:absolute;top:-7px;right:-5px;min-width:20px;height:20px;padding:0 6px;display:grid;place-items:center;border-radius:999px;background:#fb7185;color:#fff;font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;box-shadow:0 4px 10px -2px rgba(251,113,133,.65)}
 .quick{padding:6px;margin-top:0}
 .q-row{display:flex;align-items:center;gap:13px;width:100%;padding:12px 11px;border-radius:15px;text-align:left;transition:background .15s;min-height:56px;background:none;border:0;font:inherit;color:var(--text);cursor:pointer}
 .q-row:hover{background:var(--card2)}
@@ -552,7 +562,9 @@ function uiIcon(name){
     info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
     target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
     x:'<path d="M18 6 6 18M6 6l12 12"/>',
-    arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>'
+    arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+    play:'<path d="m6 4 14 8-14 8z"/>',
+    xbook:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="m9.5 8 5 5M14.5 8l-5 5"/>'
   };
   return '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">'+(paths[name]||'')+'</svg>';
 }
@@ -635,11 +647,18 @@ function renderHome(){
   displayedSubjects().forEach(function(s){
     var ins = insight(s.key); var meta = subjectMeta(s.key);
     var pct = ins.predicted===null?0:ins.predicted;
-    html += '<button type="button" class="card subj" data-go="'+s.key+'">'
+    var wrongN = wrongItems(false).filter(function(i){return i.w.key===s.key;}).length;
+    html += '<div class="card subj">'
       + '<span class="top"><span class="s-ic '+meta[0]+'">'+subjectIcon(s.key)+'</span>'
       + '<span class="pct">'+(ins.predicted===null?'—':ins.predicted)+'<small>% 掌握</small></span></span>'
       + '<h4>'+esc(s.name)+'</h4><p>已刷 '+ins.answered+' 题 · 必背 '+allPoints(s.key).filter(function(p){return state.memorized.indexOf(p.id)>=0;}).length+'/'+allPoints(s.key).length+'</p>'
-      + '<span class="bar"><i style="width:'+pct+'%;background:'+meta[1]+';box-shadow:0 0 10px '+meta[1]+'66"></i></span></button>';
+      + '<span class="bar"><i style="width:'+pct+'%;background:'+meta[1]+';box-shadow:0 0 10px '+meta[1]+'66"></i></span>'
+      + '<span class="subj-actions">'
+      + '<button type="button" class="subj-act primary" data-act="quiz" data-key="'+s.key+'" aria-label="'+esc(s.name)+'刷题">'+uiIcon('play')+'刷题</button>'
+      + '<button type="button" class="subj-act" data-act="weak" data-key="'+s.key+'" aria-label="'+esc(s.name)+'薄弱强化">'+uiIcon('target')+'薄弱</button>'
+      + '<button type="button" class="subj-act" data-act="wrong" data-key="'+s.key+'" aria-label="'+esc(s.name)+'错题，共 '+wrongN+' 道">'+uiIcon('xbook')+'错题'+(wrongN?'<span class="act-badge">'+wrongN+'</span>':'')+'</button>'
+      + '<button type="button" class="subj-act" data-act="points" data-key="'+s.key+'" aria-label="'+esc(s.name)+'必背知识点">'+uiIcon('book')+'必背</button>'
+      + '</span></div>';
   });
   html += '</div>';
   html += '<div class="sec"><h3>快捷入口</h3><span>'+examYear()+' 年 · 时政 '+shizhengRange()+'</span></div>'
@@ -666,7 +685,14 @@ function renderHome(){
   bindYearPicker();
   document.getElementById("avatar-mine").onclick=function(){ view={name:"mine"}; render(); };
   document.getElementById("change-pro").onclick=function(){ view={name:"picker"}; render(); };
-  app.querySelectorAll("[data-go]").forEach(function(b){ b.onclick=function(){ view={name:"subject",key:b.getAttribute("data-go"),mode:"random",count:10}; render(); }; });
+  app.querySelectorAll("[data-act]").forEach(function(b){ b.onclick=function(){
+    var key=b.getAttribute("data-key"), act=b.getAttribute("data-act");
+    if(act==="quiz") view={name:"subject",key:key,mode:"random",count:10};
+    else if(act==="weak") view={name:"subject",key:key,mode:"weak",count:10};
+    else if(act==="points") view={name:"points",key:key,query:"",onlyUn:false};
+    else if(act==="wrong"){ startWrongSubject(key); return; }
+    render();
+  }; });
   document.getElementById("quick-wrong").onclick=function(){ view={name:"wrong",showMastered:false,revealed:{}}; render(); };
   document.getElementById("quick-points").onclick=function(){ view={name:"points",key:"zhengzhi",query:"",onlyUn:false}; render(); };
   function goDict(){ view={name:"points",key:"zhengzhi",query:"",onlyUn:false}; render(); }
