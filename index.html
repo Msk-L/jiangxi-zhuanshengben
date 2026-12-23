@@ -58,6 +58,13 @@ main{padding-bottom:124px}
 .cred-line{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--border);font-size:17px}
 .cred-line b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em;word-break:break-all;text-align:right}
 .red-warn{color:#f43f5e;font-weight:650;line-height:1.7}
+
+.warn-modal{max-width:520px;margin:12vh auto 24px;background:var(--card2);border:1px solid rgba(244,63,94,.55);box-shadow:0 0 0 1px rgba(244,63,94,.25),0 30px 60px -24px rgba(244,63,94,.45)}
+.warn-modal h1{color:#f43f5e}
+
+.warn-modal{position:relative}
+.warn-x{position:absolute;top:12px;right:12px;width:40px;height:40px;display:grid;place-items:center;border:1px solid rgba(244,63,94,.55);border-radius:12px;background:rgba(244,63,94,.14);color:#f43f5e;font-size:26px;font-weight:700;line-height:1;cursor:pointer}
+.warn-x:hover{background:rgba(244,63,94,.24)}
 </style>
 </head>
 <body>
@@ -130,6 +137,7 @@ function normalizeStateObj(state){
   });
   if(typeof state.targetDate!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(state.targetDate) || isNaN(new Date(state.targetDate+"T09:00:00+08:00").getTime())) state.targetDate = DATA.countdown.targetDate;
   if(state.status!=='official' && state.status!=='manual' && state.status!=='estimate') state.status = DATA.countdown.status;
+  state.deleteWarnShown = !!state.deleteWarnShown;
   var proKeys = ["yuwen","jingjixue","falv","jiaoyuxue","gaoshu","huaxue","jiepou","guanlixue","yishu"];
   if(proKeys.indexOf(state.professional)<0) state.professional = null;
   if(!state.wrong || typeof state.wrong!=='object' || Array.isArray(state.wrong)){
@@ -389,6 +397,29 @@ function renderHome(){
   document.getElementById("reset-date").onclick=function(){ state.targetDate=DATA.countdown.targetDate; state.status=DATA.countdown.status; save(); render(); };
   document.getElementById("change-pro").onclick=function(){ view={name:"picker"}; render(); };
   document.getElementById("reset").onclick=function(){ if(confirm("恢复为初始快照？当前账号之后的进度会被清掉。")){ state=seedState(); save(); render(); } };
+  maybeShowDeleteWarn();
+}
+
+function maybeShowDeleteWarn(){
+  if(state.deleteWarnShown) return;
+  var overlay=document.createElement("div");
+  overlay.className="modal-overlay"; overlay.id="delete-warn";
+  overlay.innerHTML='<section class="card warn-modal" role="alertdialog" aria-modal="true">'
+    +'<button type="button" class="warn-x" id="warn-x" aria-label="关闭提示">×</button>'
+    +'<h1 style="font-size:24px;padding-right:48px">请不要轻易删除应用数据</h1>'
+    +'<p class="red-warn" style="margin-top:14px">账号和学习进度只存在这台手机本地，没有云端备份。删除应用或清理数据后，选科、刷题、错题和必背进度都会丢失，无法找回。</p>'
+    +'<p class="dim" style="line-height:1.7">如果确实要删除或换手机，请先到「我的」里导出备份并保存好备份文件，重装后导入即可恢复。这个提示只弹一次，「我的」里会一直保留提醒。</p>'
+    +'<p class="row" style="margin-top:18px"><button class="btn btn-p" id="warn-export" style="flex:1">去「我的」导出备份</button>'
+    +'<button class="btn" id="warn-close" style="flex:1">知道了，不再提醒</button></p></section>';
+  document.body.appendChild(overlay);
+  function dismiss(goMine){
+    state.deleteWarnShown=true; save();
+    overlay.remove();
+    if(goMine){ view={name:"mine"}; render(); }
+  }
+  overlay.querySelector("#warn-close").onclick=function(){ dismiss(false); };
+  overlay.querySelector("#warn-x").onclick=function(){ dismiss(false); };
+  overlay.querySelector("#warn-export").onclick=function(){ dismiss(true); };
 }
 function subjectOf(key){ return DATA.subjects.filter(function(s){return s.key===key;})[0]; }
 function renderSubject(){
