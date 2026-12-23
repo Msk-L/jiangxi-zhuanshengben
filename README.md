@@ -9,7 +9,7 @@
 
 [![GitHub stars](https://img.shields.io/github/stars/Msk-L/jiangxi-zhuanshengben?style=for-the-badge&logo=github&label=Star%20支持)](https://github.com/Msk-L/jiangxi-zhuanshengben/stargazers)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.5.0-6d7cff?style=for-the-badge)](version.json)
+[![Version](https://img.shields.io/badge/version-1.6.0-6d7cff?style=for-the-badge)](version.json)
 [![Platform](https://img.shields.io/badge/Android%20APK%20%7C%20iOS%20网页版-离线可用-22c55e?style=for-the-badge)](#下载与安装)
 
 ### [⬇️ 下载安卓 APK](https://github.com/Msk-L/jiangxi-zhuanshengben/raw/main/jiangxi-zhuanshengben.apk)　·　[⭐ 点个 Star 支持一下](https://github.com/Msk-L/jiangxi-zhuanshengben)　·　[📖 安装说明](#下载与安装)
@@ -30,8 +30,8 @@
 | 📴 **真离线** | 单文件、零外部资源（无 CDN、无网络字体、无统计脚本），断网、大陆网络都能用 |
 | 🎯 **按江西考纲** | 科目、范围、题型按《江西省 2027 年普通高等学校专升本考试各科目考试说明》整理 |
 | 📝 **错题本** | 答错自动收录，点科目直接随机重刷，选答案点「确定」立即看对错与解析 |
-| 🧠 **全科必背** | 共 1,325 条，遮挡自测、逐字默写、艾宾浩斯记忆曲线复习 |
-| 🎨 **全新界面** | 1.5.0 明亮浅蓝白底、蓝紫渐变倒计时主卡、大圆角卡片、悬浮毛玻璃底栏、微动效，深浅色可切换 |
+| 🧠 **全科必背** | 共 2,460 条，遮挡自测、逐字默写、艾宾浩斯记忆曲线复习 |
+| 🎨 **全新界面** | 1.6.0 明亮浅蓝白底、蓝紫渐变倒计时主卡、大圆角卡片、悬浮毛玻璃底栏、微动效，深浅色可切换 |
 | 🤖 **AI 批主观题** | 180 道主观题，拍照上传答题步骤，配置自己的 API 后由视觉模型评价 |
 | 🔄 **应用内更新** | 有新版弹窗提示，覆盖安装保留账号与进度 |
 | 🆓 **免费开源** | MIT 协议，无广告、无付费墙，进度只存在本机 |
@@ -66,7 +66,7 @@
 
 ### 安卓手机（APK，推荐）
 
-1. 点这里直接下载：[jiangxi-zhuanshengben.apk](https://github.com/Msk-L/jiangxi-zhuanshengben/raw/main/jiangxi-zhuanshengben.apk)（应用名「专升本」，版本 1.5.0）。
+1. 点这里直接下载：[jiangxi-zhuanshengben.apk](https://github.com/Msk-L/jiangxi-zhuanshengben/raw/main/jiangxi-zhuanshengben.apk)（应用名「专升本」，版本 1.6.0）。
 2. 下载后点开 APK 安装。安卓可能提示「未知来源」或自签名风险，这是因为 APK 未上架应用商店、由开发者自签名；确认文件来自本仓库后，允许本次安装即可。不放心的话用下面的网页版，功能完全一致。
 3. 装好后断网也能用：选科、刷题、错题本、必背默写、账号与备份都在本机，不加载任何外部资源。
 4. 升级时直接覆盖安装新版 APK，**不要先卸载旧版**（卸载会清掉账号和进度）；升级前建议先在「我的」里导出一份备份。1.4.0 起应用内会提示更新。
@@ -114,7 +114,7 @@ iOS 的 IPA 必须用苹果开发者账号签名，并用 Mac 上的 Xcode 构�
 - 主观题 180 道（每科 15 道）：纸上写步骤拍照上传，配置 API 后由视觉模型评价步骤正确性、错误点、参考解法与得分估计；未配置可对照参考答案自评
 - AI 评价 API 配置（「我的」页）：预设 DeepSeek 视觉（V4.1 Flash）/通义千问 VL/智谱 GLM-4V 等 OpenAI 兼容接口，API Key 只存本机
 - 错题本：答错自动收录；点科目直接随机刷该科错题，立即显示对错、正确答案与解析
-- 全部科目必背知识点共 1,325 条（政治 195 条，其余每科 90–128 条；按 2027 年考试说明各科范围/章节自编整理，非官方原文）：筛选、搜索、自测遮挡、已背打勾、逐字默写、记忆曲线复习
+- 全部科目必背知识点共 2,460 条（政治 260 条，其余每科 200 条；按 2027 年考试说明各科范围/章节自编整理，非官方原文）：筛选、搜索、自测遮挡、已背打勾、逐字默写、记忆曲线复习
 - 本地账号与底部导航：首页 / 错题本 / 必背 / 我的；不同账号进度隔离，密码只存加盐哈希
 - 「我的」里可导出/导入备份、修改密码、退出登录、检查更新
 - 界面支持深色/浅色切换；使用一段时间后可能出现一次 GitHub Star 支持弹窗，可关闭、选「已点 Star」后永不再弹，完全自愿
