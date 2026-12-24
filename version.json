@@ -1,6 +1,6 @@
 {
-  "versionCode": 16,
-  "versionName": "1.7.0",
+  "versionCode": 17,
+  "versionName": "1.7.1",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
-  "notes": "新增模拟考试（合卷300分/专业150分计时整卷）、学习计划与落后提醒、难度分层/错题变式/薄弱点专项组卷、必背朗读与挖空填空、数据统计与考点热力图。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
+  "notes": "美化 AI 服务商预设选择：改成应用内底部弹窗（大圆角毛玻璃、选项说明与选中态），不再弹系统原生下拉。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
 }
