@@ -358,6 +358,12 @@ h1{font-weight:780;letter-spacing:-.02em}h2{font-weight:750}
 .point-bottom{position:sticky;bottom:104px;z-index:5;display:flex;gap:10px;margin-top:20px;padding:12px;border-radius:22px;border:1px solid var(--border);background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(14px);box-shadow:0 16px 36px -18px rgba(30,50,110,.45)}
 .point-bottom .btn{flex:1;min-height:54px;font-size:16.5px;font-weight:750;border-radius:16px}
 .point-cloze{font-size:18px;line-height:2.15;margin:0}
+.cloze-in{display:inline-block;vertical-align:baseline;min-height:40px;padding:6px 12px;margin:3px 2px;border-radius:14px;border:1.5px solid color-mix(in srgb,var(--accent) 45%,var(--border));background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 10%,var(--card2)),color-mix(in srgb,var(--accent2) 10%,var(--card2)));color:var(--text);font:inherit;font-size:17px;font-weight:650;text-align:center;outline:none;transition:border-color .15s,box-shadow .15s,background .15s}
+.cloze-in::placeholder{color:var(--dim);font-weight:500;font-size:14px}
+.cloze-in:focus{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent)}
+.cloze-in.right{border-color:#10b981;background:color-mix(in srgb,#10b981 12%,var(--card2))}
+.cloze-in.wrong{border-color:#f43f5e;background:color-mix(in srgb,#f43f5e 10%,var(--card2))}
+.cloze-in:disabled{opacity:.92;-webkit-text-fill-color:var(--text)}
 /* 背单词醒目入口大卡 */
 .vocab-hero{position:relative;overflow:hidden;border:0;border-radius:26px;padding:22px 20px 18px;color:#fff;background:radial-gradient(340px 210px at 95% -25%,rgba(255,255,255,.34),transparent 60%),radial-gradient(300px 230px at -10% 120%,rgba(255,120,200,.30),transparent 62%),linear-gradient(135deg,#0ea5a4 0%,#2f7bff 48%,#8b4dff 100%);box-shadow:0 22px 44px -14px rgba(47,123,255,.55),inset 0 1px 0 rgba(255,255,255,.35);animation:rise .42s var(--ease) both;animation-delay:.07s}
 .vocab-hero::after{content:"Aa";position:absolute;right:6px;top:-28px;font-size:118px;font-weight:850;letter-spacing:-.06em;color:rgba(255,255,255,.13);pointer-events:none}
@@ -6010,7 +6016,7 @@ function renderPointStudy(){
       +'<div class="point-bottom"><button class="btn btn-p" id="ps-remembered">已经记住了</button></div>';
     document.getElementById("ps-exit").onclick=function(){ view={name:"points",key:view.key,query:"",onlyUn:false}; render(); };
     document.getElementById("ps-remembered").onclick=function(){
-      if(state.memorized.indexOf(item.id)<0){ state.memorized.push(item.id); save(); }
+      /* 先不计入已背：填空全部填对才跟进必背进度 */
       view.stage="cloze"; view.checked=false; view.currentCloze=null;
       renderPointStudy(); window.scrollTo(0,0);
     };
@@ -6020,7 +6026,7 @@ function renderPointStudy(){
   var parts=view.currentCloze.parts, body="", bi=0;
   parts.segs.forEach(function(seg,i){
     if(parts.blanks[i]!==undefined){ bi++;
-      body+=' <input class="cloze-in" data-blank="'+i+'" placeholder="空'+bi+'" autocomplete="off" style="display:inline-block;width:'+Math.min(240,Math.max(96,parts.blanks[i].length*16))+'px;padding:6px 9px;margin:2px 0" '+(view.checked?"disabled":"")+'> ';
+      body+=' <input class="cloze-in'+(view.checked&&view.clozeRight?' '+(view.clozeRight[i]?"right":"wrong"):"")+'" data-blank="'+i+'" placeholder="空'+bi+'" autocomplete="off" style="width:'+Math.min(260,Math.max(104,parts.blanks[i].length*17))+'px" '+(view.checked?"disabled":"")+'> ';
     } else body+=esc(seg);
   });
   app.innerHTML=head+'<section class="card" style="margin-top:16px">'
@@ -6042,21 +6048,23 @@ function renderPointStudy(){
   }
   var check=document.getElementById("ps-check");
   if(check) check.onclick=function(){
-    var allRight=true, detail=[];
+    var allRight=true, detail=[]; view.clozeRight={};
     app.querySelectorAll(".cloze-in").forEach(function(inp){
       var i=Number(inp.getAttribute("data-blank")), expect=parts.blanks[i];
       var right=inp.value.replace(/\s+/g,"")===expect.replace(/\s+/g,"");
+      view.clozeRight[i]=right;
       if(!right) allRight=false;
-      inp.style.borderColor=right?"#10b981":"#f43f5e";
+      inp.classList.add(right?"right":"wrong");
       detail.push((right?"✓ ":"✗ ")+"「"+expect+"」"+(right?"":"（你填："+(inp.value||"空")+"）"));
     });
     view.checked=true;
     if(state.clozeStats&&typeof state.clozeStats==="object"){ state.clozeStats.done=(state.clozeStats.done||0)+1; if(allRight)state.clozeStats.right=(state.clozeStats.right||0)+1; }
-    if(state.activity&&typeof state.activity==="object"){ var t=todayStr(); if(!state.activity[t])state.activity[t]={q:0,points:0,cloze:0}; state.activity[t].cloze++; state.activity[t].points++; }
+    if(allRight&&state.memorized.indexOf(item.id)<0)state.memorized.push(item.id);
+    if(state.activity&&typeof state.activity==="object"){ var t=todayStr(); if(!state.activity[t])state.activity[t]={q:0,points:0,cloze:0}; state.activity[t].cloze++; if(allRight)state.activity[t].points++; }
     save();
     renderPointStudy();
     var fb=document.getElementById("ps-fb");
-    if(fb) fb.innerHTML='<p style="margin-top:16px"><b>'+(allRight?"✓ 全部填对":"✗ 有空填错，对照下面订正")+'</b></p>'
+    if(fb) fb.innerHTML='<p style="margin-top:16px"><b>'+(allRight?"✓ 全部填对，已计入已背进度":"✗ 有空填错，对照下面订正（没填全对，这条暂不计入已背进度）")+'</b></p>'
       +detail.map(function(x){return '<p class="small" style="margin:5px 0">'+esc(x)+'</p>';}).join("")
       +'<p class="dim small" style="line-height:1.8">完整要点：'+esc(item.detail)+'</p>';
     app.querySelectorAll(".cloze-in").forEach(function(inp,idx){
@@ -6090,7 +6098,7 @@ function renderDictation(){
     var ok=view.results.filter(function(r){return r.correct;}).length;
     var html='<section class="card"><p class="dim small" style="margin:0">本轮'+esc(view.label)+'完成</p>'
       + '<p style="margin:8px 0"><span style="font-size:48px;font-weight:650">'+ok+'</span><span class="dim" style="font-size:22px">/'+view.results.length+' 条默对</span></p>'
-      + '<p class="dim small">默错的已安排到明天重新默写；默对的按记忆曲线拉长间隔。</p>';
+      + '<p class="dim small">默错的已移出已背、安排到明天重新默写；默对的计入已背并按记忆曲线拉长间隔。</p>';
     view.results.forEach(function(r){ html+='<p class="small" style="border-top:1px solid var(--border);padding:10px 0;margin:0">'+(r.correct?"✓ ":"✗ ")+esc(r.title)+' <span class="chip dim">下次复习 '+dueLabel(r.due)+'</span></p>'; });
     html+='<p><button class="btn btn-p" id="done">返回必背列表</button></p></section>';
     app.innerHTML=html;
@@ -6117,6 +6125,8 @@ function renderDictation(){
     var interval=correct?INTERVALS[stage-1]:1;
     var due=addDays(todayStr(),interval);
     state.dictation[item.id]={stage:stage,due:due,attempts:(prev?prev.attempts:0)+1,correct:(prev?prev.correct:0)+(correct?1:0),streak:correct?(prev?prev.streak:0)+1:0};
+    if(correct){ if(state.memorized.indexOf(item.id)<0)state.memorized.push(item.id); }
+    else { var mi=state.memorized.indexOf(item.id); if(mi>=0)state.memorized.splice(mi,1); }
     save();
     view.results.push({title:item.title,correct:correct,due:due});
     var segs=diffSegs(stripWs(item.detail),stripWs(text));
@@ -6655,7 +6665,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 28, APP_VERSION_NAME="1.8.7";
+var APP_VERSION_CODE = 29, APP_VERSION_NAME="1.8.8";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -7184,7 +7194,7 @@ function renderCloze(){
   var body="",bi=0;
   parts.segs.forEach(function(seg,i){
     if(parts.blanks[i]!==undefined){ bi++;
-      body+=' <input class="cloze-in" data-blank="'+i+'" placeholder="空'+bi+'" style="display:inline-block;width:'+Math.min(220,Math.max(90,parts.blanks[i].length*15))+'px;padding:5px 8px;margin:2px 0" '+(view.checked?"disabled":"")+'> ';
+      body+=' <input class="cloze-in" data-blank="'+i+'" placeholder="空'+bi+'" style="width:'+Math.min(260,Math.max(104,parts.blanks[i].length*17))+'px" '+(view.checked?"disabled":"")+'> ';
     } else body+=esc(seg);
   });
   var html='<p class="row" style="margin:0"><span class="chip gold">挖空填空 · '+esc(subjectName(view.key))+'</span><span class="chip">第 '+(view.index+1)+' / '+view.items.length+' 条</span>'
@@ -7204,14 +7214,14 @@ function renderCloze(){
       var i=Number(inp.getAttribute("data-blank")); var expect=parts.blanks[i];
       var got=inp.value.replace(/\s+/g,""); var exp=expect.replace(/\s+/g,"");
       var right=got===exp; if(!right)allRight=false;
-      inp.style.borderColor=right?"#10b981":"#f43f5e";
+      inp.classList.add(right?"right":"wrong");
       detail.push((right?"✓ ":"✗ ")+"「"+expect+"」"+(right?"":"（你填："+(inp.value||"空")+"）"));
     });
     view.checked=true; view.results.push(allRight);
     ensureExtra(); state.clozeStats.done++; if(allRight)state.clozeStats.right++;
-    actToday().cloze++; actToday().points++; save();
+    actToday().cloze++; if(allRight){actToday().points++; if(state.memorized.indexOf(item.id)<0)state.memorized.push(item.id);} save();
     var fb=document.getElementById("fb");
-    fb.innerHTML='<p style="margin-top:14px"><b>'+(allRight?"✓ 全部填对":"✗ 有空填错，对照下面订正")+'</b></p>'
+    fb.innerHTML='<p style="margin-top:14px"><b>'+(allRight?"✓ 全部填对，已计入已背进度":"✗ 有空填错，对照下面订正（没填全对，暂不计入已背进度）")+'</b></p>'
       +detail.map(function(d){return '<p class="small" style="margin:5px 0">'+esc(d)+'</p>';}).join("")
       +'<p class="dim small" style="line-height:1.7">完整要点：'+esc(item.detail)+'</p>';
     check.outerHTML='<button class="btn btn-p" id="next" style="margin-left:auto">'+(view.index+1>=view.items.length?"完成本轮":"下一条")+'</button>';
