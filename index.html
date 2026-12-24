@@ -6413,7 +6413,7 @@ var AI_PRESETS={
 function cleanAiCfg(c){
   c=(c&&typeof c==="object"&&!Array.isArray(c))?c:{};
   var preset=AI_PRESETS[c.preset]?c.preset:"deepseek";
-  return {preset:preset,base:typeof c.base==="string"?c.base:"",model:typeof c.model==="string"?c.model:"",key:typeof c.key==="string"?c.key:""};
+  return {preset:preset,base:typeof c.base==="string"?c.base:"",model:typeof c.model==="string"?c.model:"",key:typeof c.key==="string"?c.key:"",ttsMode:c.ttsMode==="api"?"api":"system",ttsModel:typeof c.ttsModel==="string"?c.ttsModel:"",ttsVoice:typeof c.ttsVoice==="string"?c.ttsVoice:""};
 }
 function loadAiCfg(){
   var a=currentAccount();
@@ -6448,6 +6448,11 @@ function aiCfgHtml(){
    +'<label class="field"><span>Base URL</span><input id="ai-base" value="'+esc(c.base||AI_PRESETS[preset].base)+'" placeholder="https://api.deepseek.com"></label>'
    +'<label class="field"><span>模型名</span><input id="ai-model" value="'+esc(c.model||AI_PRESETS[preset].model)+'" placeholder="deepseek-flash"></label>'
    +'<label class="field"><span>API Key（绑定当前账号，只存本机）</span><input id="ai-key" type="password" value="'+esc(c.key||"")+'" placeholder="sk-..."></label>'
+   +'<div class="field"><span>朗读方式（背单词 / 例句 / 必背，可随时更改）</span><p class="row" style="margin:0"><button type="button" class="btn'+(c.ttsMode==="api"?"":" btn-p")+'" id="tts-mode-system" style="flex:1">系统 TTS（免费离线）</button><button type="button" class="btn'+(c.ttsMode==="api"?" btn-p":"")+'" id="tts-mode-api" style="flex:1">API 大模型朗读</button></p></div>'
+   +'<p class="dim small" style="line-height:1.7">系统 TTS 用手机/浏览器自带语音引擎，免费可离线，但部分手机引擎不可用或不支持英文。API 朗读用上面已配置的 Base URL 和 API Key 联网合成语音（费用由你的 API 账户承担），选好后自动保存，之后可在「我的」随时改回；API 调用失败会自动回退系统 TTS。智谱默认 glm-tts / tongtong，通义默认 qwen3-tts-flash / Cherry，自定义 OpenAI 兼容接口默认 tts-1 / alloy；DeepSeek 官方暂无语音合成接口，选 API 朗读请改用智谱/通义/自定义支持 TTS 的服务商。</p>'
+   +'<label class="field"><span>TTS 模型名（API 朗读，留空用服务商默认）</span><input id="ai-tts-model" value="'+esc(c.ttsModel||"")+'" placeholder="glm-tts / qwen3-tts-flash / tts-1"></label>'
+   +'<label class="field"><span>TTS 音色（API 朗读，留空用默认）</span><input id="ai-tts-voice" value="'+esc(c.ttsVoice||"")+'" placeholder="tongtong / Cherry / alloy"></label>'
+   +'<p class="row"><button class="btn" id="tts-test">测试朗读</button></p>'
    +'<p class="row"><button class="btn btn-p" id="ai-save">保存配置</button><button class="btn" id="ai-test">测试连接</button><button class="btn" id="ai-clear">清除 Key</button></p>'
    +'<p class="small" id="ai-msg" style="min-height:22px"></p></section>';
 }
@@ -6472,7 +6477,13 @@ function bindAiCfg(){
     overlay.querySelector("#preset-cancel").onclick=close;
     overlay.querySelectorAll(".preset-opt").forEach(function(b){ b.onclick=function(){ applyPreset(b.dataset.k); close(); }; });
   };
-  function collect(){ return {preset:sel.dataset.value,base:document.getElementById("ai-base").value.trim().replace(/\/+$/,""),model:document.getElementById("ai-model").value.trim(),key:document.getElementById("ai-key").value.trim()}; }
+  var ttsMode=(loadAiCfg().ttsMode==="api")?"api":"system";
+  function collect(){ return {preset:sel.dataset.value,base:document.getElementById("ai-base").value.trim().replace(/\/+$/,""),model:document.getElementById("ai-model").value.trim(),key:document.getElementById("ai-key").value.trim(),ttsMode:ttsMode,ttsModel:document.getElementById("ai-tts-model").value.trim(),ttsVoice:document.getElementById("ai-tts-voice").value.trim()}; }
+  function paintTtsMode(){ var b1=document.getElementById("tts-mode-system"),b2=document.getElementById("tts-mode-api"); if(b1){b1.className="btn"+(ttsMode==="api"?"":" btn-p");b1.style.flex="1";} if(b2){b2.className="btn"+(ttsMode==="api"?" btn-p":"");b2.style.flex="1";} }
+  function setTtsMode(m){ ttsMode=m; paintTtsMode(); saveAiCfg(collect()); document.getElementById("ai-msg").textContent=m==="api"?"已切换为 API 大模型朗读（用已配置的 Key，失败自动回退系统 TTS），之后可随时改回。":"已切换为系统 TTS 朗读，之后可随时更改。"; }
+  var tms=document.getElementById("tts-mode-system"); if(tms)tms.onclick=function(){setTtsMode("system");};
+  var tma=document.getElementById("tts-mode-api"); if(tma)tma.onclick=function(){setTtsMode("api");};
+  var tt=document.getElementById("tts-test"); if(tt)tt.onclick=function(){ saveAiCfg(collect()); speakText("Hello, this is a reading test.",false,"en-US"); };
   document.getElementById("ai-save").onclick=function(){ saveAiCfg(collect()); document.getElementById("ai-msg").textContent="已保存并绑定当前账号，重新登录该账号会自动恢复。"; };
   document.getElementById("ai-clear").onclick=function(){ var c=collect(); c.key=""; saveAiCfg(c); document.getElementById("ai-key").value=""; document.getElementById("ai-msg").textContent="Key 已清除。"; };
   document.getElementById("ai-test").onclick=function(){
@@ -6485,6 +6496,97 @@ function bindAiCfg(){
     .then(function(r){ msg.textContent=r.ok?"连接成功，模型可用。":"连接失败（HTTP "+r.status+"）："+r.t.slice(0,200); })
     .catch(function(e){ msg.textContent="连接失败："+e.message+"（检查网络、Base URL，或该接口是否允许浏览器跨域调用）"; });
   };
+}
+var _ttsAudio=null,_ttsCache={},_ttsSeq=0,_ttsApiFailUntil=0;
+function systemSpeak(text,silent,lang){
+  if(window.AndroidBridge&&window.AndroidBridge.speak){
+    var res=String(window.AndroidBridge.speak(text,lang,lang.indexOf("en")===0?0.9:0.92)||"");
+    if(res==="ok"||res==="queued")return true;
+    if(!silent)appNotice("朗读",res.replace(/^error:/,"")||"朗读启动失败，请再试一次。");
+    return false;
+  }
+  if(!("speechSynthesis" in window)){ if(!silent)appNotice("朗读","当前浏览器不支持语音朗读，可换系统浏览器，或在「我的」把朗读方式改成 API 大模型朗读。"); return false; }
+  try{
+    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(text); u.lang=lang; u.rate=lang.indexOf("en")===0?0.9:0.92;
+    var vs=speechSynthesis.getVoices().filter(function(v){return v.lang&&v.lang.toLowerCase().indexOf(lang.slice(0,2))===0;});
+    if(vs.length)u.voice=vs[0];
+    speechSynthesis.speak(u); return true;
+  }catch(e){ if(!silent)appNotice("朗读","朗读启动失败，请再试一次。"); return false; }
+}
+function ttsDefaults(c){
+  var base=(c.base||"").toLowerCase();
+  if(base.indexOf("dashscope")>=0)return {kind:"dashscope",model:"qwen3-tts-flash",voice:"Cherry"};
+  if(base.indexOf("bigmodel")>=0)return {kind:"openai",model:"glm-tts",voice:"tongtong",format:"wav"};
+  return {kind:"openai",model:"tts-1",voice:"alloy",format:"mp3"};
+}
+function playTtsUrl(url,seq){
+  if(seq!==_ttsSeq)return;
+  try{ if(_ttsAudio){_ttsAudio.pause();} }catch(e){}
+  _ttsAudio=new Audio(url);
+  var p=_ttsAudio.play(); if(p&&p.catch)p.catch(function(){});
+}
+function apiSpeak(text,silent,lang){
+  var c=loadAiCfg();
+  function fallback(reason){
+    _ttsApiFailUntil=Date.now()+30000;
+    if(silent){ systemSpeak(text,true,lang); return; }
+    if(!systemSpeak(text,true,lang))appNotice("朗读","API 朗读失败："+reason+"\n已自动回退系统 TTS，但系统语音引擎也不可用。请在「我的」检查 API 配置与 TTS 模型（智谱 glm-tts、通义 qwen3-tts-flash；DeepSeek 官方暂无语音合成接口），或改回系统 TTS 并检查手机文字转语音设置。");
+  }
+  if(!c.base||!c.key){ fallback("尚未配置 Base URL / API Key"); return; }
+  var d=ttsDefaults(c), model=c.ttsModel||d.model, voice=c.ttsVoice||d.voice;
+  var cacheKey=model+"|"+voice+"|"+text;
+  var seq=++_ttsSeq;
+  if(_ttsCache[cacheKey]){ playTtsUrl(_ttsCache[cacheKey],seq); return; }
+  var input=text.slice(0,800);
+  var url,body;
+  if(d.kind==="dashscope"){
+    var origin=c.base.replace(/^(https?:\/\/[^\/]+).*$/,"$1");
+    url=origin+"/api/v1/services/aigc/multimodal-generation/generation";
+    body={model:model,input:{text:input,voice:voice}};
+  }else{
+    url=c.base.replace(/\/+$/,"")+"/audio/speech";
+    body={model:model,input:input,voice:voice,response_format:d.format||"mp3"};
+  }
+  var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){try{ctrl.abort();}catch(e){}},20000):null;
+  fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+c.key},body:JSON.stringify(body),signal:ctrl?ctrl.signal:undefined})
+  .then(function(r){
+    if(timer)clearTimeout(timer);
+    if(!r.ok)return r.text().then(function(t){throw new Error("HTTP "+r.status+" "+t.slice(0,160));});
+    var ct=(r.headers.get("content-type")||"").toLowerCase();
+    if(ct.indexOf("json")>=0){
+      return r.json().then(function(j){
+        var a=j&&j.output&&j.output.audio;
+        if(a&&a.url)return fetch(a.url).then(function(rr){if(!rr.ok)throw new Error("音频下载失败 HTTP "+rr.status);return rr.blob();});
+        if(a&&a.data){var bin=atob(a.data),arr=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);return new Blob([arr],{type:"audio/wav"});}
+        throw new Error("接口未返回音频");
+      });
+    }
+    return r.blob();
+  })
+  .then(function(blob){
+    if(!blob||!blob.size)throw new Error("接口返回空音频");
+    var objUrl=URL.createObjectURL(blob);
+    var keys=Object.keys(_ttsCache);
+    if(keys.length>=60){ try{URL.revokeObjectURL(_ttsCache[keys[0]]);}catch(e){} delete _ttsCache[keys[0]]; }
+    _ttsCache[cacheKey]=objUrl;
+    playTtsUrl(objUrl,seq);
+  })
+  .catch(function(e){ if(timer)clearTimeout(timer); if(seq===_ttsSeq)fallback(e&&e.message?e.message:String(e)); });
+}
+function speakText(text,silent,lang){
+  text=String(text||"").trim(); if(!text)return;
+  lang=lang||(/[\u4e00-\u9fff]/.test(text)?"zh-CN":"en-US");
+  var c={}; try{c=loadAiCfg();}catch(e){}
+  if(c.ttsMode==="api"&&Date.now()>=_ttsApiFailUntil){ apiSpeak(text,!!silent,lang); return; }
+  systemSpeak(text,!!silent,lang);
+}
+function stopSpeak(){
+  _ttsSeq++;
+  try{ if(_ttsAudio){_ttsAudio.pause();_ttsAudio=null;} }catch(e){}
+  try{ if(window.AndroidBridge&&window.AndroidBridge.stopSpeak)window.AndroidBridge.stopSpeak(); }catch(e){}
+  try{ if("speechSynthesis" in window)speechSynthesis.cancel(); }catch(e){}
 }
 function subjList(key){ return (typeof SUBJ_BANK!=="undefined" && SUBJ_BANK[key])||[]; }
 function startSubjective(key){
@@ -6553,7 +6655,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 27, APP_VERSION_NAME="1.8.6";
+var APP_VERSION_CODE = 28, APP_VERSION_NAME="1.8.7";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -7047,27 +7149,7 @@ function renderStats(){
   document.getElementById("back").onclick=function(){view={name:"home"};render();};
 }
 /* ---------- 必背朗读 + 挖空 ---------- */
-function speakText(text){
-  /* APK 内走 Android 原生 TTS 桥接（WebView 的 speechSynthesis 多数不可用）；
-     网页版走浏览器 speechSynthesis，不支持时页内提示。 */
-  if(window.AndroidBridge&&window.AndroidBridge.speak){
-    var res=String(window.AndroidBridge.speak(text,"zh-CN",0.92)||"");
-    if(res==="ok"||res==="queued")return;
-    appNotice("音频朗读",res.replace(/^error:/,"")||"朗读启动失败，请再试一次。"); return;
-  }
-  if(!("speechSynthesis" in window)){ appNotice("音频朗读","当前浏览器不支持语音朗读，可换系统浏览器，或用安卓应用（原生朗读）试试。"); return; }
-  try{
-    speechSynthesis.cancel();
-    var u=new SpeechSynthesisUtterance(text); u.lang="zh-CN"; u.rate=0.92;
-    var vs=speechSynthesis.getVoices().filter(function(v){return /zh|cmn/i.test(v.lang);});
-    if(vs.length)u.voice=vs[0];
-    speechSynthesis.speak(u);
-  }catch(e){ appNotice("音频朗读","朗读启动失败，请再试一次。"); }
-}
-function stopSpeak(){
-  try{ if(window.AndroidBridge&&window.AndroidBridge.stopSpeak)window.AndroidBridge.stopSpeak(); }catch(e){}
-  try{ if("speechSynthesis" in window)speechSynthesis.cancel(); }catch(e){}
-}
+/* 朗读引擎在全局定义（speakText/stopSpeak），此处共用 */
 function clozeParts(detail){
   var segs=String(detail).split(/([，。；：、])/);
   var cand=[];
@@ -7563,17 +7645,6 @@ function vocabFamily(book,word){
   tier2.sort(function(a,b){return a.dist-b.dist;});
   return tier1.concat(tier2).slice(0,6).map(function(o){return o.x;});
 }
-function speakText(text,silent){
-  /* APK 内走 Android 原生 TTS 桥接；网页版走 speechSynthesis 并优雅提示。
-     自动朗读失败时静默（silent），不每词弹窗；手动点喇叭才提示。 */
-  if(window.AndroidBridge&&window.AndroidBridge.speak){
-    var res=String(window.AndroidBridge.speak(text,"en-US",0.9)||"");
-    if(res==="ok"||res==="queued")return;
-    if(!silent)appNotice("朗读",res.replace(/^error:/,"")||"朗读启动失败，请再试一次。"); return;
-  }
-  if(!("speechSynthesis" in window)){ if(!silent)appNotice("朗读","当前浏览器不支持语音朗读，可换系统浏览器，或用安卓应用（原生朗读）试试。"); return; }
-  try{ speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(text); u.lang="en-US"; u.rate=0.9; speechSynthesis.speak(u); }catch(e){ if(!silent)appNotice("朗读","朗读启动失败，请再试一次。"); }
-}
 function renderVocabStudy(){
   if(view.index>=view.items.length){
     var ok=view.results.filter(function(r){return r;}).length;
@@ -7671,11 +7742,11 @@ function renderVocabStudy(){
   var autoKey=view.index+":"+book.id+":"+word.w;
   if(!view.checked&&view.autoSpokeFor!==autoKey){
     view.autoSpokeFor=autoKey;
-    setTimeout(function(){ if(view.name==="vocabStudy"&&!view.checked)speakText(word.w,true); },60);
+    setTimeout(function(){ if(view.name==="vocabStudy"&&!view.checked)speakText(word.w,true,"en-US"); },60);
   }
   document.getElementById("exit").onclick=function(){view={name:"vocab"};render();};
-  var sp=document.getElementById("speak"); if(sp)sp.onclick=function(){speakText(word.w);};
-  var spe=document.getElementById("speak-ex"); if(spe)spe.onclick=function(){speakText(ex.en);};
+  var sp=document.getElementById("speak"); if(sp)sp.onclick=function(){speakText(word.w,false,"en-US");};
+  var spe=document.getElementById("speak-ex"); if(spe)spe.onclick=function(){speakText(ex.en,false,"en-US");};
   function advance(known){
     var key=progKey(book.id,word.w);
     if(view.review&&!known&&!(view.requeued&&view.requeued[key])){
