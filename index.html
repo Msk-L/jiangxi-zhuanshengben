@@ -332,6 +332,28 @@ h1{font-weight:780;letter-spacing:-.02em}h2{font-weight:750}
 .act-badge{background:#e5484d}
 /* 快捷入口 / 本周 */
 .quick{border-radius:24px;padding:6px 10px}
+/* 背单词醒目入口大卡 */
+.vocab-hero{position:relative;overflow:hidden;border:0;border-radius:26px;padding:22px 20px 18px;color:#fff;background:radial-gradient(340px 210px at 95% -25%,rgba(255,255,255,.34),transparent 60%),radial-gradient(300px 230px at -10% 120%,rgba(255,120,200,.30),transparent 62%),linear-gradient(135deg,#0ea5a4 0%,#2f7bff 48%,#8b4dff 100%);box-shadow:0 22px 44px -14px rgba(47,123,255,.55),inset 0 1px 0 rgba(255,255,255,.35);animation:rise .42s var(--ease) both;animation-delay:.07s}
+.vocab-hero::after{content:"Aa";position:absolute;right:6px;top:-28px;font-size:118px;font-weight:850;letter-spacing:-.06em;color:rgba(255,255,255,.13);pointer-events:none}
+.vocab-hero .vh-top{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
+.vocab-hero .vh-ic{width:52px;height:52px;flex:none;border-radius:16px;display:grid;place-items:center;background:rgba(255,255,255,.20);border:1px solid rgba(255,255,255,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+.vocab-hero .vh-ic svg{width:27px;height:27px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.vocab-hero h3{margin:0;font-size:23px;font-weight:820;letter-spacing:.01em}
+.vocab-hero .vh-sub{margin:3px 0 0;font-size:12.5px;color:rgba(255,255,255,.86)}
+.vocab-hero .vh-badge{margin-left:auto;flex:none;background:#fff;color:#5a3df0;font-size:12px;font-weight:800;padding:6px 11px;border-radius:999px;box-shadow:0 8px 18px -8px rgba(0,0,0,.45)}
+.vocab-hero .vh-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:17px 0 13px;position:relative;z-index:1}
+.vocab-hero .vh-stat{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.24);border-radius:16px;padding:10px 8px;text-align:center;backdrop-filter:blur(6px)}
+.vocab-hero .vh-stat b{display:block;font-size:20px;font-weight:820;font-variant-numeric:tabular-nums;line-height:1.15}
+.vocab-hero .vh-stat span{font-size:11.5px;color:rgba(255,255,255,.85)}
+.vocab-hero .vh-bar{height:8px;border-radius:999px;background:rgba(255,255,255,.26);overflow:hidden;position:relative;z-index:1}
+.vocab-hero .vh-bar i{display:block;height:100%;border-radius:999px;background:#fff;box-shadow:0 0 14px rgba(255,255,255,.75);transition:width .8s var(--ease)}
+.vocab-hero .vh-row{display:flex;align-items:center;gap:12px;margin-top:15px;position:relative;z-index:1}
+.vocab-hero .vh-task{flex:1;min-width:0;font-size:13px;line-height:1.55;color:rgba(255,255,255,.92)}
+.vocab-hero .vh-task b{color:#fff}
+.vocab-hero .vh-go{flex:none;border:0;cursor:pointer;font:inherit;font-size:16px;font-weight:820;color:#4c2ee0;background:#fff;padding:14px 22px;border-radius:16px;box-shadow:0 14px 28px -10px rgba(0,0,0,.5),inset 0 1px 0 #fff;transition:transform .12s}
+.vocab-hero .vh-go:active{transform:scale(.96)}
+@media(max-width:400px){.vocab-hero{padding:19px 16px 16px}.vocab-hero h3{font-size:21px}.vocab-hero .vh-go{padding:13px 16px;font-size:15px}.vocab-hero .vh-badge{display:none}}
+
 .q-row{border-radius:16px;padding:13px 10px}
 .q-row .q-ic{width:38px;height:38px;border-radius:12px;border:0}
 .q-badge{color:#e5484d;background:#fdecec;border:0}
@@ -6357,7 +6379,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 22, APP_VERSION_NAME="1.8.1";
+var APP_VERSION_CODE = 23, APP_VERSION_NAME="1.8.2";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 function appNotice(title,msg){
   var old=document.getElementById("app-notice"); if(old) old.remove();
@@ -7345,13 +7367,26 @@ render=function(){
       var quick=app.querySelector(".card.quick");
       if(quick&&!document.getElementById("quick-vocab")){
         ensureVocab();
-        var total=state.vocabBooks.reduce(function(n,b){return n+b.words.length;},0);
-        var b=document.createElement("button"); b.type="button"; b.className="q-row"; b.id="quick-vocab";
-        b.innerHTML='<span class="q-ic tint-green">'+uiIcon("book")+'</span><span class="q-tx"><b>背单词</b><span>'
-          +(total?("我的单词书共 "+total+" 词 · 卡片/拼写/复习"):"导入自己想背的单词书")+'</span></span>'
-          +'<svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
-        quick.appendChild(b);
-        b.onclick=function(){view={name:"vocab"};render();};
+        var books=[builtinBook()].concat(state.vocabBooks);
+        var agg={total:0,learned:0,due:0,fresh:0};
+        books.forEach(function(bk){ var st=bookStats(bk); agg.total+=st.total; agg.learned+=st.learned; agg.due+=st.due; agg.fresh+=st.fresh; });
+        var todayTask=Math.min(20,agg.due+agg.fresh);
+        var pct=agg.total?Math.round(agg.learned/agg.total*100):0;
+        var hero=document.createElement("section"); hero.className="vocab-hero"; hero.id="quick-vocab";
+        hero.innerHTML='<div class="vh-top"><span class="vh-ic">'+uiIcon("book")+'</span>'
+          +'<div><h3>背单词</h3><p class="vh-sub">《专升本英语 你还在背单词吗》原书完整导入</p></div>'
+          +'<span class="vh-badge">今日任务</span></div>'
+          +'<div class="vh-stats">'
+          +'<div class="vh-stat"><b>'+agg.total+'</b><span>总词量</span></div>'
+          +'<div class="vh-stat"><b>'+agg.learned+'</b><span>已学 · '+pct+'%</span></div>'
+          +'<div class="vh-stat"><b>'+agg.due+'</b><span>今日待复习</span></div></div>'
+          +'<div class="vh-bar"><i style="width:'+pct+'%"></i></div>'
+          +'<div class="vh-row"><p class="vh-task">今日任务 <b>'+todayTask+' 词</b>：先复习到期词，再学新词<br>选义 · 拼写 · 例句翻译 · 记忆曲线</p>'
+          +'<button type="button" class="vh-go" id="vocab-go">开始背词 →</button></div>';
+        var firstBento=app.querySelector(".bento");
+        if(firstBento&&firstBento.nextSibling) app.insertBefore(hero,firstBento.nextSibling);
+        else quick.parentNode.insertBefore(hero,quick);
+        document.getElementById("vocab-go").onclick=function(){view={name:"vocab"};render();};
       }
     }
   }catch(e){}
