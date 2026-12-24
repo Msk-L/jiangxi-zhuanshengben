@@ -6965,6 +6965,261 @@ window.__zsbImprove={planCalc:planCalc,pickDiff:pickDiff,pickLadder:pickLadder,w
   variantQuestions:variantQuestions,buildMock:buildMock,clozeParts:clozeParts};
 })();
 
+
+/* ===== 1.7.0 背单词：用户导入单词书（文件/粘贴）、按账号保存、卡片/拼写自测/复习曲线、导入导出 =====
+   原书《专升本你还在背单词吗》PDF 收到后作为内置书导入；在此之前如实标注待导入，不用精选词表冒充原书。 */
+(function(){
+"use strict";
+function ensureVocab(){
+  if(!Array.isArray(state.vocabBooks)) state.vocabBooks=[];
+  state.vocabBooks=state.vocabBooks.filter(function(b){return b&&typeof b==="object"&&typeof b.id==="string"&&Array.isArray(b.words);});
+  state.vocabBooks.forEach(function(b){
+    if(typeof b.name!=="string"||!b.name) b.name="我的单词书";
+    b.words=b.words.filter(function(w){return w&&typeof w.w==="string"&&w.w&&typeof w.m==="string";}).slice(0,20000);
+  });
+  if(!state.vocabProgress||typeof state.vocabProgress!=="object"||Array.isArray(state.vocabProgress)) state.vocabProgress={};
+}
+ensureVocab();
+function parseWordText(text){
+  var out=[],seen={};
+  String(text||"").split(/\r?\n/).forEach(function(line){
+    line=line.trim(); if(!line) return;
+    var word="",meaning="";
+    var m=line.match(/^([A-Za-z][A-Za-z'’\- ]*?)\s*(?:\[[^\]]*\]\s*)?(?:,|，|\t|\||:|：|;|；|\s[-—]\s|\s{2,})(.+)$/);
+    if(m){ word=m[1].trim(); meaning=m[2].trim(); }
+    else {
+      var m2=line.match(/^([A-Za-z][A-Za-z'’\-]*)\s+(.+)$/);
+      if(m2){ word=m2[1].trim(); meaning=m2[2].trim(); }
+    }
+    if(!word||!meaning) return;
+    if(/^(word|单词|english)$/i.test(word)&&/meaning|释义|中文/i.test(meaning)) return;
+    var key=word.toLowerCase();
+    if(seen[key]) return; seen[key]=1;
+    out.push({w:word,m:meaning.replace(/^["']|["']$/g,"")});
+  });
+  return out;
+}
+function bookById(id){ ensureVocab(); return state.vocabBooks.filter(function(b){return b.id===id;})[0]||null; }
+function progKey(bookId,word){ return bookId+":"+String(word).toLowerCase(); }
+function bookStats(book){
+  var learned=0,due=0,t=todayStr();
+  book.words.forEach(function(w){ var p=state.vocabProgress[progKey(book.id,w.w)];
+    if(p){ learned++; if(p.due<=t)due++; } });
+  return {total:book.words.length,learned:learned,due:due,fresh:book.words.length-learned};
+}
+function importBook(name,words){
+  ensureVocab();
+  var book={id:"vb"+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),
+    name:name||"我的单词书",words:words,createdAt:new Date().toISOString(),source:"user"};
+  state.vocabBooks.push(book); save(); return book;
+}
+function renderVocab(){
+  ensureVocab();
+  var html='<button class="btn" id="back">← 返回首页</button><h1 style="margin-top:18px">背单词</h1>'
+    +'<section class="card"><h2>内置单词书</h2><p class="dim small" style="line-height:1.7">《专升本英语 你还在背单词吗》原书 PDF 尚未导入，收到文件后将按原书完整顺序作为内置书加入；在此之前不以精选词表冒充原书。你可以先导入自己想背的单词书。</p></section>';
+  html+='<section class="card"><h2>导入我的单词书</h2>'
+    +'<p class="dim small" style="line-height:1.7">支持 txt / csv 文件或直接粘贴文本，每行一个词：<br>act, 行动；表演<br>abandon\t放弃<br>ability | 能力<br>逗号、制表符、竖线、冒号、空格分隔均可，自动去重。单词书只存在本机当前账号下，随备份一起导出。</p>'
+    +'<label class="field"><span>单词书名称</span><input id="vb-name" placeholder="如：我的四级词汇"></label>'
+    +'<label class="field"><span>粘贴单词文本</span><textarea id="vb-text" rows="6" placeholder="act, 行动&#10;abandon, 放弃"></textarea></label>'
+    +'<p class="row"><button class="btn btn-p" id="vb-import-text">从粘贴文本导入</button>'
+    +'<label class="btn" for="vb-file" style="cursor:pointer">选择 txt/csv 文件导入</label>'
+    +'<input type="file" id="vb-file" accept=".txt,.csv,text/plain,text/csv" style="display:none"></p>'
+    +'<p class="dim small" id="vb-msg"></p></section>';
+  if(state.vocabBooks.length){
+    html+='<div class="sec"><h3>我的单词书</h3><span>'+state.vocabBooks.length+' 本</span></div>';
+    state.vocabBooks.forEach(function(b){
+      var st=bookStats(b);
+      html+='<section class="card"><h2>'+esc(b.name)+'</h2>'
+        +'<p class="dim small">共 '+st.total+' 词 · 已学 '+st.learned+' · 今日待复习 '+st.due+' · 未学 '+st.fresh+'</p>'
+        +'<div class="bar"><i style="width:'+(st.total?Math.round(st.learned/st.total*100):0)+'%"></i></div>'
+        +'<p class="row" style="margin-top:14px"><button class="btn btn-p" data-study="'+b.id+'">背单词</button>'
+        +'<button class="btn" data-spell="'+b.id+'">拼写自测</button>'
+        +'<button class="btn" data-list="'+b.id+'">词表</button>'
+        +'<button class="btn" data-export="'+b.id+'">导出</button>'
+        +'<button class="btn" data-del="'+b.id+'">删除</button></p></section>';
+    });
+  } else {
+    html+='<section class="card"><p class="dim small">还没有导入单词书。用上面的粘贴或文件导入你的第一本。</p></section>';
+  }
+  app.innerHTML=html;
+  document.getElementById("back").onclick=function(){view={name:"home"};render();};
+  function doImport(text,fallbackName){
+    var words=parseWordText(text);
+    var msg=document.getElementById("vb-msg");
+    if(!words.length){ if(msg)msg.textContent="没有解析到单词，请检查格式：每行「单词, 释义」。"; return; }
+    var name=(document.getElementById("vb-name").value||"").trim()||fallbackName||"我的单词书";
+    var book=importBook(name,words);
+    appNotice("导入单词书","已导入《"+book.name+"》共 "+words.length+" 词（已去重），保存在当前账号下。");
+    renderVocab();
+  }
+  document.getElementById("vb-import-text").onclick=function(){ doImport(document.getElementById("vb-text").value); };
+  document.getElementById("vb-file").onchange=function(){
+    var f=this.files&&this.files[0]; this.value=""; if(!f)return;
+    var reader=new FileReader();
+    reader.onload=function(){ doImport(String(reader.result||""),f.name.replace(/\.[^.]+$/,"")); };
+    reader.onerror=function(){ appNotice("导入单词书","文件读取失败，请换 txt/csv 文件再试。"); };
+    reader.readAsText(f);
+  };
+  app.querySelectorAll("[data-study]").forEach(function(b){ b.onclick=function(){ startStudy(b.getAttribute("data-study"),"card"); }; });
+  app.querySelectorAll("[data-spell]").forEach(function(b){ b.onclick=function(){ startStudy(b.getAttribute("data-spell"),"spell"); }; });
+  app.querySelectorAll("[data-list]").forEach(function(b){ b.onclick=function(){ view={name:"vocabList",bookId:b.getAttribute("data-list"),query:""}; render(); }; });
+  app.querySelectorAll("[data-export]").forEach(function(b){ b.onclick=function(){
+    var book=bookById(b.getAttribute("data-export")); if(!book)return;
+    var text=book.words.map(function(w){return w.w+", "+w.m;}).join("\n");
+    if(window.AndroidBridge&&window.AndroidBridge.saveFile){
+      var res=window.AndroidBridge.saveFile(btoa(unescape(encodeURIComponent(text))),book.name+".txt","text/plain");
+      appNotice("导出单词书",res&&String(res).indexOf("ok")===0?"已保存到手机 Download/专升本 文件夹。":"导出失败。");
+    } else {
+      downloadBlob(new Blob([text],{type:"text/plain;charset=utf-8"}),book.name+".txt");
+      appNotice("导出单词书","已导出《"+book.name+"》"+book.words.length+" 词，可再导入其他设备/账号。");
+    }
+  }; });
+  app.querySelectorAll("[data-del]").forEach(function(b){ b.onclick=function(){
+    var book=bookById(b.getAttribute("data-del")); if(!book)return;
+    appConfirm("删除单词书","删除《"+book.name+"》（"+book.words.length+" 词）及其背诵进度？","确定删除",function(){
+      state.vocabBooks=state.vocabBooks.filter(function(x){return x.id!==book.id;});
+      Object.keys(state.vocabProgress).forEach(function(k){ if(k.indexOf(book.id+":")===0)delete state.vocabProgress[k]; });
+      save(); renderVocab();
+    });
+  }; });
+}
+function studyQueue(book){
+  var t=todayStr(); var due=[],fresh=[];
+  book.words.forEach(function(w){ var p=state.vocabProgress[progKey(book.id,w.w)];
+    if(!p)fresh.push(w); else if(p.due<=t)due.push(w); });
+  due.sort(function(a,b){ return String(state.vocabProgress[progKey(book.id,a.w)].due)
+    .localeCompare(String(state.vocabProgress[progKey(book.id,b.w)].due)); });
+  return due.concat(fresh).slice(0,20);
+}
+function startStudy(bookId,mode){
+  var book=bookById(bookId); if(!book)return;
+  var items=studyQueue(book);
+  if(!items.length){ appNotice("背单词","这本书今天没有到期复习、也没有未学新词，明天再来。"); return; }
+  view={name:"vocabStudy",bookId:bookId,mode:mode,items:items,index:0,flipped:false,checked:false,results:[]};
+  render();
+}
+function gradeWord(book,word,known){
+  var key=progKey(book.id,word.w); var prev=state.vocabProgress[key];
+  var stage=known?Math.min((prev?prev.stage:0)+1,INTERVALS.length):0;
+  var interval=known?INTERVALS[stage-1]:1;
+  state.vocabProgress[key]={stage:stage,due:addDays(todayStr(),interval),
+    attempts:(prev?prev.attempts:0)+1,correct:(prev?prev.correct:0)+(known?1:0)};
+  save(); return interval;
+}
+function renderVocabStudy(){
+  var book=bookById(view.bookId);
+  if(!book){ view={name:"vocab"}; render(); return; }
+  if(view.index>=view.items.length){
+    var ok=view.results.filter(function(r){return r;}).length;
+    var st=bookStats(book);
+    app.innerHTML='<section class="card"><p class="dim small" style="margin:0">《'+esc(book.name)+'》本轮完成</p>'
+      +'<p style="margin:8px 0"><span style="font-size:48px;font-weight:650">'+ok+'</span><span class="dim" style="font-size:22px">/'+view.results.length+' 词掌握</span></p>'
+      +'<p class="dim small">已学 '+st.learned+'/'+st.total+' 词 · 今日待复习还剩 '+st.due+' 词。认识的按记忆曲线拉长间隔，不认识的明天再背。</p>'
+      +'<p class="row"><button class="btn btn-p" id="again">再来一轮</button><button class="btn" id="back">返回单词书</button></p></section>';
+    document.getElementById("again").onclick=function(){startStudy(book.id,view.mode);};
+    document.getElementById("back").onclick=function(){view={name:"vocab"};render();};
+    return;
+  }
+  var word=view.items[view.index];
+  var html='<p class="row" style="margin:0"><span class="chip gold">'+(view.mode==="spell"?"拼写自测":"背单词卡片")+' · '+esc(book.name)+'</span>'
+    +'<span class="chip">第 '+(view.index+1)+' / '+view.items.length+' 词</span>'
+    +'<button class="btn" id="exit" style="margin-left:auto">退出</button></p>';
+  if(view.mode==="spell"){
+    html+='<section class="card" style="text-align:center"><p class="dim small">根据释义拼写单词</p>'
+      +'<p style="font-size:24px;font-weight:650;line-height:1.5">'+esc(word.m)+'</p>'
+      +'<input id="spell-in" placeholder="输入英文单词" autocomplete="off" style="text-align:center;font-size:20px" '+(view.checked?"disabled":"")+'>'
+      +'<div id="fb"></div>'
+      +'<p class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="speak">朗读</button>'
+      +(view.checked?'<button class="btn btn-p" id="next">'+(view.index+1>=view.items.length?"完成本轮":"下一个")+'</button>'
+        :'<button class="btn btn-p" id="check">检查</button>')+'</p></section>';
+  } else {
+    html+='<section class="card" style="text-align:center;padding:38px 18px">'
+      +'<p style="font-size:40px;font-weight:700;margin:6px 0">'+esc(word.w)+'</p>'
+      +(view.flipped?'<p style="font-size:20px;line-height:1.6">'+esc(word.m)+'</p>'
+        :'<p><button class="btn" id="flip">点开看释义</button></p>')
+      +'<p class="row" style="justify-content:center;margin-top:18px"><button class="btn" id="speak">朗读</button></p></section>';
+    if(view.flipped) html+='<div class="quiz-actions"><button type="button" class="btn" id="unknown">不认识</button>'
+      +'<button type="button" class="pick-start" id="known">认识</button></div>';
+  }
+  app.innerHTML=html;
+  document.getElementById("exit").onclick=function(){view={name:"vocab"};render();};
+  document.getElementById("speak").onclick=function(){
+    if(!("speechSynthesis" in window)){ appNotice("朗读","这台设备的浏览器不支持语音朗读。"); return; }
+    try{ speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(word.w); u.lang="en-US"; u.rate=0.9; speechSynthesis.speak(u); }catch(e){}
+  };
+  var flip=document.getElementById("flip");
+  if(flip)flip.onclick=function(){view.flipped=true;renderVocabStudy();};
+  function advance(known){
+    gradeWord(book,word,known); view.results.push(known);
+    view.index++; view.flipped=false; view.checked=false; renderVocabStudy(); window.scrollTo(0,0);
+  }
+  var knownBtn=document.getElementById("known"); if(knownBtn)knownBtn.onclick=function(){advance(true);};
+  var unknownBtn=document.getElementById("unknown"); if(unknownBtn)unknownBtn.onclick=function(){advance(false);};
+  var check=document.getElementById("check");
+  if(check)check.onclick=function(){
+    var got=document.getElementById("spell-in").value.trim().toLowerCase();
+    var right=got===word.w.toLowerCase();
+    view.checked=true;
+    document.getElementById("fb").innerHTML='<p style="margin-top:14px"><b>'+(right?"✓ 拼对了":"✗ 正确拼写："+esc(word.w))+'</b></p>';
+    document.getElementById("spell-in").disabled=true;
+    check.outerHTML='<button class="btn btn-p" id="next">'+(view.index+1>=view.items.length?"完成本轮":"下一个")+'</button>';
+    document.getElementById("next").onclick=function(){advance(right);};
+  };
+  var next=document.getElementById("next");
+  if(next&&view.checked)next.onclick=function(){advance(view.results[view.results.length-1]);};
+}
+function renderVocabList(){
+  var book=bookById(view.bookId);
+  if(!book){ view={name:"vocab"}; render(); return; }
+  var q=(view.query||"").trim().toLowerCase();
+  var words=book.words.filter(function(w){ return !q||w.w.toLowerCase().indexOf(q)>=0||w.m.indexOf(q)>=0; });
+  var html='<button class="btn" id="back">← 单词书</button><h1 style="margin-top:18px">'+esc(book.name)+'</h1>'
+    +'<section class="card"><input type="search" id="q" placeholder="搜索单词或释义" value="'+esc(view.query||"")+'">'
+    +'<p class="dim small">共 '+book.words.length+' 词'+(q?"，匹配 "+words.length+" 词":"")+'</p>'
+    +words.slice(0,300).map(function(w){ var p=state.vocabProgress[progKey(book.id,w.w)];
+      return '<p class="small" style="border-top:1px solid var(--border);padding:9px 0;margin:0"><b>'+esc(w.w)+'</b> '+esc(w.m)
+        +(p?' <span class="chip dim">已学 · 下次 '+esc(p.due)+'</span>':"")+'</p>'; }).join("")
+    +(words.length>300?'<p class="dim small">只显示前 300 词，用搜索缩小范围。</p>':"")+'</section>';
+  app.innerHTML=html;
+  document.getElementById("back").onclick=function(){view={name:"vocab"};render();};
+  var input=document.getElementById("q");
+  input.oninput=function(){ view.query=input.value; var pos=input.selectionStart; renderVocabList();
+    var n=document.getElementById("q"); n.focus(); n.setSelectionRange(pos,pos); };
+}
+var _render2=render;
+render=function(){
+  ensureVocab();
+  if(currentAccount()&&!pendingCred){
+    var extra={vocab:renderVocab,vocabStudy:renderVocabStudy,vocabList:renderVocabList};
+    if(extra[view.name]){
+      if(timer){clearInterval(timer);timer=null;}
+      try{ extra[view.name](); }catch(e){
+        app.innerHTML='<section class="card"><h1>页面加载出错</h1><p class="dim">进度不会丢失。</p><p><button class="btn btn-p" id="recover3">回首页</button></p></section>';
+        document.getElementById("recover3").onclick=function(){view={name:"home"};render();};
+      }
+      renderBottomNav(); window.scrollTo(0,0); return;
+    }
+  }
+  _render2();
+  try{
+    if(currentAccount()&&!pendingCred&&view.name==="home"){
+      var quick=app.querySelector(".card.quick");
+      if(quick&&!document.getElementById("quick-vocab")){
+        ensureVocab();
+        var total=state.vocabBooks.reduce(function(n,b){return n+b.words.length;},0);
+        var b=document.createElement("button"); b.type="button"; b.className="q-row"; b.id="quick-vocab";
+        b.innerHTML='<span class="q-ic tint-green">'+uiIcon("book")+'</span><span class="q-tx"><b>背单词</b><span>'
+          +(total?("我的单词书共 "+total+" 词 · 卡片/拼写/复习"):"导入自己想背的单词书")+'</span></span>'
+          +'<svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
+        quick.appendChild(b);
+        b.onclick=function(){view={name:"vocab"};render();};
+      }
+    }
+  }catch(e){}
+};
+window.__zsbVocab={parseWordText:parseWordText,importBook:importBook,bookStats:bookStats,studyQueue:studyQueue,bookById:bookById};
+})();
+
 if(currentAccount()) save();
 render();
 </script>
