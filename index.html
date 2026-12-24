@@ -5033,6 +5033,8 @@ function normalizeStateObj(state){
       w.mastered = !!w.mastered;
     });
   }
+  if(!Array.isArray(state.subjRecords)) state.subjRecords = [];
+  state.subjRecords = state.subjRecords.filter(function(r){ return r && typeof r==='object' && typeof r.qid==='string'; }).slice(0,20);
   return state;
 }
 function loadStateFor(id){
@@ -5430,7 +5432,7 @@ function renderHome(){
   document.getElementById("mini-review").onclick=goDict;
   document.getElementById("target-date").onchange=function(){ var v=this.value; if(/^\d{4}-\d{2}-\d{2}$/.test(v)){ state.targetDate=v; state.status="manual"; state.examYear=clampExamYear(Number(v.slice(0,4))); save(); render(); } };
   document.getElementById("reset-date").onclick=function(){ state.targetDate=examYear()+"-03-26"; state.status="estimate"; save(); render(); };
-  document.getElementById("reset").onclick=function(){ if(confirm("恢复为初始快照？当前账号之后的进度会被清掉。")){ state=seedState(); save(); render(); } };
+  document.getElementById("reset").onclick=function(){ appConfirm("恢复初始快照","恢复为初始快照？当前账号之后的进度会被清掉。","确定恢复",function(){ state=seedState(); save(); render(); }); };
   maybeShowDeleteWarn();
   maybeShowStarPrompt();
 }
@@ -6111,16 +6113,23 @@ function renderAuth(){
 }
 function exportBackup(){
   var a=currentAccount(); if(!a) return;
-  var payload={type:"zsb-backup",version:1,app:"专升本（适用江西）",username:a.username,exportedAt:new Date().toISOString(),state:state};
-  var text=JSON.stringify(payload,null,2);
-  var filename="专升本备份-"+a.username+"-"+todayStr()+".json";
-  if(window.AndroidBridge&&window.AndroidBridge.saveFile){
-    var b64=btoa(unescape(encodeURIComponent(text)));
-    var res=window.AndroidBridge.saveFile(b64,filename,"application/json");
-    alert(res&&String(res).indexOf("ok")===0?"备份已保存到手机 Download/专升本 文件夹，请妥善保管这个文件。":"备份保存失败："+String(res||"未知错误"));
-    return;
-  }
-  downloadBlob(new Blob([text],{type:"application/json"}),filename);
+  var ai=loadAiCfg(); var hasKey=!!(ai&&ai.key);
+  var doExport=function(){
+    var payload={type:"zsb-backup",version:2,app:"专升本（适用江西）",username:a.username,exportedAt:new Date().toISOString(),state:state,aiApi:ai||{}};
+    var text=JSON.stringify(payload,null,2);
+    var filename="专升本备份-"+a.username+"-"+todayStr()+".json";
+    var warn=hasKey?"\n\n注意：这个备份文件包含你的 API Key，请妥善保管，不要发给别人。":"";
+    if(window.AndroidBridge&&window.AndroidBridge.saveFile){
+      var b64=btoa(unescape(encodeURIComponent(text)));
+      var res=window.AndroidBridge.saveFile(b64,filename,"application/json");
+      appNotice("数据备份",(res&&String(res).indexOf("ok")===0?"备份已保存到手机 Download/专升本 文件夹（含选科、进度和 API 配置），请妥善保管这个文件。":"备份保存失败："+String(res||"未知错误"))+warn);
+      return;
+    }
+    downloadBlob(new Blob([text],{type:"application/json"}),filename);
+    appNotice("数据备份","备份已导出（含选科、进度和 API 配置），请妥善保管这个文件。"+warn);
+  };
+  if(hasKey) appConfirm("导出备份","备份将包含你的 API 配置和 API Key。API Key 创建后通常只显示一次，靠这个备份可在重装后恢复；但拿到备份文件的人也能用你的 Key，请妥善保管、不要外发。确定导出吗？","确定导出",doExport);
+  else doExport();
 }
 function importBackupFile(file){
   var reader=new FileReader();
@@ -6129,12 +6138,16 @@ function importBackupFile(file){
       var payload=JSON.parse(String(reader.result||""));
       var imported=payload&&payload.type==="zsb-backup"?payload.state:payload;
       if(!imported||typeof imported!=="object"||Array.isArray(imported)) throw new Error("bad");
-      if(!confirm("导入备份会覆盖当前账号的选科和全部进度，确定导入吗？")) return;
-      state=normalizeStateObj(imported);
-      save();
-      alert("备份导入成功，选科和进度已恢复。");
-      view={name:state.professional?"home":"picker"}; render();
-    }catch(e){ alert("这个文件不是有效的专升本备份，请选择之前导出的 JSON 备份文件。"); }
+      var aiImported=payload&&payload.type==="zsb-backup"?payload.aiApi:null;
+      var hasAi=!!(aiImported&&typeof aiImported==="object"&&!Array.isArray(aiImported)&&(aiImported.key||aiImported.base||aiImported.model));
+      appConfirm("导入备份","导入备份会覆盖当前账号的选科和全部进度"+(hasAi?"，并恢复备份里的 API 配置（含 API Key）":"")+"，确定导入吗？","确定导入",function(){
+        state=normalizeStateObj(imported);
+        save();
+        if(hasAi) saveAiCfg(aiImported);
+        view={name:state.professional?"home":"picker"}; render();
+        appNotice("导入备份","备份导入成功，选科和进度已恢复。"+(hasAi?"API 配置（含 API Key）也已恢复，可在「我的」里查看。":"这个备份里没有 API 配置，当前 API 配置保持不变。"));
+      });
+    }catch(e){ appNotice("导入备份","这个文件不是有效的专升本备份，请选择之前导出的 JSON 备份文件。"); }
   };
   reader.readAsText(file);
 }
@@ -6145,18 +6158,44 @@ var AI_PRESETS={
  zhipu:{name:"智谱 GLM-4V",base:"https://open.bigmodel.cn/api/paas/v4",model:"glm-4v-plus",note:"智谱开放平台视觉模型 glm-4v-plus / glm-4v。"},
  custom:{name:"自定义 OpenAI 兼容接口",base:"",model:"",note:"填写支持 image_url 图片输入的视觉模型接口。"}
 };
-function loadAiCfg(){ try{return JSON.parse(localStorage.getItem("zsb-ai-api"))||{};}catch(e){return {};} }
-function saveAiCfg(c){ try{localStorage.setItem("zsb-ai-api",JSON.stringify(c));}catch(e){} }
+function cleanAiCfg(c){
+  c=(c&&typeof c==="object"&&!Array.isArray(c))?c:{};
+  var preset=AI_PRESETS[c.preset]?c.preset:"deepseek";
+  return {preset:preset,base:typeof c.base==="string"?c.base:"",model:typeof c.model==="string"?c.model:"",key:typeof c.key==="string"?c.key:""};
+}
+function loadAiCfg(){
+  var a=currentAccount();
+  if(a){
+    if(a.aiApi&&typeof a.aiApi==="object"){ a.aiApi=cleanAiCfg(a.aiApi); return a.aiApi; }
+    try{
+      var legacy=JSON.parse(localStorage.getItem("zsb-ai-api"));
+      if(legacy&&typeof legacy==="object"&&(legacy.key||legacy.base||legacy.model)){
+        a.aiApi=cleanAiCfg(legacy);
+        saveAccounts();
+        try{localStorage.removeItem("zsb-ai-api");}catch(e){}
+        return a.aiApi;
+      }
+    }catch(e){}
+    return {};
+  }
+  try{return cleanAiCfg(JSON.parse(localStorage.getItem("zsb-ai-api")));}catch(e){return {};}
+}
+function saveAiCfg(c){
+  var clean=cleanAiCfg(c);
+  var a=currentAccount();
+  if(a){ a.aiApi=clean; saveAccounts(); try{localStorage.removeItem("zsb-ai-api");}catch(e){} }
+  else{ try{localStorage.setItem("zsb-ai-api",JSON.stringify(clean));}catch(e){} }
+}
 function aiCfgHtml(){
-  var c=loadAiCfg(); var preset=c.preset||"deepseek";
+  var c=loadAiCfg(); var preset=AI_PRESETS[c.preset]?c.preset:"deepseek";
   var opts=Object.keys(AI_PRESETS).map(function(k){return '<option value="'+k+'"'+(k===preset?' selected':'')+'>'+AI_PRESETS[k].name+'</option>';}).join("");
   return '<section class="card"><h2>AI 评价 API 配置</h2>'
-   +'<p class="dim small" style="line-height:1.7">主观题上传答题图片后，调用你自己配置的大模型 API 评价分析（步骤正确性、错误点、参考解法、得分估计）。<b>API Key 只保存在本机</b>，不上传我们的服务器、不进备份文件；调用费用由你自己的 API 账户承担。离线时无法调用，可对照参考答案自评。DeepSeek 官方文本模型不支持图片时，请选用支持视觉的模型（如 DeepSeek V4.1 Flash 视觉版、通义千问 VL、智谱 GLM-4V）。</p>'
+   +'<p class="dim small" style="line-height:1.7">主观题上传答题图片后，调用你自己配置的大模型 API 评价分析（步骤正确性、错误点、参考解法、得分估计）。<b>API 配置绑定当前账号</b>（只存本机该账号下，不上传我们的服务器）：退出后重新登录这个账号，配置自动恢复；不同账号互不影响。也会随「导出备份」一起备份（含 Key，导出时会提醒妥善保管），删应用重装后导入备份即可恢复；调用费用由你自己的 API 账户承担。离线时无法调用，可对照参考答案自评。DeepSeek 官方文本模型不支持图片时，请选用支持视觉的模型（如 DeepSeek V4.1 Flash 视觉版、通义千问 VL、智谱 GLM-4V）。</p>'
    +'<label class="field"><span>服务商预设</span><select id="ai-preset" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--chip);color:var(--text)">'+opts+'</select></label>'
    +'<p class="dim small" id="ai-note">'+esc(AI_PRESETS[preset].note)+'</p>'
    +'<label class="field"><span>Base URL</span><input id="ai-base" value="'+esc(c.base||AI_PRESETS[preset].base)+'" placeholder="https://api.deepseek.com"></label>'
    +'<label class="field"><span>模型名</span><input id="ai-model" value="'+esc(c.model||AI_PRESETS[preset].model)+'" placeholder="deepseek-flash"></label>'
-   +'<label class="field"><span>API Key（只存本机）</span><input id="ai-key" type="password" value="'+esc(c.key||"")+'" placeholder="sk-..."></label>'
+   +'<label class="field"><span>API Key（绑定当前账号，只存本机）</span><input id="ai-key" type="password" value="'+esc(c.key||"")+'" placeholder="sk-..."></label>'
    +'<p class="row"><button class="btn btn-p" id="ai-save">保存配置</button><button class="btn" id="ai-test">测试连接</button><button class="btn" id="ai-clear">清除 Key</button></p>'
    +'<p class="small" id="ai-msg" style="min-height:22px"></p></section>';
 }
@@ -6164,7 +6203,7 @@ function bindAiCfg(){
   var sel=document.getElementById("ai-preset"); if(!sel) return;
   sel.onchange=function(){ var p=AI_PRESETS[sel.value]; document.getElementById("ai-base").value=p.base; document.getElementById("ai-model").value=p.model; document.getElementById("ai-note").textContent=p.note; };
   function collect(){ return {preset:sel.value,base:document.getElementById("ai-base").value.trim().replace(/\/+$/,""),model:document.getElementById("ai-model").value.trim(),key:document.getElementById("ai-key").value.trim()}; }
-  document.getElementById("ai-save").onclick=function(){ saveAiCfg(collect()); document.getElementById("ai-msg").textContent="已保存到本机。"; };
+  document.getElementById("ai-save").onclick=function(){ saveAiCfg(collect()); document.getElementById("ai-msg").textContent="已保存并绑定当前账号，重新登录该账号会自动恢复。"; };
   document.getElementById("ai-clear").onclick=function(){ var c=collect(); c.key=""; saveAiCfg(c); document.getElementById("ai-key").value=""; document.getElementById("ai-msg").textContent="Key 已清除。"; };
   document.getElementById("ai-test").onclick=function(){
     var c=collect(); saveAiCfg(c); var msg=document.getElementById("ai-msg");
@@ -6179,8 +6218,8 @@ function bindAiCfg(){
 }
 function subjList(key){ return (typeof SUBJ_BANK!=="undefined" && SUBJ_BANK[key])||[]; }
 function startSubjective(key){
-  var list=subjList(key); if(!list.length){ alert("该科主观题准备中。"); return; }
-  var done={}; (state.subjRecords||[]).forEach(function(r){done[r.qid]=(done[r.qid]||0)+1;});
+  var list=subjList(key); if(!list.length){ appNotice("主观题","该科主观题准备中。"); return; }
+  var done={}; (Array.isArray(state.subjRecords)?state.subjRecords:[]).forEach(function(r){ if(r&&typeof r.qid==='string') done[r.qid]=(done[r.qid]||0)+1; });
   var sorted=list.slice().sort(function(a,b){return (done[a.id]||0)-(done[b.id]||0)||Math.random()-0.5;});
   view={name:"subjective",key:key,q:sorted[0],img:null,aiResult:"",showRef:false,loading:false};
   render();
@@ -6244,15 +6283,66 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 14, APP_VERSION_NAME="1.6.0";
+var APP_VERSION_CODE = 15, APP_VERSION_NAME="1.6.1";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
+function appNotice(title,msg){
+  var old=document.getElementById("app-notice"); if(old) old.remove();
+  var ov=document.createElement("div"); ov.className="modal-overlay"; ov.id="app-notice";
+  ov.innerHTML='<section class="card warn-modal" role="alertdialog" aria-modal="true" style="max-width:520px;margin:18vh auto 0">'
+   +'<h2 style="margin-top:0">'+esc(title)+'</h2>'
+   +'<p class="dim small" style="line-height:1.8;white-space:pre-line">'+esc(msg)+'</p>'
+   +'<p class="row"><button class="btn btn-p" id="notice-ok" style="flex:1">知道了</button></p></section>';
+  document.body.appendChild(ov);
+  ov.querySelector("#notice-ok").onclick=function(){ov.remove();};
+  ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
+}
+function appConfirm(title,msg,okText,onOk){
+  var old=document.getElementById("app-notice"); if(old) old.remove();
+  var ov=document.createElement("div"); ov.className="modal-overlay"; ov.id="app-notice";
+  ov.innerHTML='<section class="card warn-modal" role="alertdialog" aria-modal="true" style="max-width:520px;margin:18vh auto 0">'
+   +'<h2 style="margin-top:0">'+esc(title)+'</h2>'
+   +'<p class="dim small" style="line-height:1.8;white-space:pre-line">'+esc(msg)+'</p>'
+   +'<p class="row"><button class="btn" id="confirm-cancel" style="flex:1">取消</button><button class="btn btn-p" id="confirm-ok" style="flex:1">'+esc(okText||"确定")+'</button></p></section>';
+  document.body.appendChild(ov);
+  ov.querySelector("#confirm-cancel").onclick=function(){ov.remove();};
+  ov.querySelector("#confirm-ok").onclick=function(){ov.remove(); if(onOk) onOk();};
+  ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
+}
+function cmpVersionName(a,b){
+  var pa=String(a||"0").split("."), pb=String(b||"0").split(".");
+  for(var i=0;i<Math.max(pa.length,pb.length);i++){
+    var na=parseInt(pa[i],10)||0, nb=parseInt(pb[i],10)||0;
+    if(na!==nb) return na>nb?1:-1;
+  }
+  return 0;
+}
+function isRemoteNewer(v){
+  if(!v||typeof v!=="object") return false;
+  var code=Number(v.versionCode);
+  if(isFinite(code)&&code>APP_VERSION_CODE) return true;
+  if(v.versionName&&cmpVersionName(v.versionName,APP_VERSION_NAME)>0) return true;
+  return false;
+}
+var updateChecking=false;
 function checkUpdate(manual){
-  fetch(UPDATE_URL,{cache:"no-store"}).then(function(r){return r.json();}).then(function(v){
-    if(v && Number(v.versionCode)>APP_VERSION_CODE){
-      var ov=document.createElement("div"); ov.className="overlay";
-      ov.innerHTML='<section class="card modal"><h2>有新版本 '+esc(v.versionName||"")+'</h2>'
+  if(updateChecking) return;
+  updateChecking=true;
+  var btn=document.getElementById("check-update"), btnText=btn?btn.textContent:"";
+  if(manual&&btn){ btn.disabled=true; btn.textContent="正在检查更新…"; }
+  function done(){ updateChecking=false; if(btn&&document.body.contains(btn)){ btn.disabled=false; btn.textContent=btnText; } }
+  fetch(UPDATE_URL,{cache:"no-store"}).then(function(r){
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    return r.json();
+  }).then(function(v){
+    done();
+    if(!v||typeof v!=="object"||(!isFinite(Number(v.versionCode))&&!v.versionName)) throw new Error("bad version data");
+    if(isRemoteNewer(v)){
+      if(document.getElementById("update-modal")) return;
+      var ov=document.createElement("div"); ov.className="modal-overlay"; ov.id="update-modal";
+      ov.innerHTML='<section class="card warn-modal" role="alertdialog" aria-modal="true" style="max-width:520px;margin:12vh auto 0"><h2 style="margin-top:0">有新版本 '+esc(v.versionName||"")+'</h2>'
+       +'<p class="dim small">当前版本 '+esc(APP_VERSION_NAME)+'</p>'
        +'<p class="dim small" style="line-height:1.8;white-space:pre-line">'+esc(v.notes||"")+'</p>'
-       +'<p class="dim small">覆盖安装会保留账号、选科和进度，不用重新登录。下载后如提示未知来源，请允许本应用安装。</p>'
+       +'<p class="dim small" style="line-height:1.8">点更新下载新版 APK，覆盖安装会保留账号、选科和进度，不用重新登录。下载后如提示未知来源，请允许本应用安装。</p>'
        +'<p class="row"><button class="btn btn-p" id="upd-go" style="flex:1">更新</button><button class="btn" id="upd-later" style="flex:1">稍后</button></p></section>';
       document.body.appendChild(ov);
       ov.querySelector("#upd-later").onclick=function(){ov.remove();};
@@ -6261,8 +6351,13 @@ function checkUpdate(manual){
         if(window.AndroidBridge && AndroidBridge.downloadAndInstall){ AndroidBridge.downloadAndInstall(url); ov.remove(); }
         else window.open(url,"_blank");
       };
-    } else if(manual){ alert("已是最新版本 "+APP_VERSION_NAME); }
-  }).catch(function(){ if(manual) alert("检查更新失败，请确认网络后重试。"); });
+    } else if(manual){
+      appNotice("检查更新","已是最新版本，当前版本 "+APP_VERSION_NAME+"。");
+    }
+  }).catch(function(){
+    done();
+    if(manual) appNotice("检查更新","检查更新失败，请确认网络后重试。当前版本 "+APP_VERSION_NAME+"。");
+  });
 }
 setTimeout(function(){ checkUpdate(false); },1800);
 
@@ -6275,12 +6370,12 @@ function renderMine(){
     +'<h1 style="margin-top:20px;font-size:28px">'+esc(a?a.username:"")+'</h1>'
     +'<p class="dim small">注册于 '+(a?esc(fmtTime(a.createdAt)):"")+' · 专业科目：'+(pro?esc(pro.fullName):"尚未选择")+'</p>'
     +'<div class="grid"><section class="card" style="margin-top:0"><h2>我的进度</h2>'
-    +'<p class="dim small" style="line-height:1.9">累计刷题 '+answered+' 题<br>错题本待刷 '+wrongPending+' 道<br>四科必背已背 '+allPoints().filter(function(p){return state.memorized.indexOf(p.id)>=0;}).length+' / '+allPoints().length+' 条（政治 102 条）<br>考试年份 '+examYear()+' 年 · 时政范围 '+shizhengRange()+'</p>'
+    +'<p class="dim small" style="line-height:1.9">累计刷题 '+answered+' 题<br>错题本待刷 '+wrongPending+' 道<br>全科必背已背 '+allPoints().filter(function(p){return state.memorized.indexOf(p.id)>=0;}).length+' / '+allPoints().length+' 条（政治 260 条，其余每科 200 条）<br>考试年份 '+examYear()+' 年 · 时政范围 '+shizhengRange()+'</p>'
     +yearPickerHtml()
     +'<p class="row"><button class="btn" id="mine-home">回首页</button><button class="btn" id="mine-picker">更换专业科目</button></p></section>'
     +'<section class="card" style="margin-top:0"><h2>数据备份（重要）</h2>'
     +'<p class="red-warn" style="line-height:1.7">账号和进度只存在这台手机本地，没有云端。删掉应用、清理数据或换手机都会丢失，必须靠备份文件恢复。</p>'
-    +'<p class="dim small" style="line-height:1.7">建议定期导出备份并保存好文件；重装后先注册/登录，再在这里导入备份即可恢复选科和进度。备份不含密码。</p>'
+    +'<p class="dim small" style="line-height:1.7">建议定期导出备份并保存好文件；重装后先注册/登录，再在这里导入备份即可恢复选科、进度和 API 配置（含 API Key）。备份不含账号密码，但含 API Key，请妥善保管、不要外发。覆盖安装（不删旧版）则账号、进度和 API 配置都会保留。</p>'
     +'<p class="row"><button class="btn btn-p" id="export-backup">导出备份</button>'
     +'<label class="btn" for="import-file" style="cursor:pointer">导入备份恢复</label>'
     +'<input type="file" id="import-file" accept=".json,application/json" style="display:none"></p></section></div>'
@@ -6293,7 +6388,7 @@ function renderMine(){
     +'<p><button class="btn" id="change-pw">修改密码并保存新账号图片</button></p></section>'
     +'<section class="card"><h2>账号</h2><p class="dim small" style="line-height:1.7">退出登录后需要输入账号密码才能再进入；进度仍保存在本机该账号下，不会被删除。不同账号的选科和进度互相隔离。</p>'
     +'<p><button class="btn" id="logout">退出登录</button></p>'
-    +'<p class="row"><button class="btn" id="check-update">检查更新（当前 1.6.0）</button></p><p class="dim small">专升本（适用江西）1.6.0 · 离线可用 · 进度不上传任何服务器</p></section>';
+    +'<p class="row"><button class="btn" id="check-update">检查更新（当前 '+APP_VERSION_NAME+'）</button></p><p class="dim small">专升本（适用江西）'+APP_VERSION_NAME+' · 离线可用 · 进度不上传任何服务器</p></section>';
   app.innerHTML=html;
   bindYearPicker(); bindAiCfg();
   document.getElementById("mine-home").onclick=function(){ view={name:state.professional?"home":"picker"}; render(); };
@@ -6311,8 +6406,7 @@ function renderMine(){
   };
   document.getElementById("check-update").onclick=function(){checkUpdate(true);};
   document.getElementById("logout").onclick=function(){
-    if(!confirm("退出登录？下次进入需要输入账号和密码。")) return;
-    logoutAccount(); authTab="login"; view={name:"home"}; render();
+    appConfirm("退出登录","下次进入需要输入账号和密码，进度仍保存在本机该账号下。","退出登录",function(){ logoutAccount(); authTab="login"; view={name:"home"}; render(); });
   };
 }
 

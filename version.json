@@ -1,6 +1,6 @@
 {
-  "versionCode": 12,
-  "versionName": "1.4.1",
+  "versionCode": 15,
+  "versionName": "1.6.1",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/raw/main/jiangxi-zhuanshengben.apk",
-  "notes": "新增 GitHub Star 支持弹窗：使用满3天或刷题满50题后才可能出现，可关闭（至少3周内不再弹），点「已点 Star」后永远不再弹，不强制。"
+  "notes": "修复检查更新误报与原生弹窗；API 配置绑定账号（登录该账号自动恢复）并纳入备份导出/导入（备份含 API Key，请妥善保管）。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
 }
