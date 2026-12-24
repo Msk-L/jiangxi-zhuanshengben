@@ -1,6 +1,6 @@
 {
-  "versionCode": 29,
-  "versionName": "1.8.8",
+  "versionCode": 30,
+  "versionName": "1.8.9",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
   "mirrors": [
     "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
@@ -8,6 +8,6 @@
     "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk"
   ],
   "size": 1230183,
-  "sha256": "4d93da61f34605186da6c269c03642b6424826f840a75e36befd730968b30858",
-  "notes": "朗读可选择：我的里切换系统 TTS 或 API 大模型朗读（用已配置 Key，智谱 glm-tts/通义 qwen3-tts-flash，失败自动回退系统 TTS），选了后面可更改。必背填空框美化协调；填空没填全对不计入已背进度，默写错移出已背。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
+  "sha256": "b920b4f0656b47ae60adc3d03669dfbd766cc42f450cd30268000ec72bd98e01",
+  "notes": "填空挖空改选关键词/核心要点：优先数字年份、英文术语、引号术语、标题词、定义核心，不挖整句。朗读可选择系统 TTS 或 API 大模型（我的里切换可更改，失败回退）；填空没填全对不计已背，默写错移出已背。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
 }
