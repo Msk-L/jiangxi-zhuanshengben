@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 1.7.1 服务商预设自定义下拉 -->
+<!-- 1.7.2 新图标 C2（Z字折线+书页蓝紫粉玻璃拟态） -->
 <html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8">
@@ -430,6 +430,7 @@ details{border-top:1px solid var(--border)}
 if(location.protocol!=="https:"&&location.hostname!=="localhost")return;
 var m=document.createElement("link");m.rel="manifest";m.href="manifest.webmanifest";document.head.appendChild(m);
 var a=document.createElement("link");a.rel="apple-touch-icon";a.href="icon.svg";document.head.appendChild(a);
+var f=document.createElement("link");f.rel="icon";f.type="image/svg+xml";f.href="icon.svg";document.head.appendChild(f);
 var meta=document.createElement("meta");meta.name="apple-mobile-web-app-capable";meta.content="yes";document.head.appendChild(meta);
 var meta2=document.createElement("meta");meta2.name="apple-mobile-web-app-title";meta2.content="专升本";document.head.appendChild(meta2);
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}
@@ -6328,7 +6329,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 17, APP_VERSION_NAME="1.7.1";
+var APP_VERSION_CODE = 18, APP_VERSION_NAME="1.7.2";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 function appNotice(title,msg){
   var old=document.getElementById("app-notice"); if(old) old.remove();
