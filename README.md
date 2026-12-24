@@ -11,7 +11,7 @@
 
 [![GitHub stars](https://img.shields.io/github/stars/Msk-L/jiangxi-zhuanshengben?style=for-the-badge&logo=github&label=Star%20支持)](https://github.com/Msk-L/jiangxi-zhuanshengben/stargazers)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.8.4-6d7cff?style=for-the-badge)](version.json)
+[![Version](https://img.shields.io/badge/version-1.8.5-6d7cff?style=for-the-badge)](version.json)
 [![Platform](https://img.shields.io/badge/Android%20APK%20%7C%20iOS%20网页版-离线可用-22c55e?style=for-the-badge)](#下载与安装)
 
 ### [⬇️ 下载安卓 APK](https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk)　·　[⭐ 点个 Star 支持一下](https://github.com/Msk-L/jiangxi-zhuanshengben)　·　[📖 安装说明](#下载与安装)
@@ -68,7 +68,7 @@
 
 ### 安卓手机（APK，推荐）
 
-1. 点这里直接下载：[jiangxi-zhuanshengben.apk](https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk)（应用名「专升本」，版本 1.8.4）。
+1. 点这里直接下载：[jiangxi-zhuanshengben.apk](https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk)（应用名「专升本」，版本 1.8.5）。
 2. 下载后点开 APK 安装。安卓可能提示「未知来源」或自签名风险，这是因为 APK 未上架应用商店、由开发者自签名；确认文件来自本仓库后，允许本次安装即可。不放心的话用下面的网页版，功能完全一致。
 3. 装好后断网也能用：选科、刷题、错题本、必背默写、账号与备份都在本机，不加载任何外部资源。
 4. 升级时直接覆盖安装新版 APK，**不要先卸载旧版**（卸载会清掉账号和进度）；升级前建议先在「我的」里导出一份备份。1.4.0 起应用内会提示更新。
@@ -115,7 +115,7 @@ iOS 的 IPA 必须用苹果开发者账号签名，并用 Mac 上的 Xcode 构�
 - **难度分层 · 错题变式 · 薄弱点专项组卷**
 - **必背朗读 · 挖空填空**
 - **数据统计**：正确率趋势与考点热力图
-- **背单词**：内置《专升本英语 你还在背单词吗》原书 4,344 词（按原书顺序，每词带双语例句）；选义自测、今日复习（首页与背单词页醒目入口，只来到期词、逾期优先、答错本轮再现，记忆曲线 1→2→4→7→15→30→60→90 天）、拼写自测（只测已背过的词，检查前只给中文释义与听发音按钮，不显示英文单词和音标，检查后才揭晓单词/音标/双语例句/原书助记（联想·谐音·构词，覆盖 1,483 词）/逐词不同的同族词）、记忆曲线复习；安卓应用内朗读（拼写听发音/例句/必背）走系统原生语音，不依赖浏览器语音；也可导入自己的单词书（txt/csv/粘贴）并导入导出
+- **背单词**：内置《专升本英语 你还在背单词吗》原书 4,344 词（按原书顺序，每词带双语例句）；选义自测、今日复习（首页与背单词页醒目入口，只来到期词、逾期优先、答错本轮再现，记忆曲线 1→2→4→7→15→30→60→90 天）、拼写自测（只测已背过的词，检查前只给中文释义与听发音按钮，不显示英文单词和音标，检查后才揭晓单词/音标/双语例句/原书助记（联想·谐音·构词，覆盖 1,483 词）/逐词不同的同族词）、记忆曲线复习；目标日期用应用内日历选择器（无原生弹窗）；每词进入与点「下一词」自动朗读单词发音（拼写模式自动读读音作提示），安卓应用内朗读（自动朗读/拼写听发音/例句/必背）走系统原生语音，不依赖浏览器语音；也可导入自己的单词书（txt/csv/粘贴）并导入导出
 
 - 自选考试年份备考（最近 3 个考试年份，当前为 2027 / 2028 / 2029，随时间滚动；已选超出范围年份自动迁移到最近选项并保留进度）：倒计时默认所选年份 3 月 26 日（预估，确切日期以官方公布为准，可自行修改）；政治时事政治范围按所选年份推算，以当年官方考试说明为准
 - 四科刷题（公共三科 + 所选专业科目），掌握程度预测与复习建议

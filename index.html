@@ -13,7 +13,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:radial-gradient(900px 520px at 78% -10%,rgba(84,116,255,.14),transparent 62%),radial-gradient(700px 500px at 8% 108%,rgba(45,140,160,.09),transparent 60%),linear-gradient(180deg,var(--bg2),var(--bg));min-height:100dvh;transition:background .3s,color .3s}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(150,170,215,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(150,170,215,.045) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse 90% 70% at 50% 30%,#000 30%,transparent 78%);mask-image:radial-gradient(ellipse 90% 70% at 50% 30%,#000 30%,transparent 78%)}
-main{position:relative;max-width:880px;margin:0 auto;padding:22px 16px 64px;overflow-wrap:break-word}img{max-width:100%}input[type=date]{max-width:100%}
+main{position:relative;max-width:880px;margin:0 auto;padding:22px 16px 64px;overflow-wrap:break-word}img{max-width:100%}
 .card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:20px;margin-top:16px;box-shadow:var(--hi),0 24px 50px -28px rgba(0,0,0,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .grid .card{transition:border-color .2s,transform .2s}.grid .card:hover{border-color:var(--line2);transform:translateY(-2px)}
 .chip{display:inline-flex;align-items:center;gap:4px;padding:4px 11px;border-radius:999px;border:1px solid var(--border);background:var(--chip);font-size:12px;font-weight:550;box-shadow:var(--hi)}
@@ -299,7 +299,20 @@ h1{font-weight:780;letter-spacing:-.02em}h2{font-weight:750}
 .count .dim{color:rgba(255,255,255,.85)}
 .count .btn{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;box-shadow:none;backdrop-filter:blur(6px)}
 .count .btn-p{background:#fff!important;color:#3a4fe0!important;box-shadow:0 10px 22px -10px rgba(20,20,90,.5)}
-.count input[type=date]{background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.35)!important;color:#fff!important;border-radius:12px;color-scheme:dark}
+.date-trigger{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:15px;font-weight:700;padding:9px 14px;border-radius:13px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.date-trigger:active{transform:scale(.97)}
+.date-trigger svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cal-head{display:flex;align-items:center;gap:6px;margin:2px 0 12px}
+.cal-title{flex:1;text-align:center;font-size:18px;font-weight:800;letter-spacing:.01em}
+.cal-nav{width:38px;height:38px;flex:none;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:17px;cursor:pointer;box-shadow:var(--hi)}
+.cal-nav:active{transform:scale(.94)}
+.cal-week,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal-week span{text-align:center;color:var(--dim);font-size:12.5px;font-weight:650;padding:4px 0}
+.cal-day{aspect-ratio:1;border:0;border-radius:13px;background:transparent;color:var(--text);font:inherit;font-size:15.5px;font-weight:600;cursor:pointer;display:grid;place-items:center}
+.cal-day:active{transform:scale(.92)}
+.cal-day.other{color:var(--dim);opacity:.45}
+.cal-day.today{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.cal-day.sel{background:linear-gradient(135deg,#4f7cff,#8b5cf6);color:#fff;font-weight:800;box-shadow:0 10px 22px -10px rgba(79,124,255,.8)}
 /* 数据小卡 */
 .mini{border-radius:22px;padding:15px 8px 13px;text-align:center;align-items:center}
 .mini .m-ic{width:34px;height:34px;border-radius:11px;margin:0 auto 7px;border:0;box-shadow:inset 0 0 0 1px rgba(30,60,120,.06)}
@@ -5440,6 +5453,55 @@ function renderPicker(){
   var cancel=document.getElementById("pick-cancel");
   if(cancel) cancel.onclick=function(){ view={name:"home"}; render(); };
 }
+function openDatePicker(current,onPick){
+  /* 应用内日期选择器（底部毛玻璃日历），禁用原生日期弹窗。 */
+  if(document.getElementById("date-sheet")) return;
+  var parts=String(current||todayStr()).split("-").map(Number);
+  var selY=parts[0],selM=parts[1],selD=parts[2];
+  var viewY=selY,viewM=selM;
+  var overlay=document.createElement("div"); overlay.className="preset-overlay"; overlay.id="date-sheet";
+  document.body.appendChild(overlay);
+  function close(){ overlay.remove(); document.removeEventListener("keydown",onKey); }
+  function onKey(e){ if(e.key==="Escape") close(); }
+  document.addEventListener("keydown",onKey);
+  overlay.onclick=function(e){ if(e.target===overlay) close(); };
+  function draw(){
+    var first=new Date(viewY,viewM-1,1);
+    var startDow=(first.getDay()+6)%7; /* 周一为第一列 */
+    var daysInMonth=new Date(viewY,viewM,0).getDate();
+    var daysPrev=new Date(viewY,viewM-1,0).getDate();
+    var today=todayStr();
+    var cells="";
+    for(var i=0;i<42;i++){
+      var dnum=i-startDow+1, yy=viewY, mm=viewM, other=false;
+      if(dnum<1){ dnum=daysPrev+dnum; mm=viewM-1; other=true; }
+      else if(dnum>daysInMonth){ dnum=dnum-daysInMonth; mm=viewM+1; other=true; }
+      if(mm<1){mm=12;yy--;} if(mm>12){mm=1;yy++;}
+      var iso=yy+"-"+pad(mm)+"-"+pad(dnum);
+      var cls="cal-day"+(other?" other":"")+(iso===today?" today":"")+(yy===selY&&mm===selM&&dnum===selD?" sel":"");
+      cells+='<button type="button" class="'+cls+'" data-date="'+iso+'" aria-label="'+yy+' 年 '+mm+' 月 '+dnum+' 日">'+dnum+'</button>';
+      if(i>=startDow+daysInMonth-1 && (i+1)%7===0) break;
+    }
+    overlay.innerHTML='<section class="preset-sheet" role="dialog" aria-modal="true" aria-label="选择目标日期"><div class="preset-grab"></div>'
+      +'<div class="cal-head"><button type="button" class="cal-nav" data-nav="-12" aria-label="上一年">«</button>'
+      +'<button type="button" class="cal-nav" data-nav="-1" aria-label="上一月">‹</button>'
+      +'<div class="cal-title">'+viewY+' 年 '+viewM+' 月</div>'
+      +'<button type="button" class="cal-nav" data-nav="1" aria-label="下一月">›</button>'
+      +'<button type="button" class="cal-nav" data-nav="12" aria-label="下一年">»</button></div>'
+      +'<div class="cal-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>'
+      +'<div class="cal-grid">'+cells+'</div>'
+      +'<button type="button" class="preset-cancel" id="date-cancel">取消</button></section>';
+    overlay.querySelector("#date-cancel").onclick=close;
+    overlay.querySelectorAll("[data-nav]").forEach(function(b){ b.onclick=function(){
+      var n=Number(b.getAttribute("data-nav"));
+      var dt=new Date(viewY,viewM-1+n,1); viewY=dt.getFullYear(); viewM=dt.getMonth()+1; draw();
+    }; });
+    overlay.querySelectorAll("[data-date]").forEach(function(b){ b.onclick=function(){
+      var v=b.getAttribute("data-date"); close(); onPick(v);
+    }; });
+  }
+  draw();
+}
 function renderHome(){
   var r = remaining();
   var statusText = state.status==="official" ? "官方公布日期" : state.status==="manual" ? "手动设置日期" : "预估日期";
@@ -5457,7 +5519,7 @@ function renderHome(){
     + '<p class="date">目标日 <b>'+targetParts[0]+' 年 '+Number(targetParts[1])+' 月 '+Number(targetParts[2])+' 日</b> · 还剩 <span id="cd-hms">'+pad(r.hours)+':'+pad(r.minutes)+':'+pad(r.seconds)+'</span></p>'
     + '<div class="track"><i style="width:'+trackPct+'%"></i></div>'
     + yearPickerHtml()
-    + '<p class="row" style="margin-top:10px"><label class="dim small" for="target-date">修改目标日期</label><input type="date" id="target-date" value="'+esc(state.targetDate)+'" style="padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--chip);color:var(--text);font-size:15px"><button class="btn" id="reset-date">恢复预估日期</button></p>'
+    + '<p class="row" style="margin-top:10px"><span class="dim small">修改目标日期</span><button type="button" class="date-trigger" id="target-date" aria-haspopup="dialog">'+uiIcon('cal')+targetParts[0]+' 年 '+Number(targetParts[1])+' 月 '+Number(targetParts[2])+' 日</button><button class="btn" id="reset-date">恢复预估日期</button></p>'
     + '</div>'
     + '<button type="button" class="card mini" id="mini-review"><span class="m-ic tint-rose">'+uiIcon('refresh')+'</span>'
     + '<span class="m-num">'+(due+fresh)+' <small>条</small></span><span class="m-lab">今日待复习'+uiIcon('chev')+'</span></button>'
@@ -5520,7 +5582,9 @@ function renderHome(){
   function goDict(){ view={name:"points",key:"zhengzhi",query:"",onlyUn:false}; render(); }
   document.getElementById("quick-dict").onclick=goDict;
   document.getElementById("mini-review").onclick=goDict;
-  document.getElementById("target-date").onchange=function(){ var v=this.value; if(/^\d{4}-\d{2}-\d{2}$/.test(v)){ state.targetDate=v; state.status="manual"; state.examYear=clampExamYear(Number(v.slice(0,4))); save(); render(); } };
+  document.getElementById("target-date").onclick=function(){
+    openDatePicker(state.targetDate,function(v){ state.targetDate=v; state.status="manual"; state.examYear=clampExamYear(Number(v.slice(0,4))); save(); render(); });
+  };
   document.getElementById("reset-date").onclick=function(){ state.targetDate=examYear()+"-03-26"; state.status="estimate"; save(); render(); };
   document.getElementById("reset").onclick=function(){ appConfirm("恢复初始快照","恢复为初始快照？当前账号之后的进度会被清掉。","确定恢复",function(){ state=seedState(); save(); render(); }); };
   maybeShowDeleteWarn();
@@ -6391,7 +6455,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 25, APP_VERSION_NAME="1.8.4";
+var APP_VERSION_CODE = 26, APP_VERSION_NAME="1.8.5";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 function appNotice(title,msg){
   var old=document.getElementById("app-notice"); if(old) old.remove();
@@ -7344,15 +7408,16 @@ function vocabFamily(book,word){
   tier2.sort(function(a,b){return a.dist-b.dist;});
   return tier1.concat(tier2).slice(0,6).map(function(o){return o.x;});
 }
-function speakText(text){
-  /* APK 内走 Android 原生 TTS 桥接；网页版走 speechSynthesis 并优雅提示。 */
+function speakText(text,silent){
+  /* APK 内走 Android 原生 TTS 桥接；网页版走 speechSynthesis 并优雅提示。
+     自动朗读失败时静默（silent），不每词弹窗；手动点喇叭才提示。 */
   if(window.AndroidBridge&&window.AndroidBridge.speak){
     var res=String(window.AndroidBridge.speak(text,"en-US",0.9)||"");
     if(res==="ok"||res==="queued")return;
-    appNotice("朗读",res.replace(/^error:/,"")||"朗读启动失败，请再试一次。"); return;
+    if(!silent)appNotice("朗读",res.replace(/^error:/,"")||"朗读启动失败，请再试一次。"); return;
   }
-  if(!("speechSynthesis" in window)){ appNotice("朗读","当前浏览器不支持语音朗读，可换系统浏览器，或用安卓应用（原生朗读）试试。"); return; }
-  try{ speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(text); u.lang="en-US"; u.rate=0.9; speechSynthesis.speak(u); }catch(e){ appNotice("朗读","朗读启动失败，请再试一次。"); }
+  if(!("speechSynthesis" in window)){ if(!silent)appNotice("朗读","当前浏览器不支持语音朗读，可换系统浏览器，或用安卓应用（原生朗读）试试。"); return; }
+  try{ speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(text); u.lang="en-US"; u.rate=0.9; speechSynthesis.speak(u); }catch(e){ if(!silent)appNotice("朗读","朗读启动失败，请再试一次。"); }
 }
 function renderVocabStudy(){
   if(view.index>=view.items.length){
@@ -7448,6 +7513,11 @@ function renderVocabStudy(){
     }
   }
   app.innerHTML=html;
+  var autoKey=view.index+":"+book.id+":"+word.w;
+  if(!view.checked&&view.autoSpokeFor!==autoKey){
+    view.autoSpokeFor=autoKey;
+    setTimeout(function(){ if(view.name==="vocabStudy"&&!view.checked)speakText(word.w,true); },60);
+  }
   document.getElementById("exit").onclick=function(){view={name:"vocab"};render();};
   var sp=document.getElementById("speak"); if(sp)sp.onclick=function(){speakText(word.w);};
   var spe=document.getElementById("speak-ex"); if(spe)spe.onclick=function(){speakText(ex.en);};
