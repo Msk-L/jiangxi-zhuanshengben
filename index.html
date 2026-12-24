@@ -6995,7 +6995,9 @@ function parseWordText(text){
     if(/^(word|单词|english)$/i.test(word)&&/meaning|释义|中文/i.test(meaning)) return;
     var key=word.toLowerCase();
     if(seen[key]) return; seen[key]=1;
-    out.push({w:word,m:meaning.replace(/^["']|["']$/g,"")});
+    var ex=""; var parts=meaning.split(/\s*(?:\||\t|;;)\s*/);
+    if(parts.length>1){ meaning=parts[0]; ex=parts.slice(1).join(" "); }
+    out.push({w:word,m:meaning.replace(/^["']|["']$/g,""),ex:ex});
   });
   return out;
 }
@@ -7033,6 +7035,7 @@ function renderVocab(){
         +'<p class="dim small">共 '+st.total+' 词 · 已学 '+st.learned+' · 今日待复习 '+st.due+' · 未学 '+st.fresh+'</p>'
         +'<div class="bar"><i style="width:'+(st.total?Math.round(st.learned/st.total*100):0)+'%"></i></div>'
         +'<p class="row" style="margin-top:14px"><button class="btn btn-p" data-study="'+b.id+'">背单词</button>'
+        +'<button class="btn" data-choice="'+b.id+'">选义自测</button>'
         +'<button class="btn" data-spell="'+b.id+'">拼写自测</button>'
         +'<button class="btn" data-list="'+b.id+'">词表</button>'
         +'<button class="btn" data-export="'+b.id+'">导出</button>'
@@ -7061,6 +7064,7 @@ function renderVocab(){
     reader.readAsText(f);
   };
   app.querySelectorAll("[data-study]").forEach(function(b){ b.onclick=function(){ startStudy(b.getAttribute("data-study"),"card"); }; });
+  app.querySelectorAll("[data-choice]").forEach(function(b){ b.onclick=function(){ startStudy(b.getAttribute("data-choice"),"choice"); }; });
   app.querySelectorAll("[data-spell]").forEach(function(b){ b.onclick=function(){ startStudy(b.getAttribute("data-spell"),"spell"); }; });
   app.querySelectorAll("[data-list]").forEach(function(b){ b.onclick=function(){ view={name:"vocabList",bookId:b.getAttribute("data-list"),query:""}; render(); }; });
   app.querySelectorAll("[data-export]").forEach(function(b){ b.onclick=function(){
@@ -7124,7 +7128,22 @@ function renderVocabStudy(){
   var html='<p class="row" style="margin:0"><span class="chip gold">'+(view.mode==="spell"?"拼写自测":"背单词卡片")+' · '+esc(book.name)+'</span>'
     +'<span class="chip">第 '+(view.index+1)+' / '+view.items.length+' 词</span>'
     +'<button class="btn" id="exit" style="margin-left:auto">退出</button></p>';
-  if(view.mode==="spell"){
+  if(view.mode==="choice"){
+    if(!view.choiceOpts||view.choiceFor!==word.w){
+      var others=shuffled(book.words.filter(function(w){return w.w!==word.w;})).slice(0,3);
+      view.choiceOpts=shuffled(others.concat([word])); view.choiceFor=word.w; view.choicePicked=null;
+    }
+    html+='<section class="card" style="text-align:center"><p class="dim small">选出正确释义</p>'
+      +'<p style="font-size:40px;font-weight:700;margin:6px 0">'+esc(word.w)+'</p>'
+      +'<p class="dim" style="line-height:1.7">'+esc(word.ex||("I need to learn the word \u201c"+word.w+"\u201d today."))+(word.ex?"":' <span class="chip dim">示例句</span>')+'</p>'
+      +'<div class="opts" style="text-align:left;margin-top:14px">'
+      +view.choiceOpts.map(function(o,i){
+        var cls=""; if(view.checked){ cls=o.w===word.w?" right":(view.choicePicked===i?" wrong":" dim"); }
+        return '<button type="button" class="opt'+cls+'" data-choice-opt="'+i+'"><span class="letter">'+["A","B","C","D"][i]+'</span><span>'+esc(o.m)+'</span></button>';
+      }).join("")+'</div><div id="fb"></div>'
+      +'<p class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="speak">朗读</button>'
+      +(view.checked?'<button class="btn btn-p" id="next">'+(view.index+1>=view.items.length?"完成本轮":"下一个")+'</button>':"")+'</p></section>';
+  } else if(view.mode==="spell"){
     html+='<section class="card" style="text-align:center"><p class="dim small">根据释义拼写单词</p>'
       +'<p style="font-size:24px;font-weight:650;line-height:1.5">'+esc(word.m)+'</p>'
       +'<input id="spell-in" placeholder="输入英文单词" autocomplete="off" style="text-align:center;font-size:20px" '+(view.checked?"disabled":"")+'>'
@@ -7133,8 +7152,11 @@ function renderVocabStudy(){
       +(view.checked?'<button class="btn btn-p" id="next">'+(view.index+1>=view.items.length?"完成本轮":"下一个")+'</button>'
         :'<button class="btn btn-p" id="check">检查</button>')+'</p></section>';
   } else {
+    var example=word.ex||("I need to learn the word \u201c"+word.w+"\u201d today.");
     html+='<section class="card" style="text-align:center;padding:38px 18px">'
-      +'<p style="font-size:40px;font-weight:700;margin:6px 0">'+esc(word.w)+'</p>'
+      +'<p class="dim small">今日队列 · 先复习到期词，再学新词 · 认识拉长间隔，不认识明天再背</p>'
+      +'<p style="font-size:44px;font-weight:700;margin:6px 0;letter-spacing:.01em">'+esc(word.w)+'</p>'
+      +'<p class="dim" style="line-height:1.7;font-size:16px">'+esc(example)+(word.ex?"":' <span class="chip dim">示例句</span>')+'</p>'
       +(view.flipped?'<p style="font-size:20px;line-height:1.6">'+esc(word.m)+'</p>'
         :'<p><button class="btn" id="flip">点开看释义</button></p>')
       +'<p class="row" style="justify-content:center;margin-top:18px"><button class="btn" id="speak">朗读</button></p></section>';
@@ -7147,11 +7169,19 @@ function renderVocabStudy(){
     if(!("speechSynthesis" in window)){ appNotice("朗读","这台设备的浏览器不支持语音朗读。"); return; }
     try{ speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(word.w); u.lang="en-US"; u.rate=0.9; speechSynthesis.speak(u); }catch(e){}
   };
+  app.querySelectorAll("[data-choice-opt]").forEach(function(b){ b.onclick=function(){
+    if(view.checked)return;
+    var i=Number(b.getAttribute("data-choice-opt")); view.choicePicked=i; view.checked=true;
+    var right=view.choiceOpts[i].w===word.w; view.choiceRight=right;
+    renderVocabStudy();
+    var fb=document.getElementById("fb");
+    if(fb)fb.innerHTML='<p style="margin-top:12px"><b>'+(right?"✓ 选对了":"✗ 正确释义："+esc(word.m))+'</b></p>';
+  }; });
   var flip=document.getElementById("flip");
   if(flip)flip.onclick=function(){view.flipped=true;renderVocabStudy();};
   function advance(known){
     gradeWord(book,word,known); view.results.push(known);
-    view.index++; view.flipped=false; view.checked=false; renderVocabStudy(); window.scrollTo(0,0);
+    view.index++; view.flipped=false; view.checked=false; view.choiceOpts=null; view.choiceFor=null; view.choicePicked=null; renderVocabStudy(); window.scrollTo(0,0);
   }
   var knownBtn=document.getElementById("known"); if(knownBtn)knownBtn.onclick=function(){advance(true);};
   var unknownBtn=document.getElementById("unknown"); if(unknownBtn)unknownBtn.onclick=function(){advance(false);};
@@ -7166,7 +7196,7 @@ function renderVocabStudy(){
     document.getElementById("next").onclick=function(){advance(right);};
   };
   var next=document.getElementById("next");
-  if(next&&view.checked)next.onclick=function(){advance(view.results[view.results.length-1]);};
+  if(next&&view.checked)next.onclick=function(){advance(view.mode==="choice"?!!view.choiceRight:view.results[view.results.length-1]);};
 }
 function renderVocabList(){
   var book=bookById(view.bookId);
