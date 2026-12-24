@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 1.7.0 自动发布验证 -->
+<!-- 1.7.1 服务商预设自定义下拉 -->
 <html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8">
@@ -396,6 +396,32 @@ details{border-top:1px solid var(--border)}
 .grid .card{border-radius:24px}
 .cred-line{border-bottom:1px solid var(--border)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* 服务商预设自定义下拉（替代原生 select） */
+.preset-btn{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border-radius:16px;border:1px solid var(--border);background:var(--chip);color:var(--text);font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer;box-shadow:var(--hi);transition:border-color .15s,transform .1s}
+.preset-btn:active{transform:scale(.99)}
+.preset-btn .preset-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.preset-btn .preset-chev{flex:none;width:26px;height:26px;display:grid;place-items:center;border-radius:9px;background:var(--card2);color:var(--dim)}
+.preset-btn .preset-chev svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.preset-ava{flex:none;width:38px;height:38px;display:grid;place-items:center;border-radius:12px;color:#fff;font-size:15px;font-weight:750;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 16px -8px rgba(60,80,220,.7)}
+.preset-overlay{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;background:rgba(18,28,52,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:presetFade .22s ease both}
+@keyframes presetFade{from{opacity:0}to{opacity:1}}
+@keyframes presetUp{from{transform:translateY(36px);opacity:.4}to{transform:none;opacity:1}}
+.preset-sheet{width:min(560px,100%);max-height:86dvh;overflow:auto;padding:10px 16px calc(18px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;border:1px solid var(--border);border-bottom:0;background:var(--nav);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 -24px 60px -24px rgba(30,50,120,.45),var(--hi);animation:presetUp .3s var(--ease,ease) both}
+@media(min-width:640px){.preset-overlay{align-items:center;padding:18px}.preset-sheet{border-radius:28px;border-bottom:1px solid var(--border)}}
+.preset-grab{width:42px;height:5px;margin:2px auto 14px;border-radius:99px;background:var(--track)}
+.preset-sheet h3{margin:0 2px 4px;font-size:18px;font-weight:750;letter-spacing:-.01em}
+.preset-sheet .preset-sub{margin:0 2px 14px;color:var(--dim);font-size:13px;line-height:1.6}
+.preset-opt{display:flex;align-items:center;gap:13px;width:100%;padding:14px;margin-top:10px;border-radius:18px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;text-align:left;cursor:pointer;box-shadow:var(--hi);transition:border-color .15s,transform .1s}
+.preset-opt:active{transform:scale(.99)}
+.preset-opt .preset-txt{flex:1;min-width:0}
+.preset-opt .preset-t{display:block;font-size:16px;font-weight:680;line-height:1.35}
+.preset-opt .preset-d{display:block;margin-top:3px;color:var(--dim);font-size:12.5px;line-height:1.55}
+.preset-opt .preset-radio{flex:none;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;border:1.5px solid var(--line2);color:transparent}
+.preset-opt .preset-radio svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.preset-opt.sel{border-color:rgba(79,124,255,.65);box-shadow:0 0 0 1px rgba(79,124,255,.55),0 14px 30px -18px rgba(70,90,255,.65),var(--hi)}
+.preset-opt.sel .preset-radio{border-color:transparent;background:linear-gradient(135deg,#4f7cff,#8b5cf6);color:#fff}
+.preset-cancel{width:100%;margin-top:14px;min-height:50px;border-radius:16px;border:1px solid var(--border);background:var(--chip);color:var(--text);font:inherit;font-size:15px;font-weight:650;cursor:pointer}
 </style>
 </head>
 <body>
@@ -6154,10 +6180,10 @@ function importBackupFile(file){
 }
 
 var AI_PRESETS={
- deepseek:{name:"DeepSeek 视觉（V4.1 Flash）",base:"https://api.deepseek.com",model:"deepseek-flash",note:"DeepSeek V4.1 Flash 1214 原生支持图像输入；也可填 deepseek-v4-flash-vision-exp。"},
- qwen:{name:"通义千问 VL",base:"https://dashscope.aliyuncs.com/compatible-mode/v1",model:"qwen-vl-max",note:"阿里云百炼 OpenAI 兼容接口，视觉模型 qwen-vl-max / qwen-vl-plus。"},
- zhipu:{name:"智谱 GLM-4V",base:"https://open.bigmodel.cn/api/paas/v4",model:"glm-4v-plus",note:"智谱开放平台视觉模型 glm-4v-plus / glm-4v。"},
- custom:{name:"自定义 OpenAI 兼容接口",base:"",model:"",note:"填写支持 image_url 图片输入的视觉模型接口。"}
+ deepseek:{ava:"D",grad:"linear-gradient(135deg,#4f7cff,#7c4dff)",desc:"原生支持图片输入，推荐首选",name:"DeepSeek 视觉（V4.1 Flash）",base:"https://api.deepseek.com",model:"deepseek-flash",note:"DeepSeek V4.1 Flash 1214 原生支持图像输入；也可填 deepseek-v4-flash-vision-exp。"},
+ qwen:{ava:"千",grad:"linear-gradient(135deg,#7c4dff,#c026d3)",desc:"阿里云百炼视觉模型",name:"通义千问 VL",base:"https://dashscope.aliyuncs.com/compatible-mode/v1",model:"qwen-vl-max",note:"阿里云百炼 OpenAI 兼容接口，视觉模型 qwen-vl-max / qwen-vl-plus。"},
+ zhipu:{ava:"智",grad:"linear-gradient(135deg,#0ea5e9,#2563eb)",desc:"智谱开放平台视觉模型",name:"智谱 GLM-4V",base:"https://open.bigmodel.cn/api/paas/v4",model:"glm-4v-plus",note:"智谱开放平台视觉模型 glm-4v-plus / glm-4v。"},
+ custom:{ava:"＋",grad:"linear-gradient(135deg,#64748b,#334155)",desc:"自己填 Base URL 和模型名",name:"自定义 OpenAI 兼容接口",base:"",model:"",note:"填写支持 image_url 图片输入的视觉模型接口。"}
 };
 function cleanAiCfg(c){
   c=(c&&typeof c==="object"&&!Array.isArray(c))?c:{};
@@ -6189,10 +6215,10 @@ function saveAiCfg(c){
 }
 function aiCfgHtml(){
   var c=loadAiCfg(); var preset=AI_PRESETS[c.preset]?c.preset:"deepseek";
-  var opts=Object.keys(AI_PRESETS).map(function(k){return '<option value="'+k+'"'+(k===preset?' selected':'')+'>'+AI_PRESETS[k].name+'</option>';}).join("");
+
   return '<section class="card"><h2>AI 评价 API 配置</h2>'
    +'<p class="dim small" style="line-height:1.7">主观题上传答题图片后，调用你自己配置的大模型 API 评价分析（步骤正确性、错误点、参考解法、得分估计）。<b>API 配置绑定当前账号</b>（只存本机该账号下，不上传我们的服务器）：退出后重新登录这个账号，配置自动恢复；不同账号互不影响。也会随「导出备份」一起备份（含 Key，导出时会提醒妥善保管），删应用重装后导入备份即可恢复；调用费用由你自己的 API 账户承担。离线时无法调用，可对照参考答案自评。DeepSeek 官方文本模型不支持图片时，请选用支持视觉的模型（如 DeepSeek V4.1 Flash 视觉版、通义千问 VL、智谱 GLM-4V）。</p>'
-   +'<label class="field"><span>服务商预设</span><select id="ai-preset" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--chip);color:var(--text)">'+opts+'</select></label>'
+   +'<div class="field"><span>服务商预设</span><button type="button" class="preset-btn" id="ai-preset" data-value="'+preset+'" aria-haspopup="dialog"><span class="preset-ava" id="ai-preset-ava" style="background:'+AI_PRESETS[preset].grad+'">'+AI_PRESETS[preset].ava+'</span><span class="preset-name" id="ai-preset-name">'+esc(AI_PRESETS[preset].name)+'</span><span class="preset-chev"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></button></div>'
    +'<p class="dim small" id="ai-note">'+esc(AI_PRESETS[preset].note)+'</p>'
    +'<label class="field"><span>Base URL</span><input id="ai-base" value="'+esc(c.base||AI_PRESETS[preset].base)+'" placeholder="https://api.deepseek.com"></label>'
    +'<label class="field"><span>模型名</span><input id="ai-model" value="'+esc(c.model||AI_PRESETS[preset].model)+'" placeholder="deepseek-flash"></label>'
@@ -6202,8 +6228,26 @@ function aiCfgHtml(){
 }
 function bindAiCfg(){
   var sel=document.getElementById("ai-preset"); if(!sel) return;
-  sel.onchange=function(){ var p=AI_PRESETS[sel.value]; document.getElementById("ai-base").value=p.base; document.getElementById("ai-model").value=p.model; document.getElementById("ai-note").textContent=p.note; };
-  function collect(){ return {preset:sel.value,base:document.getElementById("ai-base").value.trim().replace(/\/+$/,""),model:document.getElementById("ai-model").value.trim(),key:document.getElementById("ai-key").value.trim()}; }
+  function applyPreset(k){ var p=AI_PRESETS[k]; if(!p) return; sel.dataset.value=k;
+    document.getElementById("ai-preset-name").textContent=p.name;
+    var ava=document.getElementById("ai-preset-ava"); ava.textContent=p.ava; ava.style.background=p.grad;
+    document.getElementById("ai-base").value=p.base; document.getElementById("ai-model").value=p.model; document.getElementById("ai-note").textContent=p.note; }
+  sel.onclick=function(){
+    if(document.getElementById("preset-sheet")) return;
+    var cur=sel.dataset.value;
+    var overlay=document.createElement("div"); overlay.className="preset-overlay"; overlay.id="preset-sheet";
+    var opts=Object.keys(AI_PRESETS).map(function(k){ var p=AI_PRESETS[k];
+      return '<button type="button" class="preset-opt'+(k===cur?' sel':'')+'" data-k="'+k+'" aria-pressed="'+(k===cur)+'"><span class="preset-ava" style="background:'+p.grad+'">'+p.ava+'</span><span class="preset-txt"><span class="preset-t">'+esc(p.name)+'</span><span class="preset-d">'+esc(p.desc)+' · '+esc(p.note)+'</span></span><span class="preset-radio"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></button>'; }).join("");
+    overlay.innerHTML='<section class="preset-sheet" role="dialog" aria-modal="true" aria-label="选择服务商预设"><div class="preset-grab"></div><h3>选择服务商</h3><p class="preset-sub">选好后会自动填入 Base URL 和模型名，API Key 仍需你自己填写。</p>'+opts+'<button type="button" class="preset-cancel" id="preset-cancel">取消</button></section>';
+    document.body.appendChild(overlay);
+    function close(){ overlay.remove(); document.removeEventListener("keydown",onKey); }
+    function onKey(e){ if(e.key==="Escape") close(); }
+    document.addEventListener("keydown",onKey);
+    overlay.onclick=function(e){ if(e.target===overlay) close(); };
+    overlay.querySelector("#preset-cancel").onclick=close;
+    overlay.querySelectorAll(".preset-opt").forEach(function(b){ b.onclick=function(){ applyPreset(b.dataset.k); close(); }; });
+  };
+  function collect(){ return {preset:sel.dataset.value,base:document.getElementById("ai-base").value.trim().replace(/\/+$/,""),model:document.getElementById("ai-model").value.trim(),key:document.getElementById("ai-key").value.trim()}; }
   document.getElementById("ai-save").onclick=function(){ saveAiCfg(collect()); document.getElementById("ai-msg").textContent="已保存并绑定当前账号，重新登录该账号会自动恢复。"; };
   document.getElementById("ai-clear").onclick=function(){ var c=collect(); c.key=""; saveAiCfg(c); document.getElementById("ai-key").value=""; document.getElementById("ai-msg").textContent="Key 已清除。"; };
   document.getElementById("ai-test").onclick=function(){
@@ -6284,7 +6328,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 16, APP_VERSION_NAME="1.7.0";
+var APP_VERSION_CODE = 17, APP_VERSION_NAME="1.7.1";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 function appNotice(title,msg){
   var old=document.getElementById("app-notice"); if(old) old.remove();
