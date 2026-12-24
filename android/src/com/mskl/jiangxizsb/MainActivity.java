@@ -7,7 +7,10 @@ import android.content.Context;
 import android.content.IntentFilter;
 import android.database.Cursor;
 import android.provider.Settings;
+import android.content.ContentProvider;
 import android.content.ContentValues;
+import android.database.Cursor;
+import android.os.ParcelFileDescriptor;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -32,6 +35,16 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.io.RandomAccessFile;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.util.Locale;
@@ -48,6 +61,9 @@ public class MainActivity extends Activity {
     private float pendingRate = 1.0f;
     private static final int REQ_FILE = 1001;
     private static final int REQ_STORAGE = 1002;
+    // 更新下载状态：单任务、防重复点击；.part 断点续传。
+    private volatile boolean updateRunning = false;
+    private volatile boolean updateCancelled = false;
 
     public class Bridge {
         @JavascriptInterface
@@ -164,48 +180,277 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String downloadAndInstall(final String url) {
+            JSONObject o = new JSONObject();
             try {
-                if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-                    Intent i = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
-                    startActivity(i);
-                    toast("请允许本应用安装未知应用，然后回到应用再点更新");
-                    return "need-permission";
+                JSONArray a = new JSONArray();
+                a.put(url);
+                if (url != null && url.startsWith("https://github.com/")) {
+                    a.put("https://gh-proxy.com/" + url);
+                    a.put("https://ghproxy.net/" + url);
                 }
-                final DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
-                DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
-                req.setTitle("专升本更新");
-                req.setDescription("正在下载新版本，覆盖安装保留账号和进度");
-                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "jiangxi-zhuanshengben.apk");
-                req.setMimeType("application/vnd.android.package-archive");
-                final long id = dm.enqueue(req);
-                toast("开始下载新版本…");
-                BroadcastReceiver receiver = new BroadcastReceiver() {
-                    @Override public void onReceive(Context ctx, Intent intent) {
-                        long done = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
-                        if (done != id) return;
-                        try { unregisterReceiver(this); } catch (Exception ignored) {}
-                        Uri uri = dm.getUriForDownloadedFile(id);
-                        if (uri == null) { toast("下载完成，请到下载文件夹点 APK 安装"); return; }
-                        Intent install = new Intent(Intent.ACTION_VIEW);
-                        install.setDataAndType(uri, "application/vnd.android.package-archive");
-                        install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                        try { startActivity(install); }
-                        catch (Exception e) { toast("下载完成，请到下载文件夹点 APK 安装"); }
-                    }
-                };
-                if (Build.VERSION.SDK_INT >= 33) {
-                    registerReceiver(receiver, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), Context.RECEIVER_EXPORTED);
-                } else {
-                    registerReceiver(receiver, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE));
+                o.put("urls", a);
+            } catch (Exception ignored) {}
+            return downloadUpdate(o.toString());
+        }
+
+        /**
+         * 应用内更新下载：多源轮换（直连→镜像）、断点续传、慢速/停滞自动换源重试、
+         * 进度回调 JS（window.__updateProgress）、SHA256 校验、完成自动拉起安装。
+         * 入参 JSON: {urls:[...], sha256:"", size:0, versionName:""}
+         */
+        @JavascriptInterface
+        public String downloadUpdate(final String json) {
+            if (updateRunning) return "ok"; // 已在下载，重复点击不重复下
+            final List<String> urls = new ArrayList<>();
+            String sha = "";
+            long size = 0;
+            try {
+                JSONObject o = new JSONObject(json == null ? "{}" : json);
+                JSONArray a = o.optJSONArray("urls");
+                if (a != null) for (int i = 0; i < a.length(); i++) {
+                    String u = a.optString(i, "");
+                    if (u.startsWith("https://")) urls.add(u);
                 }
-                return "ok";
-            } catch (Exception e) {
-                Log.e("ZSB", "downloadAndInstall failed", e);
-                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}
+                sha = o.optString("sha256", "");
+                size = o.optLong("size", 0);
+            } catch (Exception ignored) {}
+            if (urls.isEmpty()) return "error";
+            final String expectSha = sha;
+            final long expectSize = size;
+            updateRunning = true;
+            updateCancelled = false;
+            new Thread(new Runnable() {
+                @Override public void run() { runUpdateDownload(urls, expectSha, expectSize); }
+            }, "zsb-update").start();
+            return "ok";
+        }
+
+        @JavascriptInterface
+        public String cancelUpdate() {
+            updateCancelled = true;
+            return "ok";
+        }
+
+        @JavascriptInterface
+        public String installDownloaded() {
+            File apk = new File(getFilesDir(), "update.apk");
+            if (!apk.exists() || apk.length() == 0) {
+                toast("安装包还没下载好，请先点更新下载");
                 return "error";
             }
+            launchInstall(apk);
+            return "ok";
         }
+    }
+
+    private void updateProgress(final String state, final int pct, final long got,
+                                final long total, final String msg) {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                try {
+                    if (web == null) return;
+                    String js = "window.__updateProgress&&window.__updateProgress("
+                            + JSONObject.quote(state) + "," + pct + "," + got + "," + total + ","
+                            + JSONObject.quote(msg) + ")";
+                    web.evaluateJavascript(js, null);
+                } catch (Exception ignored) {}
+            }
+        });
+    }
+
+    private String sourceName(String url) {
+        if (url.contains("gh-proxy.com")) return "镜像加速 1";
+        if (url.contains("ghproxy.net")) return "镜像加速 2";
+        return "GitHub 直连";
+    }
+
+    private void runUpdateDownload(List<String> urls, String expectSha, long expectSize) {
+        File part = new File(getFilesDir(), "update.apk.part");
+        File apk = new File(getFilesDir(), "update.apk");
+        try {
+            // 已下载完整且校验通过：直接安装，不重复下载。
+            if (apk.exists() && expectSize > 0 && apk.length() == expectSize
+                    && (expectSha.isEmpty() || expectSha.equalsIgnoreCase(sha256(apk)))) {
+                updateProgress("done", 100, apk.length(), apk.length(), "安装包已下载好，正在打开安装…");
+                launchInstall(apk);
+                return;
+            }
+            if (expectSize > 0 && part.exists() && part.length() > expectSize) part.delete();
+            String lastErr = "";
+            // 两轮：第一轮带慢速切换，第二轮只看停滞，尽量下完。
+            for (int round = 0; round < 2; round++) {
+                for (int ui = 0; ui < urls.size(); ui++) {
+                    if (updateCancelled) {
+                        updateProgress("error", -1, part.exists() ? part.length() : 0, expectSize,
+                                "已取消下载，已下载部分保留，下次点更新会接着下。");
+                        return;
+                    }
+                    if (expectSize > 0 && part.exists() && part.length() == expectSize) break;
+                    String url = urls.get(ui);
+                    try {
+                        downloadFrom(url, part, expectSize, round == 0);
+                    } catch (Exception e) {
+                        lastErr = e.getMessage() == null ? "网络中断" : e.getMessage();
+                        Log.e("ZSB", "update source failed " + sourceName(url) + ": " + lastErr);
+                        long got = part.exists() ? part.length() : 0;
+                        int pct = expectSize > 0 ? (int) (got * 100 / expectSize) : -1;
+                        boolean more = round == 0 || ui + 1 < urls.size();
+                        updateProgress("retry", pct, got, expectSize,
+                                sourceName(url) + "不给力（" + lastErr + "），"
+                                        + (more ? "自动换源接着下，已下 " + mb(got) + " 不用重来…" : "正在重试…"));
+                    }
+                }
+                if (expectSize > 0 && part.exists() && part.length() == expectSize) break;
+                if (expectSize == 0 && part.exists() && part.length() > 0
+                        && (expectSha.isEmpty() || expectSha.equalsIgnoreCase(sha256(part)))) break;
+            }
+            if (!part.exists() || part.length() == 0
+                    || (expectSize > 0 && part.length() != expectSize)) {
+                updateProgress("error", -1, part.exists() ? part.length() : 0, expectSize,
+                        "下载没完成（" + lastErr + "）。已下载部分保留，换个网络再点「重新下载」会接着下，不用从头来。");
+                return;
+            }
+            if (!expectSha.isEmpty() && !expectSha.equalsIgnoreCase(sha256(part))) {
+                part.delete();
+                updateProgress("error", -1, 0, expectSize,
+                        "安装包校验没通过，已丢弃损坏文件。点「重新下载」再下一次。");
+                return;
+            }
+            if (apk.exists()) apk.delete();
+            if (!part.renameTo(apk)) throw new Exception("保存安装包失败");
+            updateProgress("done", 100, apk.length(), apk.length(), "下载完成，正在打开安装…");
+            launchInstall(apk);
+        } catch (Exception e) {
+            Log.e("ZSB", "update download failed", e);
+            updateProgress("error", -1, part.exists() ? part.length() : 0, expectSize,
+                    "下载失败：" + (e.getMessage() == null ? "未知错误" : e.getMessage())
+                            + "。点「重新下载」会接着下。");
+        } finally {
+            updateRunning = false;
+        }
+    }
+
+    private String mb(long n) {
+        return String.format(Locale.US, "%.2f MB", n / 1048576.0);
+    }
+
+    /** 单源下载：Range 续传、跟随重定向、停滞 20 秒放弃、第一轮慢于 20KB/s 换源。 */
+    private void downloadFrom(String urlStr, File part, long expectSize, boolean speedGate) throws Exception {
+        long have = part.exists() ? part.length() : 0;
+        String current = urlStr;
+        HttpURLConnection conn = null;
+        for (int hop = 0; hop < 8; hop++) {
+            conn = (HttpURLConnection) new URL(current).openConnection();
+            conn.setInstanceFollowRedirects(false);
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(20000);
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) JiangxiZSB-Updater");
+            conn.setRequestProperty("Accept", "application/vnd.android.package-archive,*/*");
+            if (have > 0) conn.setRequestProperty("Range", "bytes=" + have + "-");
+            int code = conn.getResponseCode();
+            if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                String loc = conn.getHeaderField("Location");
+                conn.disconnect();
+                if (loc == null) throw new Exception("重定向无地址");
+                current = new URL(new URL(current), loc).toString();
+                continue;
+            }
+            if (code == 416) { conn.disconnect(); return; } // 已下完
+            if (code != 200 && code != 206) {
+                conn.disconnect();
+                throw new Exception("HTTP " + code);
+            }
+            boolean append = code == 206 && have > 0;
+            if (!append) have = 0;
+            long total = expectSize;
+            String cr = conn.getHeaderField("Content-Range");
+            if (cr != null && cr.contains("/")) {
+                try { total = Long.parseLong(cr.substring(cr.indexOf('/') + 1).trim()); }
+                catch (Exception ignored) {}
+            } else if (conn.getContentLengthLong() > 0) {
+                total = have + conn.getContentLengthLong();
+            }
+            updateProgress("downloading", total > 0 ? (int) (have * 100 / total) : -1,
+                    have, total, "正在下载（" + sourceName(urlStr) + "）…");
+            long startAt = System.currentTimeMillis();
+            long startHave = have;
+            long lastReport = 0;
+            try (InputStream in = conn.getInputStream();
+                 RandomAccessFile out = new RandomAccessFile(part, "rw")) {
+                out.seek(have);
+                if (!append) out.setLength(0);
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) != -1) {
+                    if (updateCancelled) throw new Exception("已取消");
+                    out.write(buf, 0, n);
+                    have += n;
+                    long now = System.currentTimeMillis();
+                    if (now - lastReport > 400) {
+                        lastReport = now;
+                        int pct = total > 0 ? (int) Math.min(100, have * 100 / total) : -1;
+                        double rate = (have - startHave) / Math.max(1, now - startAt) * 1000.0;
+                        updateProgress("downloading", pct, have, total,
+                                "正在下载（" + sourceName(urlStr) + "）"
+                                        + (pct >= 0 ? pct + "% · " : "")
+                                        + mb(have) + (total > 0 ? " / " + mb(total) : "")
+                                        + " · " + String.format(Locale.US, "%.0f KB/s", rate / 1024));
+                    }
+                    // 慢速被扼杀：第一轮下满 10 秒还不到 20KB/s 就换镜像续传。
+                    if (speedGate && now - startAt > 10000 && total > have) {
+                        double rate = (have - startHave) / (double) (now - startAt) * 1000.0;
+                        if (rate < 20 * 1024) throw new Exception("速度太慢");
+                    }
+                }
+            } finally {
+                conn.disconnect();
+            }
+            if (total > 0 && have < total) throw new Exception("连接中断");
+            return;
+        }
+        throw new Exception("重定向次数过多");
+    }
+
+    private String sha256(File f) {
+        try (InputStream in = new FileInputStream(f)) {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) != -1) md.update(buf, 0, n);
+            StringBuilder sb = new StringBuilder();
+            for (byte b : md.digest()) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private void launchInstall(final File apk) {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                try {
+                    if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                        updateProgress("need-permission", 100, apk.length(), apk.length(),
+                                "下载完成。请在系统设置里允许本应用安装未知应用，回来点「已允许，立即安装」，不用重新下载。");
+                        Intent i = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:" + getPackageName()));
+                        startActivity(i);
+                        return;
+                    }
+                    Uri uri = Uri.parse("content://com.mskl.jiangxizsb.updateprovider/update.apk");
+                    Intent install = new Intent(Intent.ACTION_VIEW);
+                    install.setDataAndType(uri, "application/vnd.android.package-archive");
+                    install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(install);
+                    updateProgress("installing", 100, apk.length(), apk.length(),
+                            "已打开系统安装，点「更新/安装」即可，账号和进度保留。没弹出就点「立即安装」。");
+                } catch (Exception e) {
+                    Log.e("ZSB", "launchInstall failed", e);
+                    updateProgress("error", 100, apk.length(), apk.length(),
+                            "安装界面没打开，点「立即安装」再试一次，安装包已下载好不用重下。");
+                }
+            }
+        });
     }
 
     private synchronized String speakNative(String text, String lang, float rate) {
@@ -367,6 +612,25 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
+
+
+    /** Serves the downloaded update APK (internal storage) to the system installer. */
+    public static class UpdateFileProvider extends ContentProvider {
+        @Override public boolean onCreate() { return true; }
+        @Override public ParcelFileDescriptor openFile(Uri uri, String mode)
+                throws java.io.FileNotFoundException {
+            File f = new File(getContext().getFilesDir(), "update.apk");
+            if (!f.exists()) throw new java.io.FileNotFoundException("update.apk missing");
+            return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY);
+        }
+        @Override public String getType(Uri uri) {
+            return "application/vnd.android.package-archive";
+        }
+        @Override public Cursor query(Uri uri, String[] p, String sel, String[] a, String o) { return null; }
+        @Override public Uri insert(Uri uri, ContentValues v) { return null; }
+        @Override public int delete(Uri uri, String sel, String[] a) { return 0; }
+        @Override public int update(Uri uri, ContentValues v, String sel, String[] a) { return 0; }
+    }
 
     @Override protected void onDestroy() {
         try {

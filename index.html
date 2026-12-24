@@ -345,6 +345,19 @@ h1{font-weight:780;letter-spacing:-.02em}h2{font-weight:750}
 .act-badge{background:#e5484d}
 /* 快捷入口 / 本周 */
 .quick{border-radius:24px;padding:6px 10px}
+/* 必背板块与逐条学习 */
+.chapter-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);font:inherit;padding:18px 4px;cursor:pointer}
+.chapter-row:last-child{border-bottom:0}
+.chapter-row:active{opacity:.65}
+.chapter-row .cr-tx{flex:1;min-width:0}
+.chapter-row .cr-tx b{display:block;font-size:19px;font-weight:750}
+.chapter-row .cr-tx small{display:block;color:var(--dim);font-size:13px;margin-top:3px}
+.chapter-row .cr-chev{width:22px;height:22px;flex:none;fill:none;stroke:var(--dim);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.point-study-title{font-size:27px;font-weight:800;line-height:1.35;margin:10px 0 14px}
+.point-study-detail{font-size:18px;line-height:1.9;margin:0}
+.point-bottom{position:sticky;bottom:104px;z-index:5;display:flex;gap:10px;margin-top:20px;padding:12px;border-radius:22px;border:1px solid var(--border);background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(14px);box-shadow:0 16px 36px -18px rgba(30,50,110,.45)}
+.point-bottom .btn{flex:1;min-height:54px;font-size:16.5px;font-weight:750;border-radius:16px}
+.point-cloze{font-size:18px;line-height:2.15;margin:0}
 /* 背单词醒目入口大卡 */
 .vocab-hero{position:relative;overflow:hidden;border:0;border-radius:26px;padding:22px 20px 18px;color:#fff;background:radial-gradient(340px 210px at 95% -25%,rgba(255,255,255,.34),transparent 60%),radial-gradient(300px 230px at -10% 120%,rgba(255,120,200,.30),transparent 62%),linear-gradient(135deg,#0ea5a4 0%,#2f7bff 48%,#8b4dff 100%);box-shadow:0 22px 44px -14px rgba(47,123,255,.55),inset 0 1px 0 rgba(255,255,255,.35);animation:rise .42s var(--ease) both;animation-delay:.07s}
 .vocab-hero::after{content:"Aa";position:absolute;right:6px;top:-28px;font-size:118px;font-weight:850;letter-spacing:-.06em;color:rgba(255,255,255,.13);pointer-events:none}
@@ -5347,6 +5360,7 @@ function render(){
   else if(view.name==="quiz") renderQuiz();
   else if(view.name==="result") renderResult();
   else if(view.name==="points") renderPoints();
+  else if(view.name==="pointStudy") renderPointStudy();
   else if(view.name==="dictation") renderDictation();
   else if(view.name==="wrong") renderWrong();
   else if(view.name==="wrongQuiz") renderWrongQuiz();
@@ -5909,19 +5923,19 @@ function renderPoints(){
   html += '<section class="card"><p class="dim small" style="margin:0">必背进度</p>'
     + '<p style="margin:6px 0"><span style="font-size:48px;font-weight:650">'+done+'</span><span class="dim" style="font-size:22px">/'+total+' 条</span> <span class="chip acc">已背 '+Math.round(done/total*100)+'%</span></p>'
     + '<div class="bar"><i style="width:'+(done/total*100)+'%"></i></div>'
-    + '<p class="dim small" style="line-height:1.7">'+(view.key==='zhengzhi'?'顺序按《江西省 2027 年普通高等学校专升本考试各科目考试说明》中《政治》科目的考试范围排列，第五块时事政治按所选 '+examYear()+' 年动态推算范围（'+shizhengRange()+'），以当年说明为准。':'按《江西省 2027 年普通高等学校专升本考试各科目考试说明》范围自编整理，不是官方原文，'+examYear()+' 年以当年说明为准。')+'背完一条点圆圈标记「已背」，然后默写：只给大标题，要点须逐字一致，系统按记忆曲线（1→2→4→7→15→30→60→90 天）推下一次复习。</p></section>';
+    + '<p class="dim small" style="line-height:1.7">'+(view.key==='zhengzhi'?'顺序按《江西省 2027 年普通高等学校专升本考试各科目考试说明》中《政治》科目的考试范围排列，第五块时事政治按所选 '+examYear()+' 年动态推算范围（'+shizhengRange()+'），以当年说明为准。':'按《江西省 2027 年普通高等学校专升本考试各科目考试说明》范围自编整理，不是官方原文，'+examYear()+' 年以当年说明为准。')+'点一个板块进入逐条背诵：先看知识点，点「已经记住了」做填空，再选下一个知识点或进入默写；默写只给大标题、要点须逐字一致，系统按记忆曲线（1→2→4→7→15→30→60→90 天）推下一次复习。</p></section>';
   html += '<section class="card"><h2>默写 · 记忆曲线复习</h2>'
     + '<p class="small">今日待复习 <b class="gold">'+due.length+' 条</b> · 已背待首次默写 <b>'+fresh.length+' 条</b></p>'
     + '<p class="row"><button class="btn btn-p" id="due"'+(due.length?"":" disabled")+'>开始今日复习'+(due.length?"（"+Math.min(due.length,20)+" 条）":"")+'</button>'
     + '<button class="btn" id="fresh"'+(fresh.length?"":" disabled")+'>首次默写'+(fresh.length?"（"+Math.min(fresh.length,10)+" 条）":"")+'</button></p></section>';
   html += '<section class="card"><input type="search" id="q" placeholder="搜索知识点，如：核心价值观、新发展理念" value="'+esc(view.query||"")+'">'
-    + '<p class="row" style="margin:12px 0 0"><button class="btn'+(view.onlyUn?" btn-p":"")+'" id="only-un">只看未背</button><button class="btn'+(view.mask?" btn-p":"")+'" id="mask-toggle">'+(view.mask?"显示要点":"遮挡要点自测")+'</button></p></section>';
+    + '<p class="row" style="margin:12px 0 0"><button class="btn'+(view.onlyUn?" btn-p":"")+'" id="only-un">只看未背</button><span class="dim small">点板块逐条背：看要点 → 已经记住了 → 填空 → 下一个 / 默写</span></p></section>';
   var query=(view.query||"").trim();
-  pointsParts(view.key).forEach(function(part){
+  pointsParts(view.key).forEach(function(part,pi){
     var partPoints=[]; part.chapters.forEach(function(ch){ ch.points.forEach(function(p){ partPoints.push(p); }); });
     var partDone=partPoints.filter(function(p){return mem[p.id];}).length;
     var chaptersHtml="";
-    part.chapters.forEach(function(ch){
+    part.chapters.forEach(function(ch,ci){
       var pts=ch.points.filter(function(p){
         if(view.onlyUn && mem[p.id]) return false;
         if(query && (p.title+p.detail).indexOf(query)<0) return false;
@@ -5929,19 +5943,11 @@ function renderPoints(){
       });
       if(!pts.length) return;
       var chDone=ch.points.filter(function(p){return mem[p.id];}).length;
-      chaptersHtml += '<details'+(query?" open":"")+'><summary>'+esc(ch.title)+' <span class="chip dim">'+chDone+'/'+ch.points.length+'</span></summary>';
-      pts.forEach(function(p){
-        var d=state.dictation[p.id];
-        var status = !mem[p.id] ? "" : !d ? '<span class="chip gold">待首次默写</span>' : d.due<=todayStr() ? '<span class="chip gold">今日待复习</span>' : '<span class="chip dim">下次复习 '+dueLabel(d.due)+' · 第 '+d.stage+' 轮</span>';
-        chaptersHtml += '<div class="point"><button class="tick'+(mem[p.id]?" on":"")+'" data-tick="'+p.id+'" aria-label="标记已背">✓</button><div style="min-width:0;flex:1">'
-          + '<p style="margin:0;font-weight:550">'+esc(p.title)+(mem[p.id]?' <span class="acc small">已背</span>':"")+' '+status+'</p>'
-          + (view.mask && !(view.revealedPoints&&view.revealedPoints[p.id])
-              ? '<p><button class="btn" data-reveal-point="'+p.id+'">点开看要点</button></p>'
-              : '<p class="dim small" style="line-height:1.7">'+esc(p.detail)+'</p>')
-          + (mem[p.id]?'<button class="btn" data-dict="'+p.id+'">'+(d?"默写复习这一条":"背完了，默写这一条")+'</button>':"")
-          + '</div></div>';
-      });
-      chaptersHtml += '</details>';
+      var dueN=ch.points.filter(function(p){ var d=state.dictation[p.id]; return mem[p.id]&&d&&d.due<=todayStr(); }).length;
+      chaptersHtml += '<button type="button" class="chapter-row" data-chapter="'+pi+':'+ci+'">'
+        + '<span class="cr-tx"><b>'+esc(ch.title)+'</b><small>'+(query?('含 '+pts.length+' 条匹配 · '):'')+'共 '+ch.points.length+' 条 · 已背 '+chDone+' 条'+(dueN?' · 今日待复习 '+dueN+' 条':'')+'</small></span>'
+        + '<span class="chip dim">'+chDone+'/'+ch.points.length+'</span>'
+        + '<svg class="cr-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>';
     });
     if(!chaptersHtml) return;
     html += '<h2 style="margin:26px 4px 0">'+esc(part.title)+' <span class="dim small" style="font-weight:400">已背 '+partDone+'/'+partPoints.length+' 条</span></h2>'
@@ -5955,19 +5961,111 @@ function renderPoints(){
   var q=document.getElementById("q");
   q.oninput=function(){ view.query=q.value; var pos=q.selectionStart; renderPoints(); var nq=document.getElementById("q"); nq.focus(); nq.setSelectionRange(pos,pos); };
   document.getElementById("only-un").onclick=function(){ view.onlyUn=!view.onlyUn; renderPoints(); };
-  document.getElementById("mask-toggle").onclick=function(){ view.mask=!view.mask; view.revealedPoints={}; renderPoints(); };
-  app.querySelectorAll("[data-reveal-point]").forEach(function(b){ b.onclick=function(){ view.revealedPoints=view.revealedPoints||{}; view.revealedPoints[b.getAttribute("data-reveal-point")]=true; renderPoints(); }; });
-  app.querySelectorAll("[data-tick]").forEach(function(b){ b.onclick=function(){
-    var id=b.getAttribute("data-tick"); var i=state.memorized.indexOf(id);
-    if(i>=0) state.memorized.splice(i,1); else state.memorized.push(id);
-    save(); renderPoints();
-  }; });
-  app.querySelectorAll("[data-dict]").forEach(function(b){ b.onclick=function(){
-    var id=b.getAttribute("data-dict");
-    var item=allPoints(view.key).filter(function(p){return p.id===id;})[0];
-    view={name:"dictation",items:[item],index:0,label:state.dictation[id]?"复习默写":"首次默写",results:[]};
+  app.querySelectorAll("[data-chapter]").forEach(function(b){ b.onclick=function(){
+    var seg=b.getAttribute("data-chapter").split(":");
+    var part=pointsParts(view.key)[Number(seg[0])];
+    var ch=part&&part.chapters[Number(seg[1])];
+    if(!ch) return;
+    var items=ch.points.filter(function(p){
+      if(view.onlyUn && mem[p.id]) return false;
+      if(query && (p.title+p.detail).indexOf(query)<0) return false;
+      return true;
+    }).map(function(p){ return {id:p.id,title:p.title,detail:p.detail,part:part.title,chapter:ch.title,subjectKey:view.key}; });
+    if(!items.length) return;
+    view={name:"pointStudy",key:view.key,chapterTitle:ch.title,items:items,index:0,stage:"read",checked:false,currentCloze:null};
     render();
   }; });
+}
+
+function pointClozeParts(detail){
+  var segs=String(detail).split(/([，。；：、])/);
+  var cand=[];
+  for(var i=0;i<segs.length;i+=2){ if(segs[i].trim().length>=4) cand.push(i); }
+  cand=shuffled(cand).slice(0,Math.min(3,Math.max(1,Math.floor(cand.length/2))));
+  var blanks={}; cand.forEach(function(i){ blanks[i]=segs[i].trim(); });
+  return {segs:segs,blanks:blanks};
+}
+function renderPointStudy(){
+  var items=view.items||[];
+  if(view.index>=items.length){
+    app.innerHTML='<section class="card"><p class="dim small" style="margin:0">'+esc(view.chapterTitle||"")+'</p>'
+      +'<h1 style="margin-top:8px">本板块学完了</h1>'
+      +'<p class="dim" style="line-height:1.8">这一板块 '+items.length+' 条都走完了。默写过的会按记忆曲线安排复习，没默写的在必背页「首次默写」里。</p>'
+      +'<p class="row"><button class="btn btn-p" id="ps-back">返回必背板块</button></p></section>';
+    document.getElementById("ps-back").onclick=function(){ view={name:"points",key:view.key,query:"",onlyUn:false}; render(); };
+    return;
+  }
+  var item=items[view.index];
+  var mem=state.memorized.indexOf(item.id)>=0;
+  var d=state.dictation[item.id];
+  var status=!mem?'<span class="chip">未背</span>':!d?'<span class="chip gold">已背 · 待首次默写</span>':d.due<=todayStr()?'<span class="chip gold">今日待复习</span>':'<span class="chip dim">下次复习 '+dueLabel(d.due)+'</span>';
+  var head='<p class="row" style="margin:0"><button class="btn" id="ps-exit">← '+esc(view.chapterTitle||"必背")+'</button>'
+    +'<span class="chip" style="margin-left:auto">第 '+(view.index+1)+' / '+items.length+' 条</span>'+status+'</p>'
+    +'<div class="bar" style="margin-top:12px"><i style="width:'+((view.index+(view.stage==="cloze"?0.5:0))/items.length*100)+'%"></i></div>';
+  if(view.stage!=="cloze"){
+    app.innerHTML=head+'<section class="card" style="margin-top:16px">'
+      +'<p class="dim small" style="margin:0">'+esc(subjectName(view.key))+'必背 · '+esc(view.chapterTitle||"")+'</p>'
+      +'<h1 class="point-study-title">'+esc(item.title)+'</h1>'
+      +'<p class="point-study-detail">'+esc(item.detail)+'</p></section>'
+      +'<div class="point-bottom"><button class="btn btn-p" id="ps-remembered">已经记住了</button></div>';
+    document.getElementById("ps-exit").onclick=function(){ view={name:"points",key:view.key,query:"",onlyUn:false}; render(); };
+    document.getElementById("ps-remembered").onclick=function(){
+      if(state.memorized.indexOf(item.id)<0){ state.memorized.push(item.id); save(); }
+      view.stage="cloze"; view.checked=false; view.currentCloze=null;
+      renderPointStudy(); window.scrollTo(0,0);
+    };
+    return;
+  }
+  if(!view.currentCloze||view.currentCloze.id!==item.id) view.currentCloze={id:item.id,parts:pointClozeParts(item.detail)};
+  var parts=view.currentCloze.parts, body="", bi=0;
+  parts.segs.forEach(function(seg,i){
+    if(parts.blanks[i]!==undefined){ bi++;
+      body+=' <input class="cloze-in" data-blank="'+i+'" placeholder="空'+bi+'" autocomplete="off" style="display:inline-block;width:'+Math.min(240,Math.max(96,parts.blanks[i].length*16))+'px;padding:6px 9px;margin:2px 0" '+(view.checked?"disabled":"")+'> ';
+    } else body+=esc(seg);
+  });
+  app.innerHTML=head+'<section class="card" style="margin-top:16px">'
+    +'<p class="dim small" style="margin:0">填空自测 · 把挖掉的要点填回来</p>'
+    +'<h1 class="point-study-title">'+esc(item.title)+'</h1>'
+    +'<p class="point-cloze">'+body+'</p><div id="ps-fb"></div></section>'
+    +(view.checked
+      ? '<div class="point-bottom"><button class="btn" id="ps-next">下一个知识点</button><button class="btn btn-p" id="ps-dict">进入该知识点默写</button></div>'
+      : '<div class="point-bottom"><button class="btn btn-p" id="ps-check">检查填空</button></div>');
+  document.getElementById("ps-exit").onclick=function(){ view={name:"points",key:view.key,query:"",onlyUn:false}; render(); };
+  function goNext(){
+    view.index++; view.stage="read"; view.checked=false; view.currentCloze=null;
+    renderPointStudy(); window.scrollTo(0,0);
+  }
+  function goDict(){
+    view={name:"dictation",key:view.key,items:[item],index:0,label:state.dictation[item.id]?"复习默写":"首次默写",results:[],
+      study:{key:view.key,chapterTitle:view.chapterTitle,items:items,index:view.index}};
+    render();
+  }
+  var check=document.getElementById("ps-check");
+  if(check) check.onclick=function(){
+    var allRight=true, detail=[];
+    app.querySelectorAll(".cloze-in").forEach(function(inp){
+      var i=Number(inp.getAttribute("data-blank")), expect=parts.blanks[i];
+      var right=inp.value.replace(/\s+/g,"")===expect.replace(/\s+/g,"");
+      if(!right) allRight=false;
+      inp.style.borderColor=right?"#10b981":"#f43f5e";
+      detail.push((right?"✓ ":"✗ ")+"「"+expect+"」"+(right?"":"（你填："+(inp.value||"空")+"）"));
+    });
+    view.checked=true;
+    if(state.clozeStats&&typeof state.clozeStats==="object"){ state.clozeStats.done=(state.clozeStats.done||0)+1; if(allRight)state.clozeStats.right=(state.clozeStats.right||0)+1; }
+    if(state.activity&&typeof state.activity==="object"){ var t=todayStr(); if(!state.activity[t])state.activity[t]={q:0,points:0,cloze:0}; state.activity[t].cloze++; state.activity[t].points++; }
+    save();
+    renderPointStudy();
+    var fb=document.getElementById("ps-fb");
+    if(fb) fb.innerHTML='<p style="margin-top:16px"><b>'+(allRight?"✓ 全部填对":"✗ 有空填错，对照下面订正")+'</b></p>'
+      +detail.map(function(x){return '<p class="small" style="margin:5px 0">'+esc(x)+'</p>';}).join("")
+      +'<p class="dim small" style="line-height:1.8">完整要点：'+esc(item.detail)+'</p>';
+    app.querySelectorAll(".cloze-in").forEach(function(inp,idx){
+      var keys=Object.keys(parts.blanks); inp.value=parts.blanks[keys[idx]]||"";
+    });
+    window.scrollTo(0,document.body.scrollHeight);
+  };
+  var nx=document.getElementById("ps-next"); if(nx) nx.onclick=goNext;
+  var dc=document.getElementById("ps-dict"); if(dc) dc.onclick=goDict;
 }
 function stripWs(s){ return s.replace(/\s+/g,""); }
 function diffSegs(expected,typed){
@@ -6010,7 +6108,7 @@ function renderDictation(){
     + '<p class="row" style="margin-top:14px"><button class="btn" id="giveup">想不起来，看答案</button>'
     + '<button class="btn btn-p" id="submit" style="margin-left:auto">提交默写</button></p></section>';
   app.innerHTML=html;
-  document.getElementById("exit").onclick=function(){ view={name:"points",key:(view.key||(view.items&&view.items[0]&&view.items[0].subjectKey)||"zhengzhi"),query:"",onlyUn:false}; render(); };
+  document.getElementById("exit").onclick=function(){ if(view.study){ view={name:"pointStudy",key:view.study.key,chapterTitle:view.study.chapterTitle,items:view.study.items,index:view.study.index,stage:"cloze",checked:true,currentCloze:null}; render(); } else { view={name:"points",key:(view.key||(view.items&&view.items[0]&&view.items[0].subjectKey)||"zhengzhi"),query:"",onlyUn:false}; render(); } };
   function finish(gaveUp){
     var text=document.getElementById("text").value;
     var correct=!gaveUp && stripWs(text).length>0 && stripWs(text)===stripWs(item.detail);
@@ -6038,12 +6136,12 @@ function renderDictation(){
         + '<p class="dim small">你的默写（高亮处是多写/写错的字）</p><p style="line-height:1.8">'
         + (stripWs(text).length?segs.filter(function(s){return s.t!=="miss";}).map(function(s){return s.t==="extra"?'<mark class="extra">'+esc(s.s)+'</mark>':esc(s.s);}).join(""):'<span class="dim">（未填写）</span>')+'</p>';
     }
-    fb+='<p class="row"><button class="btn btn-p" id="next">'+(view.index+1>=view.items.length?"完成本轮":"下一条")+'</button><button class="btn" id="back-list">先到这里，返回列表</button></p>';
+    fb+='<p class="row"><button class="btn btn-p" id="next">'+(view.study?(view.study.index+1>=view.study.items.length?"完成本板块":"下一个知识点"):(view.index+1>=view.items.length?"完成本轮":"下一条"))+'</button><button class="btn" id="back-list">先到这里，返回列表</button></p>';
     document.getElementById("feedback").innerHTML=fb;
     document.getElementById("submit").disabled=true;
     document.getElementById("giveup").disabled=true;
     document.getElementById("text").disabled=true;
-    document.getElementById("next").onclick=function(){ view.index++; renderDictation(); window.scrollTo(0,0); };
+    document.getElementById("next").onclick=function(){ if(view.study){ view={name:"pointStudy",key:view.study.key,chapterTitle:view.study.chapterTitle,items:view.study.items,index:view.study.index+1,stage:"read",checked:false,currentCloze:null}; render(); } else { view.index++; renderDictation(); window.scrollTo(0,0); } };
     document.getElementById("back-list").onclick=function(){ view={name:"points",key:(view.key||(view.items&&view.items[0]&&view.items[0].subjectKey)||"zhengzhi"),query:"",onlyUn:false}; render(); };
   }
   document.getElementById("submit").onclick=function(){ finish(false); };
@@ -6064,7 +6162,7 @@ function renderBottomNav(){
   var active="home";
   if(view.name==="mine") active="mine";
   else if(view.name.indexOf("wrong")===0) active="wrong";
-  else if(view.name==="points"||view.name==="dictation") active="points";
+  else if(view.name==="points"||view.name==="dictation"||view.name==="pointStudy") active="points";
   var nav=document.createElement("nav");
   nav.id="bottom-nav"; nav.setAttribute("aria-label","底部导航");
   nav.innerHTML=[["home","首页"],["wrong","错题本"],["points","必背"],["mine","我的"]].map(function(t){
@@ -6455,8 +6553,20 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 26, APP_VERSION_NAME="1.8.5";
+var APP_VERSION_CODE = 27, APP_VERSION_NAME="1.8.6";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
+var UPDATE_URLS=[UPDATE_URL,
+ "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
+ "https://gh-proxy.com/https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json"];
+function updateMirrors(url){
+  var out=[url];
+  if(/^https:\/\/github\.com\//.test(url)){
+    out.push("https://gh-proxy.com/"+url);
+    out.push("https://ghproxy.net/"+url);
+  }
+  return out;
+}
+function fmtMB(n){ return (n/1048576).toFixed(2)+" MB"; }
 function appNotice(title,msg){
   var old=document.getElementById("app-notice"); if(old) old.remove();
   var ov=document.createElement("div"); ov.className="modal-overlay"; ov.id="app-notice";
@@ -6502,27 +6612,72 @@ function checkUpdate(manual){
   var btn=document.getElementById("check-update"), btnText=btn?btn.textContent:"";
   if(manual&&btn){ btn.disabled=true; btn.textContent="正在检查更新…"; }
   function done(){ updateChecking=false; if(btn&&document.body.contains(btn)){ btn.disabled=false; btn.textContent=btnText; } }
-  fetch(UPDATE_URL,{cache:"no-store"}).then(function(r){
-    if(!r.ok) throw new Error("HTTP "+r.status);
-    return r.json();
-  }).then(function(v){
+  (function tryFetch(i){
+    var ctrl=("AbortController" in window)?new AbortController():null;
+    var to=ctrl?setTimeout(function(){ctrl.abort();},8000):null;
+    return fetch(UPDATE_URLS[i],{cache:"no-store",signal:ctrl?ctrl.signal:undefined}).then(function(r){
+      if(to)clearTimeout(to);
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      return r.json();
+    }).catch(function(e){
+      if(to)clearTimeout(to);
+      if(i+1<UPDATE_URLS.length) return tryFetch(i+1);
+      throw e;
+    });
+  })(0).then(function(v){
     done();
     if(!v||typeof v!=="object"||(!isFinite(Number(v.versionCode))&&!v.versionName)) throw new Error("bad version data");
     if(isRemoteNewer(v)){
       if(document.getElementById("update-modal")) return;
       var ov=document.createElement("div"); ov.className="modal-overlay"; ov.id="update-modal";
       ov.innerHTML='<section class="card warn-modal" role="alertdialog" aria-modal="true" style="max-width:520px;margin:12vh auto 0"><h2 style="margin-top:0">有新版本 '+esc(v.versionName||"")+'</h2>'
-       +'<p class="dim small">当前版本 '+esc(APP_VERSION_NAME)+'</p>'
+       +'<p class="dim small">当前版本 '+esc(APP_VERSION_NAME)+(v.size?' · 安装包约 '+fmtMB(v.size):"")+'</p>'
        +'<p class="dim small" style="line-height:1.8;white-space:pre-line">'+esc(v.notes||"")+'</p>'
-       +'<p class="dim small" style="line-height:1.8">点更新下载新版 APK，覆盖安装会保留账号、选科和进度，不用重新登录。下载后如提示未知来源，请允许本应用安装。</p>'
-       +'<p class="row"><button class="btn btn-p" id="upd-go" style="flex:1">更新</button><button class="btn" id="upd-later" style="flex:1">稍后</button></p></section>';
+       +'<p class="dim small" style="line-height:1.8">点更新后在应用内下载（直连慢会自动换镜像、断了自动续传重试），下载完成自动弹出安装，覆盖安装保留账号、选科和进度。如提示未知来源，请允许本应用安装。</p>'
+       +'<div id="upd-prog" style="display:none;margin-top:14px"><div class="bar"><i id="upd-bar" style="width:0%"></i></div>'
+       +'<p class="dim small" id="upd-msg" style="margin:8px 0 0;line-height:1.7">准备下载…</p></div>'
+       +'<p class="row" style="margin-top:16px"><button class="btn btn-p" id="upd-go" style="flex:1">更新</button><button class="btn" id="upd-later" style="flex:1">稍后</button></p></section>';
       document.body.appendChild(ov);
-      ov.querySelector("#upd-later").onclick=function(){ov.remove();};
-      ov.querySelector("#upd-go").onclick=function(){
-        var url=v.apkUrl||"https://github.com/Msk-L/jiangxi-zhuanshengben/raw/main/jiangxi-zhuanshengben.apk";
-        if(window.AndroidBridge && AndroidBridge.downloadAndInstall){ AndroidBridge.downloadAndInstall(url); ov.remove(); }
-        else window.open(url,"_blank");
+      var downloading=false;
+      ov.querySelector("#upd-later").onclick=function(){
+        if(downloading&&window.AndroidBridge&&AndroidBridge.cancelUpdate) AndroidBridge.cancelUpdate();
+        ov.remove();
       };
+      window.__updateProgress=function(state,pct,got,total,msg){
+        var prog=ov.querySelector("#upd-prog"), bar=ov.querySelector("#upd-bar"),
+            m=ov.querySelector("#upd-msg"), go=ov.querySelector("#upd-go"), later=ov.querySelector("#upd-later");
+        if(!prog) return;
+        prog.style.display="block";
+        if(pct>=0) bar.style.width=Math.min(100,pct)+"%";
+        m.textContent=msg||"";
+        if(state==="done"||state==="installing"){
+          downloading=false; go.disabled=false; go.textContent="立即安装"; later.textContent="稍后";
+          go.onclick=function(){ if(window.AndroidBridge&&AndroidBridge.installDownloaded) AndroidBridge.installDownloaded(); };
+        }else if(state==="error"){
+          downloading=false; go.disabled=false; go.textContent="重新下载"; later.textContent="稍后";
+          go.onclick=startDownload;
+        }else if(state==="need-permission"){
+          downloading=false; go.disabled=false; go.textContent="已允许，立即安装"; later.textContent="稍后";
+          go.onclick=function(){ if(window.AndroidBridge&&AndroidBridge.installDownloaded) AndroidBridge.installDownloaded(); };
+        }
+      };
+      function startDownload(){
+        var url=v.apkUrl||"https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk";
+        var urls=(Array.isArray(v.mirrors)&&v.mirrors.length)?v.mirrors:updateMirrors(url);
+        if(window.AndroidBridge&&AndroidBridge.downloadUpdate){
+          downloading=true;
+          var go=ov.querySelector("#upd-go"), later=ov.querySelector("#upd-later");
+          go.disabled=true; go.textContent="下载中…"; later.textContent="取消下载";
+          ov.querySelector("#upd-prog").style.display="block";
+          ov.querySelector("#upd-msg").textContent="正在连接下载源…";
+          var res=AndroidBridge.downloadUpdate(JSON.stringify({urls:urls,sha256:v.sha256||"",size:v.size||0,versionName:v.versionName||""}));
+          if(res!=="ok"){ downloading=false; go.disabled=false; go.textContent="重新下载";
+            ov.querySelector("#upd-msg").textContent="下载启动失败，请再点一次。"; }
+        }else if(window.AndroidBridge&&AndroidBridge.downloadAndInstall){
+          AndroidBridge.downloadAndInstall(url); ov.remove();
+        }else window.open(url,"_blank");
+      }
+      ov.querySelector("#upd-go").onclick=startDownload;
     } else if(manual){
       appNotice("检查更新","已是最新版本，当前版本 "+APP_VERSION_NAME+"。");
     }
