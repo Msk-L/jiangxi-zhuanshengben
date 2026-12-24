@@ -1,6 +1,6 @@
 {
-  "versionCode": 18,
-  "versionName": "1.7.2",
+  "versionCode": 19,
+  "versionName": "1.7.3",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
-  "notes": "换新图标：Z字折线+书页蓝紫粉玻璃拟态，安卓桌面图标与网页图标同步更新。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
+  "notes": "图标修复：按 C2 预览原图还原构图与玻璃光晕，桌面图标与预览一致。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
 }
