@@ -1,6 +1,6 @@
 {
-  "versionCode": 19,
-  "versionName": "1.7.3",
+  "versionCode": 20,
+  "versionName": "1.7.4",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
-  "notes": "图标修复：按 C2 预览原图还原构图与玻璃光晕，桌面图标与预览一致。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
+  "notes": "图标去框满幅：去掉深色外框，图标满幅填充居中。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
 }
