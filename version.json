@@ -1,6 +1,6 @@
 {
-  "versionCode": 17,
-  "versionName": "1.7.1",
+  "versionCode": 18,
+  "versionName": "1.7.2",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
-  "notes": "美化 AI 服务商预设选择：改成应用内底部弹窗（大圆角毛玻璃、选项说明与选中态），不再弹系统原生下拉。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
+  "notes": "换新图标：Z字折线+书页蓝紫粉玻璃拟态，安卓桌面图标、网页与空间图标同步更新。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
 }
