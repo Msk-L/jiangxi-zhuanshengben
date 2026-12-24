@@ -1,6 +1,6 @@
 {
-  "versionCode": 23,
-  "versionName": "1.8.2",
+  "versionCode": 24,
+  "versionName": "1.8.3",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
-  "notes": "首页背单词醒目大卡：渐变大卡、词量进度、今日任务。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
+  "notes": "拼写自测修复：检查前只给中文释义与听发音按钮，不再显示英文单词和音标，检查后才揭晓单词、音标、双语例句、原书助记与同族词；安卓应用朗读改走原生语音（拼写/例句/必背）；同族词逐词生成不再同一组；新增原书联想/谐音/构词助记（覆盖1483词，无则不显示）。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
 }
