@@ -5983,12 +5983,86 @@ function renderPoints(){
   }; });
 }
 
-function pointClozeParts(detail){
-  var segs=String(detail).split(/([，。；：、])/);
+function pointClozeParts(detail,title){
+  /* 挖空选关键词/核心要点：优先数字、年份、英文术语、书名号/引号内术语、标题词在正文中的出现、
+     定义核心（是/指/即/包括/分为之后）、带核心后缀的名词性短语；不挖整句、不挖虚词。 */
+  var text=String(detail||"");
   var cand=[];
-  for(var i=0;i<segs.length;i+=2){ if(segs[i].trim().length>=4) cand.push(i); }
-  cand=shuffled(cand).slice(0,Math.min(3,Math.max(1,Math.floor(cand.length/2))));
-  var blanks={}; cand.forEach(function(i){ blanks[i]=segs[i].trim(); });
+  function add(start,end,score){
+    if(start<0||end<=start)return;
+    var w=text.slice(start,end);
+    if(w.length<2||w.length>10)return;
+    if(/^[，。；：、！？\s]+$/.test(w))return;
+    cand.push({s:start,e:end,w:w,score:score-(w.length>6?(w.length-6)*7:0)});
+  }
+  var m,re;
+  re=/[0-9]+(?:\.[0-9]+)?(?:%|％|年|月|日|分|倍|个|条|种|类|级|位)?/g;
+  while((m=re.exec(text)))add(m.index,m.index+m[0].length,90);
+  re=/[A-Za-z][A-Za-z0-9]*(?:[- ][A-Za-z0-9]+)*/g;
+  while((m=re.exec(text)))add(m.index,m.index+m[0].length,88);
+  re=/《([^》]{2,12})》|“([^”]{2,12})”/g;
+  while((m=re.exec(text))){var inner=m[1]||m[2];var off=m[0].indexOf(inner);add(m.index+off,m.index+off+inner.length,86);}
+  if(title){
+    var t=String(title).replace(/[（）()《》“”\s]/g,"");
+    for(var L=Math.min(8,t.length);L>=2;L--){
+      for(var i=0;i+L<=t.length;i++){
+        var sub=t.slice(i,i+L),idx=text.indexOf(sub);
+        if(idx>=0)add(idx,idx+L,70+L*2);
+      }
+    }
+  }
+  re=/(?:是指|指的是|是|指|即|包括|分为|属于|称为|叫做)([^，。；：、]{2,12})/g;
+  while((m=re.exec(text))){
+    var core=m[1].replace(/^(一种|一个|一类|的|了)/,"").replace(/(的|了|等)$/,"");
+    if(core.length>10){var seg2=core.split(/的|和|与|及/).filter(function(x){return x.length>=2&&x.length<=10;});core=seg2.length?seg2[seg2.length-1]:core.slice(-8);}
+    if(core.length>=2&&core.length<=10){var ci=text.indexOf(core,m.index);add(ci,ci+core.length,78);}
+  }
+  var stop=/^(的|了|是|在|和|与|及|或|对|把|被|将|由|从|到|以|而|但|并|也|都|不|没有|可以|能够|通过|进行|具有|这个|那个|一种|一个|一类|主要|重要|基本|一般|通常|往往|已经|需要|应该|必须|不能|不是|就是|这样|那样|什么|如何|为什么|因为|所以|如果|虽然|但是|而且|或者|以及|对于|关于|按照|根据|为了|由于|随着|其中|其他|各种|各个|每|各|其|之|者|所|为|于|中|上|下|后|前|时|里|外|内|间)$/;
+  var suffix=/(性|化|率|度|法|制|论|主义|思想|理论|制度|原则|方法|功能|作用|特点|特征|关系|规律|矛盾|发展|建设|管理|教育|经济|政治|文化|社会|人民|国家|市场|企业|生产|技术|信息|数据|系统|网络|文件|程序|函数|公式|方程|导数|积分|极限|向量|矩阵|概率|细胞|组织|器官|法律|权利|义务|责任|合同|教学|学习|课程|语言|文学|艺术|化学|反应|元素|化合物|溶液|浓度)$/;
+  var parts=text.split(/([，。；：、！？\s])/),pos=0;
+  parts.forEach(function(seg){
+    if(seg&&!/^[，。；：、！？\s]$/.test(seg)){
+      var subs=seg.split(/(?:的是|是指|指的是|是|为|的|了|和|与|及|或|在|对|把|被|将|由|从|到|以|而|但|并|也|都|不|没有|可以|能够|通过|进行|具有|包括|分为|属于|指|即|如|等|使|让|给|向|跟|同|比|更|最|很|非常|十分|比较|更加|越来越)/);
+      var p2=pos;
+      subs.forEach(function(sub){
+        var idx=text.indexOf(sub,p2);
+        if(idx>=0){
+          p2=idx+sub.length;
+          var w=sub.trim();
+          if(w.length>=2&&w.length<=10&&!stop.test(w)){
+            var score=30+Math.min(w.length,6)*4;
+            if(suffix.test(w))score+=26;
+            if(/[0-9A-Za-z]/.test(w))score+=20;
+            add(idx+(sub.length-sub.trimStart().length),idx+(sub.length-sub.trimStart().length)+w.length,score);
+          }
+        }
+      });
+    }
+    pos+=seg.length;
+  });
+  cand.sort(function(a,b){return b.score-a.score||b.w.length-a.w.length||a.s-b.s;});
+  var want=text.length>70?3:text.length>36?2:1;
+  var chosen=[];
+  cand.forEach(function(c){
+    if(chosen.length>=want)return;
+    if(chosen.some(function(x){return c.s<x.e&&x.s<c.e||x.w===c.w;}))return;
+    if(chosen.some(function(x){return Math.abs(x.s-c.s)<12;}))return;
+    chosen.push(c);
+  });
+  if(!chosen.length){
+    var m2=text.match(/[^，。；：、]{2,}/);
+    if(m2)chosen.push({s:m2.index,e:m2.index+Math.min(6,m2[0].length),w:text.slice(m2.index,m2.index+Math.min(6,m2[0].length)),score:1});
+    else return {segs:[text],blanks:{}};
+  }
+  chosen.sort(function(a,b){return a.s-b.s;});
+  var segs=[],blanks={},last=0;
+  chosen.forEach(function(c){
+    segs.push(text.slice(last,c.s));
+    blanks[segs.length]=c.w;
+    segs.push(c.w);
+    last=c.e;
+  });
+  segs.push(text.slice(last));
   return {segs:segs,blanks:blanks};
 }
 function renderPointStudy(){
@@ -6022,7 +6096,7 @@ function renderPointStudy(){
     };
     return;
   }
-  if(!view.currentCloze||view.currentCloze.id!==item.id) view.currentCloze={id:item.id,parts:pointClozeParts(item.detail)};
+  if(!view.currentCloze||view.currentCloze.id!==item.id) view.currentCloze={id:item.id,parts:pointClozeParts(item.detail,item.title)};
   var parts=view.currentCloze.parts, body="", bi=0;
   parts.segs.forEach(function(seg,i){
     if(parts.blanks[i]!==undefined){ bi++;
@@ -6030,7 +6104,7 @@ function renderPointStudy(){
     } else body+=esc(seg);
   });
   app.innerHTML=head+'<section class="card" style="margin-top:16px">'
-    +'<p class="dim small" style="margin:0">填空自测 · 把挖掉的要点填回来</p>'
+    +'<p class="dim small" style="margin:0">填空自测 · 把挖掉的关键词/核心要点填回来</p>'
     +'<h1 class="point-study-title">'+esc(item.title)+'</h1>'
     +'<p class="point-cloze">'+body+'</p><div id="ps-fb"></div></section>'
     +(view.checked
@@ -6665,7 +6739,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 29, APP_VERSION_NAME="1.8.8";
+var APP_VERSION_CODE = 30, APP_VERSION_NAME="1.8.9";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -7160,15 +7234,7 @@ function renderStats(){
 }
 /* ---------- 必背朗读 + 挖空 ---------- */
 /* 朗读引擎在全局定义（speakText/stopSpeak），此处共用 */
-function clozeParts(detail){
-  var segs=String(detail).split(/([，。；：、])/);
-  var cand=[];
-  for(var i=0;i<segs.length;i+=2){ var s=segs[i].trim();
-    if(s.length>=4) cand.push(i); }
-  cand=shuffled(cand).slice(0,Math.min(3,Math.max(1,Math.floor(cand.length/2))));
-  var blanks={}; cand.forEach(function(i){ blanks[i]=segs[i].trim(); });
-  return {segs:segs,blanks:blanks,order:cand.slice().sort(function(a,b){return a-b;})};
-}
+function clozeParts(detail,title){ return pointClozeParts(detail,title); }
 function startCloze(key){
   var due=duePoints(key), fresh=newPoints(key);
   var pool=due.concat(fresh);
@@ -7189,7 +7255,7 @@ function renderCloze(){
     return;
   }
   var item=view.items[view.index];
-  if(!view.currentCloze||view.currentCloze.id!==item.id) view.currentCloze={id:item.id,parts:clozeParts(item.detail)};
+  if(!view.currentCloze||view.currentCloze.id!==item.id) view.currentCloze={id:item.id,parts:clozeParts(item.detail,item.title)};
   var parts=view.currentCloze.parts;
   var body="",bi=0;
   parts.segs.forEach(function(seg,i){
