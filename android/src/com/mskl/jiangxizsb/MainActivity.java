@@ -16,6 +16,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.util.Log;
@@ -32,10 +34,18 @@ import android.widget.Toast;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
+import java.util.Locale;
 
 public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
+    // 原生 TTS：WebView 里 speechSynthesis 多数不可用，朗读走系统 TextToSpeech。
+    private TextToSpeech tts;
+    private volatile boolean ttsReady = false;
+    private volatile boolean ttsFailed = false;
+    private String pendingText;
+    private String pendingLang;
+    private float pendingRate = 1.0f;
     private static final int REQ_FILE = 1001;
     private static final int REQ_STORAGE = 1002;
 
@@ -125,6 +135,33 @@ public class MainActivity extends Activity {
                 return "error";
             }
         }
+        /**
+         * 原生朗读桥接：拼写听发音、例句朗读、必背朗读都走这里，
+         * 不依赖 WebView 的 speechSynthesis。
+         * 返回 "ok"（已开始）/ "queued"（引擎初始化中，稍后自动播）/
+         * "error:..."（JS 侧据此给页内提示，如缺语音包）。
+         */
+        @JavascriptInterface
+        public String speak(String text, String lang, double rate) {
+            return speakNative(text, lang, (float) rate);
+        }
+
+        @JavascriptInterface
+        public String stopSpeak() {
+            try {
+                pendingText = null;
+                if (tts != null) tts.stop();
+                return "ok";
+            } catch (Exception e) {
+                return "error:停止朗读失败";
+            }
+        }
+
+        @JavascriptInterface
+        public boolean ttsReady() {
+            return ttsReady;
+        }
+
         @JavascriptInterface
         public String downloadAndInstall(final String url) {
             try {
@@ -168,6 +205,87 @@ public class MainActivity extends Activity {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}
                 return "error";
             }
+        }
+    }
+
+    private synchronized String speakNative(String text, String lang, float rate) {
+        if (text == null || text.trim().isEmpty()) return "error:没有可朗读的内容";
+        String clean = text.trim();
+        float r = rate;
+        if (r < 0.5f) r = 0.5f;
+        if (r > 2.0f) r = 2.0f;
+        if (ttsFailed) return "error:手机语音引擎不可用，请在系统设置里检查文字转语音（TTS）引擎";
+        if (tts == null) initTts();
+        if (!ttsReady) {
+            pendingText = clean;
+            pendingLang = lang;
+            pendingRate = r;
+            return "queued";
+        }
+        return speakNow(clean, lang, r);
+    }
+
+    private String speakNow(String text, String lang, float rate) {
+        try {
+            Locale locale = (lang != null && lang.toLowerCase(Locale.US).startsWith("en"))
+                    ? Locale.US : Locale.CHINA;
+            int res = tts.setLanguage(locale);
+            if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                String name = locale == Locale.US ? "英文" : "中文";
+                return "error:手机缺少" + name + "语音包，请在系统设置→文字转语音（TTS）里下载"
+                        + name + "语音数据后再试";
+            }
+            tts.setSpeechRate(rate);
+            tts.stop();
+            // 长文本分段排队，避免超过引擎单次长度上限被截断。
+            int chunk = 900;
+            int mode = TextToSpeech.QUEUE_FLUSH;
+            for (int i = 0; i < text.length(); i += chunk) {
+                String part = text.substring(i, Math.min(text.length(), i + chunk));
+                int code = tts.speak(part, mode, null, "zsb-" + i);
+                if (code == TextToSpeech.ERROR) return "error:朗读启动失败，请再试一次";
+                mode = TextToSpeech.QUEUE_ADD;
+            }
+            return "ok";
+        } catch (Exception e) {
+            Log.e("ZSB", "speak failed", e);
+            return "error:朗读启动失败，请再试一次";
+        }
+    }
+
+    private void initTts() {
+        try {
+            tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
+                @Override public void onInit(int status) {
+                    if (status == TextToSpeech.SUCCESS) {
+                        ttsReady = true;
+                        try {
+                            tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                                @Override public void onStart(String id) {}
+                                @Override public void onDone(String id) {}
+                                @Override public void onError(String id) {
+                                    Log.e("ZSB", "tts utterance error " + id);
+                                }
+                            });
+                        } catch (Exception ignored) {}
+                        String t = pendingText;
+                        String l = pendingLang;
+                        float r = pendingRate;
+                        pendingText = null;
+                        if (t != null) speakNow(t, l, r);
+                    } else {
+                        ttsFailed = true;
+                        Log.e("ZSB", "tts init failed " + status);
+                        if (pendingText != null) {
+                            pendingText = null;
+                            toast("手机语音引擎不可用，请在系统设置里检查文字转语音（TTS）");
+                        }
+                    }
+                }
+            });
+        } catch (Exception e) {
+            ttsFailed = true;
+            Log.e("ZSB", "tts init exception", e);
         }
     }
 
@@ -229,6 +347,7 @@ public class MainActivity extends Activity {
                 if (req.isForMainFrame()) v.loadUrl("file:///android_asset/index.html");
             }
         });
+        initTts();
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
     }
@@ -248,4 +367,11 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
+
+    @Override protected void onDestroy() {
+        try {
+            if (tts != null) { tts.stop(); tts.shutdown(); tts = null; }
+        } catch (Exception ignored) {}
+        super.onDestroy();
+    }
 }
