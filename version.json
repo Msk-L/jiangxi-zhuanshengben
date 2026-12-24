@@ -1,6 +1,13 @@
 {
-  "versionCode": 26,
-  "versionName": "1.8.5",
+  "versionCode": 27,
+  "versionName": "1.8.6",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
-  "notes": "背单词新增今日复习：首页与背单词页醒目复习入口，只复习记忆曲线到期词（逾期优先、每轮20词、答错本轮再现）；每词进入与点下一词自动朗读发音；拼写自测只测已背过的词；目标日期改为应用内日历选择器，无原生弹窗；修复原书助记数据未嵌入。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
+  "mirrors": [
+    "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
+    "https://gh-proxy.com/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
+    "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk"
+  ],
+  "size": 1226087,
+  "sha256": "a3fa1e196d1b7da9a88eba942e3df37bc16a542b0a542dfbb58da2a953ce78e1",
+  "notes": "必背改逐条学：点板块进入知识点界面（标题+内容），底部「已经记住了」进填空，填空后选「下一个知识点」或「进入该知识点默写」。更新下载修复：应用内进度显示、直连慢自动换镜像、断点续传自动重试、校验后自动安装，不用反复点。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
 }
