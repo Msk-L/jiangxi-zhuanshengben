@@ -1,6 +1,6 @@
 {
-  "versionCode": 21,
-  "versionName": "1.8.0",
+  "versionCode": 22,
+  "versionName": "1.8.1",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
-  "notes": "内置《专升本英语 你还在背单词吗》完整导入：Unit1-12共4344词按原书顺序。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
+  "notes": "背单词改版：选义四选一、看答案、例句带中文翻译、词组搭配。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
 }
