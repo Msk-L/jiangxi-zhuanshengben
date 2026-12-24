@@ -159,3 +159,16 @@ MIT License，见 [LICENSE](LICENSE)。作者：CN.Chen。
 [⬇️ 下载 APK](https://github.com/Msk-L/jiangxi-zhuanshengben/raw/main/jiangxi-zhuanshengben.apk) · [⭐ Star 支持](https://github.com/Msk-L/jiangxi-zhuanshengben) · [🐛 反馈问题](https://github.com/Msk-L/jiangxi-zhuanshengben/issues)
 
 </div>
+
+## GitHub Actions 自动发布
+
+代码推送到 `main`（`index.html` / `android/**` 变更）或手动运行 workflow 后，GitHub Actions 会自动打包签名 APK 并发布到 Releases，应用内更新直连 `releases/latest/download/jiangxi-zhuanshengben.apk`，不再需要手动上传 APK。
+
+首次启用需仓库管理员在 Settings → Secrets and variables → Actions 添加签名 Secrets（密钥文件绝不提交到仓库）：
+
+- `KEYSTORE_BASE64`：`release.keystore` 文件的 base64 内容
+- `KEYSTORE_PASSWORD`：keystore 密码
+- `KEY_ALIAS`：密钥别名
+- `KEY_PASSWORD`：密钥密码
+
+版本号以 `index.html` 中 `APP_VERSION_CODE` / `APP_VERSION_NAME` 为准，Release 标签为 `v<versionName>`；发新版时同步更新 `version.json`。
