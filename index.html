@@ -7109,7 +7109,7 @@ function parseWordText(text){
   });
   return out;
 }
-function builtinBook(){ return {id:"builtin-zsb",name:"专升本英语 你还在背单词吗",source:"builtin",words:BUILTIN_VOCAB.map(function(a,i){var e=BUILTIN_EX[i]||["",""];return {w:a[0],p:a[1],m:a[2],u:a[3],l:a[4],ex:e[0],exZh:e[1]};})}; }
+function builtinBook(){ return {id:"builtin-zsb",name:"专升本英语 你还在背单词吗",source:"builtin",words:BUILTIN_VOCAB.map(function(a,i){var e=BUILTIN_EX[i]||["",""];return {w:a[0],p:a[1],m:a[2],u:a[3],l:a[4],ex:e[0],exZh:e[1],mn:BUILTIN_MNEMONIC[i]||""};})}; }
 function bookById(id){ ensureVocab(); if(id==="builtin-zsb")return builtinBook(); return state.vocabBooks.filter(function(b){return b.id===id;})[0]||null; }
 function progKey(bookId,word){ return bookId+":"+String(word).toLowerCase(); }
 function bookStats(book){
@@ -7312,6 +7312,7 @@ function renderVocabStudy(){
       +'<section class="vocab-card"><h3>例句</h3><p class="vocab-ex">'+enHtml
       +' <button class="vocab-say" id="speak-ex">🔊 朗读</button></p>'
       +(ex.zh?'<p class="vocab-exzh">'+esc(ex.zh)+'</p>':"")+'</section>'
+      +(word.mn?'<section class="vocab-card"><h3>原书助记</h3><p class="vocab-exzh" style="color:var(--text)">'+esc(word.mn)+'</p></section>':"")
       +(fam.length?'<section class="vocab-card"><h3>词组搭配 · 同族词</h3><div class="vocab-fam">'
         +fam.map(function(f){return '<span>'+esc(f.w)+'<small>'+esc(String(f.m).split(/[；;]/)[0])+'</small></span>';}).join("")
         +'</div></section>':"")
