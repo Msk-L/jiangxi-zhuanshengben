@@ -9,7 +9,7 @@
 
 [![GitHub stars](https://img.shields.io/github/stars/Msk-L/jiangxi-zhuanshengben?style=for-the-badge&logo=github&label=Star%20支持)](https://github.com/Msk-L/jiangxi-zhuanshengben/stargazers)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.6.1-6d7cff?style=for-the-badge)](version.json)
+[![Version](https://img.shields.io/badge/version-1.7.0-6d7cff?style=for-the-badge)](version.json)
 [![Platform](https://img.shields.io/badge/Android%20APK%20%7C%20iOS%20网页版-离线可用-22c55e?style=for-the-badge)](#下载与安装)
 
 ### [⬇️ 下载安卓 APK](https://github.com/Msk-L/jiangxi-zhuanshengben/raw/main/jiangxi-zhuanshengben.apk)　·　[⭐ 点个 Star 支持一下](https://github.com/Msk-L/jiangxi-zhuanshengben)　·　[📖 安装说明](#下载与安装)
@@ -31,7 +31,7 @@
 | 🎯 **按江西考纲** | 科目、范围、题型按《江西省 2027 年普通高等学校专升本考试各科目考试说明》整理 |
 | 📝 **错题本** | 答错自动收录，点科目直接随机重刷，选答案点「确定」立即看对错与解析 |
 | 🧠 **全科必背** | 共 2,460 条，遮挡自测、逐字默写、艾宾浩斯记忆曲线复习 |
-| 🎨 **全新界面** | 1.6.1 明亮浅蓝白底、蓝紫渐变倒计时主卡、大圆角卡片、悬浮毛玻璃底栏、微动效，深浅色可切换 |
+| 🎨 **全新界面** | 1.7.0 明亮浅蓝白底、蓝紫渐变倒计时主卡、大圆角卡片、悬浮毛玻璃底栏、微动效，深浅色可切换 |
 | 🤖 **AI 批主观题** | 180 道主观题，拍照上传答题步骤，配置自己的 API 后由视觉模型评价 |
 | 🔄 **应用内更新** | 有新版弹窗提示，覆盖安装保留账号与进度 |
 | 🆓 **免费开源** | MIT 协议，无广告、无付费墙，进度只存在本机 |
@@ -66,7 +66,7 @@
 
 ### 安卓手机（APK，推荐）
 
-1. 点这里直接下载：[jiangxi-zhuanshengben.apk](https://github.com/Msk-L/jiangxi-zhuanshengben/raw/main/jiangxi-zhuanshengben.apk)（应用名「专升本」，版本 1.6.1）。
+1. 点这里直接下载：[jiangxi-zhuanshengben.apk](https://github.com/Msk-L/jiangxi-zhuanshengben/raw/main/jiangxi-zhuanshengben.apk)（应用名「专升本」，版本 1.7.0）。
 2. 下载后点开 APK 安装。安卓可能提示「未知来源」或自签名风险，这是因为 APK 未上架应用商店、由开发者自签名；确认文件来自本仓库后，允许本次安装即可。不放心的话用下面的网页版，功能完全一致。
 3. 装好后断网也能用：选科、刷题、错题本、必背默写、账号与备份都在本机，不加载任何外部资源。
 4. 升级时直接覆盖安装新版 APK，**不要先卸载旧版**（卸载会清掉账号和进度）；升级前建议先在「我的」里导出一份备份。1.4.0 起应用内会提示更新。
@@ -106,7 +106,13 @@ iOS 的 IPA 必须用苹果开发者账号签名，并用 Mac 上的 Xcode 构�
 
 登录后选择考试年份与专业科目，选定后首页显示你的四科；之后可更换专业科目，更换不清除公共课进度。每门专业科目都包含考试范围/章节顺序、题型、分值时长（按 2027 年考试说明提取）、自编练习题刷题、掌握程度预测、错题本。
 
-## 功能清单
+## 功能
+
+- **模拟考试**：公共合卷 150 分钟 300 分 / 专业科目 120 分钟 150 分，计时整卷、答题卡、自动判分估分（自编练习非真题）
+- **学习计划**：按倒计时排每日刷题/必背任务，落后提醒与补量
+- **难度分层 · 错题变式 · 薄弱点专项组卷**
+- **必背朗读 · 挖空填空**
+- **数据统计**：正确率趋势与考点热力图清单
 
 - 自选考试年份备考（最近 3 个考试年份，当前为 2027 / 2028 / 2029，随时间滚动；已选超出范围年份自动迁移到最近选项并保留进度）：倒计时默认所选年份 3 月 26 日（预估，确切日期以官方公布为准，可自行修改）；政治时事政治范围按所选年份推算，以当年官方考试说明为准
 - 四科刷题（公共三科 + 所选专业科目），掌握程度预测与复习建议
