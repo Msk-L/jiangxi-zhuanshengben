@@ -1,6 +1,6 @@
 {
-  "versionCode": 31,
-  "versionName": "1.9.0",
+  "versionCode": 32,
+  "versionName": "1.9.1",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
   "mirrors": [
     "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
@@ -8,6 +8,6 @@
     "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk"
   ],
   "size": 1234279,
-  "sha256": "9d80601b20d79bc43aba34ee499faf2475f2df272c6c4ec9269aecd028cf80ce",
-  "notes": "朗读新增免费在线朗读（推荐，无需 Key、不收费，需联网）：手机只有无障碍 TTS 引擎、英文读不出也能读；系统引擎不出声或 DeepSeek 等 API 无语音接口时自动切换。朗读弹窗新增讯飞语记、Google 文字转语音下载入口。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
+  "sha256": "38bf5fbc42875b4d716ac1a8761808ce3d185193b9e1f868843da780a1d11a05",
+  "notes": "朗读新增免费在线朗读（推荐，无需 Key、不收费，需联网）：手机只有无障碍 TTS 引擎、英文读不出也能读；系统引擎不出声或 DeepSeek 等 API 无语音接口时自动切换。朗读弹窗新增讯飞语记、Google 文字转语音下载入口，下载后再次弹窗确认，已下载可跳手机 TTS 设置。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
 }
