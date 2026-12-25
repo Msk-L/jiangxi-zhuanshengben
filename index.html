@@ -6611,7 +6611,7 @@ function freeSpeak(text,silent,lang,seq,allowSystemFallback){
   function fail(){
     if(seq!==_ttsSeq)return;
     if(allowSystemFallback&&systemSpeak(text,true,lang,seq,false))return;
-    if(!silent)appNotice("朗读","免费在线朗读没连上（需联网），系统语音引擎也不可用。请检查网络后重试，或在「我的 → 朗读方式」换一种方式。");
+    if(!silent)speechNotice("免费在线朗读没连上（需联网），系统语音引擎也不可用。请检查网络后重试，或在「我的 → 朗读方式」换一种方式。");
   }
   function next(){
     if(seq!==_ttsSeq)return;
@@ -6634,7 +6634,7 @@ function freeSpeak(text,silent,lang,seq,allowSystemFallback){
     var p=audio.play();
     if(p&&p.catch)p.catch(function(){
       // 自动朗读可能被浏览器拦截；手动点一次即可。网络错误走 onerror。
-      if(!silent&&seq===_ttsSeq)appNotice("朗读","浏览器拦住了自动播放，请再点一次朗读。");
+      if(!silent&&seq===_ttsSeq)speechNotice("浏览器拦住了自动播放，请再点一次朗读。");
     });
   }
   next();
@@ -6644,7 +6644,7 @@ function systemSpeak(text,silent,lang,seq,allowFreeFallback){
   seq=(seq==null?_ttsSeq:seq);
   function fallback(reason){
     if(allowFreeFallback!==false){ freeSpeak(text,silent,lang,seq,false); return true; }
-    if(!silent)appNotice("朗读",reason||"系统语音引擎不可用。");
+    if(!silent)speechNotice(reason||"系统语音引擎不可用。");
     return false;
   }
   if(window.AndroidBridge&&window.AndroidBridge.speak){
@@ -6845,6 +6845,38 @@ function appNotice(title,msg){
    +'<p class="row"><button class="btn btn-p" id="notice-ok" style="flex:1">知道了</button></p></section>';
   document.body.appendChild(ov);
   ov.querySelector("#notice-ok").onclick=function(){ov.remove();};
+  ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
+}
+function openTtsDownload(pkg){
+  var market="market://details?id="+pkg;
+  var web="https://play.google.com/store/apps/details?id="+pkg;
+  if(window.AndroidBridge&&window.AndroidBridge.openUrl){
+    if(window.AndroidBridge.openUrl(market)!=="ok")window.AndroidBridge.openUrl(web);
+  }else window.open(web,"_blank");
+}
+function speechNotice(msg){
+  var old=document.getElementById("app-notice"); if(old) old.remove();
+  var ov=document.createElement("div"); ov.className="modal-overlay"; ov.id="app-notice";
+  function card(id,name,desc,grad,letter){
+    return '<button type="button" class="btn" id="'+id+'" style="flex:1;min-width:150px;text-align:left;padding:14px;line-height:1.5">'
+      +'<span style="display:inline-flex;width:34px;height:34px;border-radius:10px;align-items:center;justify-content:center;color:#fff;font-weight:800;background:'+grad+'">'+letter+'</span>'
+      +'<span style="display:block;margin-top:8px;font-weight:800">'+name+'</span>'
+      +'<span class="dim small" style="display:block">'+desc+'</span>'
+      +'<span style="display:block;margin-top:6px;color:var(--accent)">去下载 →</span></button>';
+  }
+  ov.innerHTML='<section class="card warn-modal" role="alertdialog" aria-modal="true" style="max-width:520px;margin:12vh auto 0">'
+   +'<h2 style="margin-top:0">朗读</h2>'
+   +'<p class="dim small" style="line-height:1.8;white-space:pre-line">'+esc(msg)+'</p>'
+   +'<p class="dim small" style="line-height:1.7">也可以下载语音引擎，装完到系统设置→文字转语音里选为首选引擎，再回应用选「系统 TTS」：</p>'
+   +'<div class="row" style="flex-wrap:wrap;align-items:stretch">'
+   +card("tts-dl-iflytek","讯飞语记","科大讯飞出品，中英文朗读","linear-gradient(135deg,#2f7bff,#7b4dff)","讯")
+   +card("tts-dl-google","Google 文字转语音","Google 语音识别和合成引擎","linear-gradient(135deg,#34a853,#2f7bff)","G")
+   +'</div>'
+   +'<p class="row"><button class="btn btn-p" id="notice-ok" style="flex:1">知道了</button></p></section>';
+  document.body.appendChild(ov);
+  ov.querySelector("#notice-ok").onclick=function(){ov.remove();};
+  ov.querySelector("#tts-dl-iflytek").onclick=function(){openTtsDownload("com.iflytek.vflynote");};
+  ov.querySelector("#tts-dl-google").onclick=function(){openTtsDownload("com.google.android.tts");};
   ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
 }
 function appConfirm(title,msg,okText,onOk){
