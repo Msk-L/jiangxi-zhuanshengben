@@ -6497,7 +6497,7 @@ var AI_PRESETS={
 function cleanAiCfg(c){
   c=(c&&typeof c==="object"&&!Array.isArray(c))?c:{};
   var preset=AI_PRESETS[c.preset]?c.preset:"deepseek";
-  return {preset:preset,base:typeof c.base==="string"?c.base:"",model:typeof c.model==="string"?c.model:"",key:typeof c.key==="string"?c.key:"",ttsMode:c.ttsMode==="api"?"api":"system",ttsModel:typeof c.ttsModel==="string"?c.ttsModel:"",ttsVoice:typeof c.ttsVoice==="string"?c.ttsVoice:""};
+  return {preset:preset,base:typeof c.base==="string"?c.base:"",model:typeof c.model==="string"?c.model:"",key:typeof c.key==="string"?c.key:"",ttsMode:(c.ttsMode==="api"||c.ttsMode==="system")?c.ttsMode:"free",ttsModel:typeof c.ttsModel==="string"?c.ttsModel:"",ttsVoice:typeof c.ttsVoice==="string"?c.ttsVoice:""};
 }
 function loadAiCfg(){
   var a=currentAccount();
@@ -6822,7 +6822,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 32, APP_VERSION_NAME="1.9.1";
+var APP_VERSION_CODE = 33, APP_VERSION_NAME="1.9.2";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -7950,10 +7950,17 @@ function renderVocabStudy(){
     }
   }
   app.innerHTML=html;
+  /* 自动朗读：进入背单词的第一个词、点下一词、以及选对/选错/看答案/拼写检查后
+     都同步朗读一遍。必须在点击手势的同步调用栈里直接 speak，不能 setTimeout 延迟，
+     否则 WebView/浏览器会把首词的在线音频当自动播放拦掉（表现为第一个词不读）。
+     用 autoSpokeFor / autoSpokeCheckedFor 去重，避免同一状态重渲染时重复读。 */
   var autoKey=view.index+":"+book.id+":"+word.w;
   if(!view.checked&&view.autoSpokeFor!==autoKey){
     view.autoSpokeFor=autoKey;
-    setTimeout(function(){ if(view.name==="vocabStudy"&&!view.checked)speakText(word.w,true,"en-US"); },60);
+    speakText(word.w,true,"en-US");
+  } else if(view.checked&&view.autoSpokeCheckedFor!==autoKey){
+    view.autoSpokeCheckedFor=autoKey;
+    speakText(word.w,true,"en-US");
   }
   document.getElementById("exit").onclick=function(){view={name:"vocab"};render();};
   var sp=document.getElementById("speak"); if(sp)sp.onclick=function(){speakText(word.w,false,"en-US");};
@@ -7967,7 +7974,7 @@ function renderVocabStudy(){
     } else {
       gradeWord(book,word,known); view.results.push(known);
     }
-    view.index++; view.flipped=false; view.checked=false; view.choiceOpts=null; view.choiceFor=null; view.choicePicked=null; view.choiceRight=false; view.spellGot="";
+    view.index++; view.flipped=false; view.checked=false; view.choiceOpts=null; view.choiceFor=null; view.choicePicked=null; view.choiceRight=false; view.spellGot=""; view.autoSpokeCheckedFor=null;
     renderVocabStudy(); window.scrollTo(0,0);
   }
   app.querySelectorAll("[data-choice-opt]").forEach(function(b){ b.onclick=function(){
