@@ -474,8 +474,10 @@ public class MainActivity extends Activity {
         try {
             Locale locale = (lang != null && lang.toLowerCase(Locale.US).startsWith("en"))
                     ? Locale.US : Locale.CHINA;
+            int avail = tts.isLanguageAvailable(locale);
             int res = tts.setLanguage(locale);
-            if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+            if (avail == TextToSpeech.LANG_MISSING_DATA || avail == TextToSpeech.LANG_NOT_SUPPORTED
+                    || res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
                 String name = locale == Locale.US ? "英文" : "中文";
                 return "error:手机缺少" + name + "语音包，请在系统设置→文字转语音（TTS）里下载"
                         + name + "语音数据后再试";
@@ -506,10 +508,11 @@ public class MainActivity extends Activity {
                         ttsReady = true;
                         try {
                             tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                                @Override public void onStart(String id) {}
+                                @Override public void onStart(String id) { ttsCallback("window.__ttsStarted&&window.__ttsStarted()"); }
                                 @Override public void onDone(String id) {}
                                 @Override public void onError(String id) {
                                     Log.e("ZSB", "tts utterance error " + id);
+                                    ttsCallback("window.__ttsError&&window.__ttsError('系统语音引擎朗读失败')");
                                 }
                             });
                         } catch (Exception ignored) {}
@@ -517,13 +520,16 @@ public class MainActivity extends Activity {
                         String l = pendingLang;
                         float r = pendingRate;
                         pendingText = null;
-                        if (t != null) speakNow(t, l, r);
+                        if (t != null) {
+                            String r2 = speakNow(t, l, r);
+                            if (r2.startsWith("error:")) ttsCallback("window.__ttsError&&window.__ttsError(" + JSONObject.quote(r2.substring(6)) + ")");
+                        }
                     } else {
                         ttsFailed = true;
                         Log.e("ZSB", "tts init failed " + status);
                         if (pendingText != null) {
                             pendingText = null;
-                            toast("手机语音引擎不可用，请在系统设置里检查文字转语音（TTS）");
+                            ttsCallback("window.__ttsError&&window.__ttsError('手机语音引擎不可用')");
                         }
                     }
                 }
@@ -532,6 +538,14 @@ public class MainActivity extends Activity {
             ttsFailed = true;
             Log.e("ZSB", "tts init exception", e);
         }
+    }
+
+    private void ttsCallback(final String js) {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                try { if (web != null) web.evaluateJavascript(js, null); } catch (Exception ignored) {}
+            }
+        });
     }
 
     private String safeName(String name, String fallback) {
