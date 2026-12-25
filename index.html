@@ -6822,7 +6822,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 33, APP_VERSION_NAME="1.9.2";
+var APP_VERSION_CODE = 34, APP_VERSION_NAME="1.9.3";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -7826,35 +7826,178 @@ function spellPromptMeaning(word){
   var re=new RegExp(String(word.w).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi");
   return m.replace(re,"＿＿＿");
 }
-function vocabStem(x){
-  var sufs=["ingly","edly","ing","ed","ly","ness","ment","tion","sion","ity","ies","es","s","er","est","ive","ous","ful","less","able","ible","al","ic","y","e"];
-  for(var i=0;i<sufs.length;i++){ if(x.length-sufs[i].length>=3&&x.slice(-sufs[i].length)===sufs[i])return x.slice(0,x.length-sufs[i].length); }
-  return x;
+/* 同族词：按词根派生，不拿同课邻词凑数。
+   生成每个词的词根候选（剥派生后缀：act/actor/actress/action/active/activity/actual
+   都能剥到 act；able/ability 剥到 abl；produce/product 靠长共同前缀 produc），
+   共享词根（>=4，或 3 字母词根且两边都是派生形式）才算同族；
+   car/care 这类只差 e 的不算。原书词表里没有同族就如实显示暂无，不编造。 */
+var VOCAB_SUF=["ingly","edly","iness","fulness","lessness","ability","ibility","ational","iveness","ousness","ation","ition","ution","ness","ment","ship","hood","tion","sion","ity","ies","ied","ier","iest","ing","ed","ly","er","or","est","ive","ous","ful","less","able","ible","ally","al","ic","ess","ist","ism","ize","ise","ify","age","ance","ence","ant","ent","ary","ory","es","s","e","y","r","i"];
+var VOCAB_DERIV=["or","er","ress","ess","ion","tion","ive","ivity","ity","ual","ally","ly","ness","ment","able","ible","ful","less","ous","al","ic","ist","ism","ize","ise","ify","age","ance","ence","ant","ent","ary","ory","ship","hood","ing","ed","es","s","y","ation","ition"];
+function vocabRoots(w){
+  w=String(w||"").toLowerCase();
+  var seen={},out=[],frontier=[w]; seen[w]=1; out.push(w);
+  function add(y,list){ if(y.length>=3&&!seen[y]){seen[y]=1;out.push(y);list.push(y);} }
+  for(var round=0;round<5&&frontier.length;round++){
+    var nxt=[];
+    frontier.forEach(function(x){
+      VOCAB_SUF.forEach(function(suf){
+        if(x.length>suf.length&&x.slice(-suf.length)===suf){
+          var y=x.slice(0,x.length-suf.length);
+          if(suf==="tion")y+="t";
+          if(suf==="sion")y+="s";
+          if(suf==="ies"||suf==="ied"||suf==="ier"||suf==="iest")y+="y";
+          if((suf==="ing"||suf==="ed")&&y.length>=2&&y.charAt(y.length-1)===y.charAt(y.length-2)&&"aeiou".indexOf(y.charAt(y.length-1))<0)y=y.slice(0,-1);
+          add(y,nxt);
+        }
+      });
+      ["iv","u"].forEach(function(suf){
+        if(x.length>suf.length&&x.slice(-suf.length)===suf)add(x.slice(0,x.length-suf.length),nxt);
+      });
+      if(x.indexOf("il")>=0)add(x.replace("il","l"),nxt);
+      if(x.charAt(x.length-1)==="i"&&x.length>=4)add(x.slice(0,-1)+"y",nxt);
+    });
+    frontier=nxt;
+  }
+  return out;
 }
+var _vocabFamCache={};
 function vocabFamily(book,word){
-  /* 词组搭配·同族词：先按词根真实派生（一方是另一方词干/同词干/长共同前缀）
-     排序并按原书距离加权，不够 6 个再用同课最近邻词补齐。
-     旧逻辑同族不足时取本课前 6 个，导致每词都是同一组 actor/actress。 */
+  var cache=_vocabFamCache[book.id];
+  if(!cache){
+    cache={roots:book.words.map(function(x){return vocabRoots(x.w);}),index:{}};
+    cache.roots.forEach(function(rs,i){ rs.forEach(function(r){ if(r.length>=3)(cache.index[r]=cache.index[r]||[]).push(i); }); });
+    _vocabFamCache[book.id]=cache;
+  }
   var idx=book.words.indexOf(word);
   if(idx<0)book.words.forEach(function(x,i){ if(idx<0&&x.w===word.w&&x.u===word.u&&x.l===word.l)idx=i; });
-  var target=word.w.toLowerCase(),tStem=vocabStem(target),tTokens=target.split(/\s+/),tier1=[],tier2=[];
-  book.words.forEach(function(x,i){
-    if(i===idx)return;
-    var cand=x.w.toLowerCase(); if(cand===target)return;
-    var prefix=0; while(prefix<Math.min(cand.length,target.length)&&cand.charAt(prefix)===target.charAt(prefix))prefix++;
-    var dist=idx>=0?Math.abs(i-idx):9999;
-    var sameLesson=word.u!=null&&x.u===word.u&&x.l===word.l;
-    var deriv=(cand.indexOf(target)===0||target.indexOf(cand)===0)&&Math.min(cand.length,target.length)>=3
-      ||(tTokens.length>1&&cand.split(/\s+/).some(function(tok){return tTokens.indexOf(tok)>=0;}));
-    var sameStem=vocabStem(cand)===tStem&&tStem.length>=3;
-    var score=(deriv?70:0)+(sameStem?45:0)+(prefix>=3?prefix*6:0)
-      +(sameLesson?Math.max(0,30-dist*3):-Math.min(dist,60)*0.3);
-    if((deriv||sameStem||prefix>=4)&&(prefix>=3||deriv))tier1.push({x:x,score:score,dist:dist});
-    else if(sameLesson&&dist<=6)tier2.push({x:x,score:40-dist*4,dist:dist});
+  if(idx<0)return [];
+  var target=word.w.toLowerCase(),scores={};
+  function derivForm(w,root){
+    /* 两边词根候选都命中 root 才进到这里；只差一个 e 的（如 car/care）不算派生，
+       able/ability 共享 abl 且 able 以 l 结尾词根加 e，算派生。 */
+    if(w===root+"e"&&root.charAt(root.length-1)!=="l")return false;
+    return true;
+  }
+  cache.roots[idx].forEach(function(root){
+    (cache.index[root]||[]).forEach(function(j){
+      if(j===idx)return;
+      var cand=book.words[j].w.toLowerCase();
+      if(cand===target)return;
+      var linked=root.length>=4||(derivForm(target,root)&&derivForm(cand,root));
+      if(!linked)return;
+      var score=root.length*10-Math.abs(j-idx)*0.01;
+      if(!scores[j]||scores[j]<score)scores[j]=score;
+    });
   });
-  tier1.sort(function(a,b){return b.score-a.score||a.dist-b.dist;});
-  tier2.sort(function(a,b){return a.dist-b.dist;});
-  return tier1.concat(tier2).slice(0,6).map(function(o){return o.x;});
+  book.words.forEach(function(x,j){
+    if(j===idx)return;
+    var cand=x.w.toLowerCase(),p=0;
+    while(p<Math.min(cand.length,target.length)&&cand.charAt(p)===target.charAt(p))p++;
+    if(p>=6){ var score=p*9-Math.abs(j-idx)*0.01; if(!scores[j]||scores[j]<score)scores[j]=score; }
+  });
+  return Object.keys(scores).map(function(k){return {x:book.words[Number(k)],score:scores[k]};})
+    .sort(function(a,b){return b.score-a.score;}).slice(0,6).map(function(o){return o.x;});
+}
+/* 词组搭配：真词组，不是把同族词改个标题。
+   优先原书助记里的「搭配」，其次常用搭配表，再从例句里截取含目标词的真实短语
+   （形容词+名词、动词+介词/副词/宾语、名词+介词等），标注来源，不编造。 */
+var VOCAB_COLLOC={
+  act:[["act as","担任；充当"],["act like","表现得像"],["act on","根据……行动"]],
+  action:[["take action","采取行动"],["in action","在行动中；在运转"]],
+  active:[["take an active part in","积极参加"],["active role","积极作用"]],
+  activity:[["outdoor activity","户外活动"],["take part in activities","参加活动"]],
+  actual:[["in actual fact","实际上"],["actual situation","实际情况"]],
+  actor:[["famous actor","著名演员"],["film actor","电影演员"]],
+  ability:[["ability to do sth","做某事的能力"],["learning ability","学习能力"]],
+  able:[["be able to do sth","能够做某事"]],
+  abandon:[["abandon oneself to","沉溺于"],["abandon a plan","放弃计划"]],
+  depend:[["depend on","依靠；取决于"]],focus:[["focus on","专注于"]],
+  consist:[["consist of","由……组成"]],belong:[["belong to","属于"]],
+  agree:[["agree with","同意；与……一致"],["agree on","就……达成一致"]],
+  arrive:[["arrive at","到达（小地方）"],["arrive in","到达（大地方）"]],
+  ask:[["ask for","请求；要求"],["ask sb. to do sth","请某人做某事"]],
+  believe:[["believe in","相信；信仰"]],care:[["care about","关心"],["take care of","照顾"]],
+  compare:[["compare with","与……比较"],["compare to","比作"]],
+  deal:[["deal with","处理；应对"]],differ:[["differ from","与……不同"]],
+  different:[["be different from","与……不同"]],good:[["be good at","擅长"],["be good for","对……有益"]],
+  interested:[["be interested in","对……感兴趣"]],responsible:[["be responsible for","对……负责"]],
+  similar:[["be similar to","与……相似"]],famous:[["be famous for","以……闻名"]],
+  proud:[["be proud of","为……自豪"]],afraid:[["be afraid of","害怕"]],
+  look:[["look for","寻找"],["look after","照顾"],["look forward to","期待"]],
+  take:[["take part in","参加"],["take place","发生"],["take care of","照顾"]],
+  make:[["make a decision","做决定"],["make progress","取得进步"],["make sure","确保"]],
+  pay:[["pay attention to","注意"],["pay for","为……付费"]],
+  keep:[["keep doing sth","一直做某事"],["keep in touch with","与……保持联系"]],
+  give:[["give up","放弃"],["give sb. a hand","帮某人一把"]],
+  get:[["get along with","与……相处"],["get rid of","摆脱"]],
+  put:[["put off","推迟"],["put up with","忍受"]],
+  come:[["come up with","想出"],["come true","实现"]],
+  work:[["work on","致力于"],["work out","解决；算出"]],
+  practice:[["in practice","实际上"],["put into practice","付诸实践"]],
+  effect:[["have an effect on","对……有影响"],["in effect","实际上；生效"]],
+  effort:[["make an effort to do sth","努力做某事"]],
+  attention:[["pay attention to","注意"],["draw attention to","引起对……的注意"]],
+  decision:[["make a decision","做决定"]],progress:[["make progress","取得进步"]],
+  information:[["information about","关于……的信息"]],
+  opportunity:[["have an opportunity to do sth","有机会做某事"]],
+  experience:[["have experience in","在……方面有经验"]],
+  education:[["receive education","接受教育"]],health:[["in good health","身体健康"]],
+  environment:[["protect the environment","保护环境"]],
+  development:[["economic development","经济发展"]],
+  important:[["play an important role in","在……中起重要作用"]],
+  role:[["play a role in","在……中起作用"]],
+  part:[["take part in","参加"],["play a part in","在……中起作用"]],
+  sense:[["make sense","有意义；讲得通"],["a sense of","一种……感"]],
+  way:[["in this way","用这种方法"],["on the way to","在去……的路上"]],
+  time:[["at the same time","同时"],["from time to time","不时地"]],
+  day:[["day by day","一天天"],["one day","有一天"]],
+  life:[["lead a life","过着……的生活"],["in daily life","在日常生活中"]]
+};
+function vocabCollocations(word,ex){
+  var out=[],seen={};
+  function push(phrase,zh,src){
+    phrase=String(phrase||"").trim().replace(/\s+/g," ");
+    if(!phrase||phrase.split(" ").length<2)return;
+    var k=phrase.toLowerCase(); if(seen[k])return; seen[k]=1;
+    out.push({phrase:phrase,zh:zh||"",src:src||""});
+  }
+  (VOCAB_COLLOC[String(word.w||"").toLowerCase()]||[]).forEach(function(c){push(c[0],c[1],"常用搭配");});
+  if(word.mn&&word.mn.indexOf("搭配")>=0){
+    var seg=word.mn.split(/搭配[:：]/)[1]||"";
+    seg=seg.split(/[；;](?:联想|谐音|构词|对照)/)[0].trim();
+    if(seg)push(seg.slice(0,70),"","原书搭配");
+  }
+  /* 例句真实短语：按词性截取 */
+  var sent=String((ex&&ex.en)||"");
+  var toks=sent.match(/[A-Za-z][A-Za-z'-]*/g)||[];
+  var low=toks.map(function(t){return t.toLowerCase();});
+  var wl=String(word.w||"").toLowerCase(),idx=-1;
+  for(var i=0;i<low.length;i++){
+    if(low[i]===wl||low[i].indexOf(wl)===0||(wl.length>=4&&low[i].slice(0,4)===wl.slice(0,4))){idx=i;break;}
+  }
+  if(idx>=0){
+    var pos=(String(word.m||"").match(/^(adj|adv|vt|vi|n|v|prep|conj)\./)||[])[1]||"";
+    var stop={the:1,a:1,an:1,is:1,are:1,was:1,were:1,to:1,of:1,in:1,on:1,it:1,he:1,she:1,we:1,they:1,you:1,i:1,this:1,that:1,and:1,or:1,but:1,for:1,with:1,as:1,at:1,by:1};
+    var start=idx,end=idx+1;
+    if(pos==="adj"){ if(idx+1<toks.length)end=idx+2; }
+    else if(pos==="adv"){ if(idx>0)start=idx-1; }
+    else if(pos==="n"){
+      if(idx>0&&!stop[low[idx-1]])start=idx-1;
+      else if(idx+2<toks.length&&(low[idx+1]==="of"||low[idx+1]==="in"||low[idx+1]==="for"||low[idx+1]==="to"))end=idx+3;
+      else if(idx+1<toks.length&&!stop[low[idx+1]])end=idx+2;
+    } else {
+      if(idx+1<toks.length){ end=idx+2; if(idx+2<toks.length&&!stop[low[idx+2]]&&low[idx+1].length<=4)end=idx+3; }
+      else if(idx>0)start=idx-1;
+    }
+    while(start<idx&&stop[low[start]])start++;
+    while(end>idx+1&&stop[low[end-1]])end--;
+    if(end-start>=2)push(toks.slice(start,end).join(" "),"","例句短语");
+    /* 第二个例句短语：另一侧搭配 */
+    if(idx>0&&!stop[low[idx-1]])push(toks[idx-1]+" "+toks[idx],"","例句短语");
+    if(idx+1<toks.length&&!stop[low[idx+1]])push(toks[idx]+" "+toks[idx+1],"","例句短语");
+  }
+  if(String(word.w||"").indexOf(" ")>0)push(word.w,String(word.m||"").split(/[；;]/)[0],"词组本身");
+  return out.slice(0,4);
 }
 function renderVocabStudy(){
   if(view.index>=view.items.length){
@@ -7901,9 +8044,14 @@ function renderVocabStudy(){
       +' <button class="vocab-say" id="speak-ex">🔊 朗读</button></p>'
       +(ex.zh?'<p class="vocab-exzh">'+esc(ex.zh)+'</p>':"")+'</section>'
       +(word.mn?'<section class="vocab-card"><h3>原书助记</h3><p class="vocab-exzh" style="color:var(--text)">'+esc(word.mn)+'</p></section>':"")
-      +(fam.length?'<section class="vocab-card"><h3>词组搭配 · 同族词</h3><div class="vocab-fam">'
+      +(function(){var cols=vocabCollocations(word,ex);return cols.length?'<section class="vocab-card"><h3>词组搭配</h3><div class="vocab-fam">'
+        +cols.map(function(c){return '<span>'+esc(c.phrase)+(c.zh?'<small>'+esc(c.zh)+'</small>':'')+(c.src?'<small>'+esc(c.src)+'</small>':'')+'</span>';}).join("")
+        +'</div></section>':"";})()
+      +'<section class="vocab-card"><h3>同族词 · 按词根派生</h3>'
+      +(fam.length?'<div class="vocab-fam">'
         +fam.map(function(f){return '<span>'+esc(f.w)+'<small>'+esc(String(f.m).split(/[；;]/)[0])+'</small></span>';}).join("")
-        +'</div></section>':"")
+        +'</div>':'<p class="vocab-exzh">原书词表里暂无这个词的同族派生词，先记上面的词组搭配。</p>')
+      +'</section>'
       +'<button class="btn btn-p vocab-next" id="next">'+(view.index+1>=view.items.length?"完成本轮":"下一词")+'</button>';
   }
   if(view.mode==="spell"){
