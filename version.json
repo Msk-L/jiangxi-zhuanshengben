@@ -1,13 +1,13 @@
 {
-  "versionCode": 32,
-  "versionName": "1.9.1",
+  "versionCode": 34,
+  "versionName": "1.9.3",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
   "mirrors": [
     "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
     "https://gh-proxy.com/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
     "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk"
   ],
-  "size": 1234279,
-  "sha256": "38bf5fbc42875b4d716ac1a8761808ce3d185193b9e1f868843da780a1d11a05",
-  "notes": "朗读新增免费在线朗读（推荐，无需 Key、不收费，需联网）：手机只有无障碍 TTS 引擎、英文读不出也能读；系统引擎不出声或 DeepSeek 等 API 无语音接口时自动切换。朗读弹窗新增讯飞语记、Google 文字转语音下载入口，下载后再次弹窗确认，已下载可跳手机 TTS 设置。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
+  "size": 1238375,
+  "sha256": "c037a109862e44946cfb624c4b9a505ef6029b56ec5ba7f243114fa75913bba6",
+  "notes": "背单词进入第一个词自动朗读，选对、选错、看答案、拼写检查后都会再朗读一遍；修复免费在线朗读被误存为系统 TTS。词组搭配改为真词组（常用搭配/原书搭配/例句短语），同族词按词根派生（如 act/actor/action/active），无同族不拿邻词凑数。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
 }
