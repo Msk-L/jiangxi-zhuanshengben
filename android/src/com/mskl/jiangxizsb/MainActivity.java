@@ -179,6 +179,25 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String openTtsSettings() {
+            try {
+                Intent i = new Intent("com.android.settings.TTS_SETTINGS");
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+                return "ok";
+            } catch (Exception e) {
+                try {
+                    Intent i = new Intent(Settings.ACTION_SETTINGS);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                    return "ok";
+                } catch (Exception e2) {
+                    return "error";
+                }
+            }
+        }
+
+        @JavascriptInterface
         public String downloadAndInstall(final String url) {
             JSONObject o = new JSONObject();
             try {

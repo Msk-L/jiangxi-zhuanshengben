@@ -6822,7 +6822,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 31, APP_VERSION_NAME="1.9.0";
+var APP_VERSION_CODE = 32, APP_VERSION_NAME="1.9.1";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -6847,15 +6847,22 @@ function appNotice(title,msg){
   ov.querySelector("#notice-ok").onclick=function(){ov.remove();};
   ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
 }
-function openTtsDownload(pkg){
+function openTtsDownload(pkg,name){
+  try{ localStorage.setItem("zsb-tts-download-pending",JSON.stringify({pkg:pkg,name:name||pkg,at:Date.now()})); }catch(e){}
   var market="market://details?id="+pkg;
   var web="https://play.google.com/store/apps/details?id="+pkg;
   if(window.AndroidBridge&&window.AndroidBridge.openUrl){
     if(window.AndroidBridge.openUrl(market)!=="ok")window.AndroidBridge.openUrl(web);
   }else window.open(web,"_blank");
 }
+function openPhoneTtsSettings(){
+  if(window.AndroidBridge&&window.AndroidBridge.openTtsSettings&&window.AndroidBridge.openTtsSettings()==="ok")return;
+  appNotice("手机 TTS 设置","请打开手机「设置」，搜索「文字转语音」，进入后把「首选引擎」选为刚下载的引擎，再回应用朗读。");
+}
 function speechNotice(msg){
   var old=document.getElementById("app-notice"); if(old) old.remove();
+  var pending=null;
+  try{ pending=JSON.parse(localStorage.getItem("zsb-tts-download-pending")||"null"); }catch(e){}
   var ov=document.createElement("div"); ov.className="modal-overlay"; ov.id="app-notice";
   function card(id,name,desc,grad,letter){
     return '<button type="button" class="btn" id="'+id+'" style="flex:1;min-width:150px;text-align:left;padding:14px;line-height:1.5">'
@@ -6864,9 +6871,16 @@ function speechNotice(msg){
       +'<span class="dim small" style="display:block">'+desc+'</span>'
       +'<span style="display:block;margin-top:6px;color:var(--accent)">去下载 →</span></button>';
   }
-  ov.innerHTML='<section class="card warn-modal" role="alertdialog" aria-modal="true" style="max-width:520px;margin:12vh auto 0">'
+  var ask=pending&&pending.pkg
+    ? '<section style="border:1px solid var(--border);border-radius:16px;padding:14px;margin:12px 0">'
+      +'<p style="margin:0 0 10px;font-weight:800">你下载好「'+esc(pending.name||"语音引擎")+'」了吗？</p>'
+      +'<div class="row" style="flex-wrap:wrap"><button type="button" class="btn btn-p" id="tts-downloaded-yes" style="flex:1;min-width:160px">已下载，去手机 TTS 设置</button>'
+      +'<button type="button" class="btn" id="tts-downloaded-no" style="flex:1;min-width:150px">还没下载，继续下载</button></div></section>'
+    : '';
+  ov.innerHTML='<section class="card warn-modal" role="alertdialog" aria-modal="true" style="max-width:520px;margin:10vh auto 0">'
    +'<h2 style="margin-top:0">朗读</h2>'
    +'<p class="dim small" style="line-height:1.8;white-space:pre-line">'+esc(msg)+'</p>'
+   +ask
    +'<p class="dim small" style="line-height:1.7">也可以下载语音引擎，装完到系统设置→文字转语音里选为首选引擎，再回应用选「系统 TTS」：</p>'
    +'<div class="row" style="flex-wrap:wrap;align-items:stretch">'
    +card("tts-dl-iflytek","讯飞语记","科大讯飞出品，中英文朗读","linear-gradient(135deg,#2f7bff,#7b4dff)","讯")
@@ -6875,8 +6889,14 @@ function speechNotice(msg){
    +'<p class="row"><button class="btn btn-p" id="notice-ok" style="flex:1">知道了</button></p></section>';
   document.body.appendChild(ov);
   ov.querySelector("#notice-ok").onclick=function(){ov.remove();};
-  ov.querySelector("#tts-dl-iflytek").onclick=function(){openTtsDownload("com.iflytek.vflynote");};
-  ov.querySelector("#tts-dl-google").onclick=function(){openTtsDownload("com.google.android.tts");};
+  ov.querySelector("#tts-dl-iflytek").onclick=function(){openTtsDownload("com.iflytek.vflynote","讯飞语记");};
+  ov.querySelector("#tts-dl-google").onclick=function(){openTtsDownload("com.google.android.tts","Google 文字转语音");};
+  var yes=ov.querySelector("#tts-downloaded-yes"),no=ov.querySelector("#tts-downloaded-no");
+  if(yes)yes.onclick=function(){
+    try{localStorage.removeItem("zsb-tts-download-pending");}catch(e){}
+    ov.remove(); openPhoneTtsSettings();
+  };
+  if(no)no.onclick=function(){ openTtsDownload(pending.pkg,pending.name); };
   ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
 }
 function appConfirm(title,msg,okText,onOk){
