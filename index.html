@@ -5378,7 +5378,7 @@ function displayedSubjects(){
   if(pro) list.push(pro);
   return list;
 }
-function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
 function todayStr(){ return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()); }
 function addDays(date,days){ var d=new Date(date+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()+days); return d.toISOString().slice(0,10); }
 function dueLabel(due){ var t=todayStr(); if(due<t){ var n=Math.round((new Date(t+"T12:00:00Z")-new Date(due+"T12:00:00Z"))/86400000); return "已逾期 "+n+" 天"; } if(due===t) return "今天"; if(due===addDays(t,1)) return "明天"; var p=due.split("-"); return Number(p[1])+"月"+Number(p[2])+"日"; }
@@ -5387,17 +5387,44 @@ function insight(key){
   var answered = answers.length;
   var correct = answers.filter(function(a){return a.correct;}).length;
   var accuracy = answered ? Math.round(correct/answered*100) : null;
+  /* 掌握度估算（1.10.1）：近期权重（半衰期 30 天，无时间戳时按答题顺序
+     越新权重越高）+ 样本量置信（有效样本越少越向 50% 收缩并给出
+     更宽的误差带）+ 考点覆盖。界面统一标注「估算」，不是考试分数。 */
+  var now = Date.now(), wSum = 0, wCorrect = 0, wSq = 0;
+  answers.forEach(function(a,idx){
+    var t = a.at ? new Date(a.at).getTime() : NaN;
+    var ageDays = isFinite(t) ? Math.max(0,(now-t)/86400000)
+      : (answers.length-1-idx)*0.5;
+    var w = Math.pow(0.5, ageDays/30);
+    wSum += w; wSq += w*w; if(a.correct) wCorrect += w;
+  });
+  var recentAccuracy = wSum>0 ? Math.round(wCorrect/wSum*100) : null;
+  var effectiveSample = wSq>0 ? Math.round((wSum*wSum)/wSq*10)/10 : 0;
   var topics = {}; var seenTopics = {};
   answers.forEach(function(a){ seenTopics[a.topic]=1; var t=topics[a.topic]||{answered:0,correct:0}; t.answered++; if(a.correct)t.correct++; topics[a.topic]=t; });
-  var totalTopics = {}; DATA.questionBank[key].forEach(function(q){ totalTopics[q.topic]=1; });
+  var totalTopics = {}; (DATA.questionBank[key]||[]).forEach(function(q){ totalTopics[q.topic]=1; });
   var coverage = Math.min(1, Object.keys(seenTopics).length / Math.max(1,Object.keys(totalTopics).length));
-  var confidence = Math.min(1, answered/30);
-  var predicted = accuracy===null ? null : Math.max(0,Math.min(100,Math.round(accuracy*(0.65+0.35*confidence)*(0.8+0.2*coverage))));
+  var confidence = effectiveSample/(effectiveSample+15);
+  var confidenceLabel = answered===0 ? "无样本" : effectiveSample<10 ? "低（样本少）"
+    : effectiveSample<30 ? "中" : "高";
+  var margin = answered===0 ? null
+    : Math.max(3, Math.min(35, Math.round(1.96*Math.sqrt(0.25/Math.max(1,effectiveSample))*100)));
+  var predicted = null;
+  if(recentAccuracy!==null){
+    var shrunk = recentAccuracy*confidence + 50*(1-confidence);
+    predicted = Math.max(0,Math.min(100,Math.round(shrunk*(0.9+0.1*coverage))));
+  }
   var weak = Object.keys(topics).map(function(topic){ var t=topics[topic]; return {topic:topic,answered:t.answered,accuracy:Math.round(t.correct/t.answered*100)}; })
     .filter(function(t){return t.answered>=2 && t.accuracy<70;})
     .sort(function(a,b){return a.accuracy-b.accuracy || b.answered-a.answered;}).slice(0,3);
   var level = predicted===null ? "未测评" : predicted<30 ? "入门起步" : predicted<50 ? "基础搭建" : predicted<70 ? "稳步提升" : predicted<85 ? "接近熟练" : "冲刺水平";
-  return {answered:answered,correct:correct,accuracy:accuracy,predicted:predicted,weak:weak,level:level,attempts:state.attempts[key]||0};
+  return {answered:answered,correct:correct,accuracy:accuracy,recentAccuracy:recentAccuracy,
+    predicted:predicted,weak:weak,level:level,attempts:state.attempts[key]||0,
+    coverage:Math.round(coverage*100),confidence:Math.round(confidence*100),
+    confidenceLabel:confidenceLabel,effectiveSample:effectiveSample,margin:margin,
+    estimateNote:"估算掌握度：按近期答题权重、有效样本量与考点覆盖估算"
+      +(margin===null?"":"，误差带约 ±"+margin+" 个百分点")
+      +"；样本越少越不准，不是考试分数。"};
 }
 function shuffled(arr){ var a=arr.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 function pick(key,mode,count){
@@ -5497,10 +5524,14 @@ function pointsParts(key){
   list.forEach(function(p){ if(!byCh[p.chapter]){ byCh[p.chapter]={title:p.chapter,points:[]}; chapters.push(byCh[p.chapter]); } byCh[p.chapter].points.push(p); });
   return [{title:subjectName(key)+'必背知识点',note:'按《江西省 2027 年普通高等学校专升本考试各科目考试说明》范围自编整理，不是官方原文；'+examYear()+' 年以当年官方说明为准。',chapters:chapters}];
 }
+var _allPointsCache={};
 function allPoints(key){
+  var cacheKey=(key||"__all__")+"|"+examYear()+"|"+(state.professional||"");
+  if(_allPointsCache[cacheKey]) return _allPointsCache[cacheKey];
   var out=[];
   var keys=key?[key]:displayedSubjects().map(function(s){return s.key;});
   keys.forEach(function(k){ pointsParts(k).forEach(function(part){ part.chapters.forEach(function(ch){ ch.points.forEach(function(p){ out.push({id:p.id,title:p.title,detail:p.detail,part:part.title,chapter:ch.title,subjectKey:k}); }); }); }); });
+  _allPointsCache[cacheKey]=out;
   return out;
 }
 function duePoints(key){
@@ -5512,12 +5543,29 @@ function newPoints(key){
   var mem={}; state.memorized.forEach(function(id){mem[id]=1;});
   return allPoints(key).filter(function(p){ return mem[p.id] && !state.dictation[p.id]; });
 }
-function render(){
- try{
+/* 统一渲染入口（1.10.1）：各模块用 registerViewRenderer /
+   registerBeforeRender / registerAfterRender 注册，不再层层包装 render；
+   同名钩子只注册一次，渲染中再次调用 render 只排队重跑一次。 */
+var VIEW_RENDERERS={}, BEFORE_RENDER_HOOKS=[], AFTER_RENDER_HOOKS=[];
+var _rendering=false,_renderQueued=false,_renderCount=0;
+function registerViewRenderer(name,fn){ if(name&&typeof fn==="function") VIEW_RENDERERS[name]=fn; }
+function registerBeforeRender(name,fn){
+  if(!name||typeof fn!=="function") return;
+  for(var i=0;i<BEFORE_RENDER_HOOKS.length;i++) if(BEFORE_RENDER_HOOKS[i].name===name){ BEFORE_RENDER_HOOKS[i].fn=fn; return; }
+  BEFORE_RENDER_HOOKS.push({name:name,fn:fn});
+}
+function registerAfterRender(name,fn){
+  if(!name||typeof fn!=="function") return;
+  for(var i=0;i<AFTER_RENDER_HOOKS.length;i++) if(AFTER_RENDER_HOOKS[i].name===name){ AFTER_RENDER_HOOKS[i].fn=fn; return; }
+  AFTER_RENDER_HOOKS.push({name:name,fn:fn});
+}
+function renderOnce(){
+  BEFORE_RENDER_HOOKS.forEach(function(h){ try{ h.fn(); }catch(e){} });
   if(timer){ clearInterval(timer); timer=null; }
   if(pendingCred || !currentAccount()) renderAuth();
-  else if(view.name==="mine") renderMine();
   else if(view.name==="picker" || !state.professional) renderPicker();
+  else if(VIEW_RENDERERS[view.name]) VIEW_RENDERERS[view.name]();
+  else if(view.name==="mine") renderMine();
   else if(view.name==="home") renderHome();
   else if(view.name==="subject") renderSubject();
   else if(view.name==="quiz") renderQuiz();
@@ -5530,13 +5578,34 @@ function render(){
   else if(view.name==="wrongDone") renderWrongDone();
   else if(view.name==="wrongEmpty") renderWrongEmpty();
   else if(view.name==="subjective") renderSubjective();
+  else renderHome();
   renderBottomNav();
   window.scrollTo(0,0);
- }catch(e){
-  app.innerHTML='<section class="card"><h1>页面加载出错</h1><p class="dim" style="line-height:1.7">已保存的进度不会丢失。点下面按钮重新选择科目即可恢复。</p><p><button class="btn btn-p" id="recover">重新选择科目</button></p></section>';
-  document.getElementById("recover").onclick=function(){ state.professional=null; save(); view={name:"picker"}; render(); };
- }
+  AFTER_RENDER_HOOKS.forEach(function(h){ try{ h.fn(); }catch(e){} });
 }
+function render(){
+  if(_rendering){ _renderQueued=true; return; }
+  _rendering=true;
+  try{
+    do{
+      _renderQueued=false; _renderCount++;
+      try{ renderOnce(); }
+      catch(e){
+        var canHome=!!(currentAccount()&&state.professional);
+        app.innerHTML='<section class="card"><h1>页面加载出错</h1><p class="dim" style="line-height:1.7">已保存的进度不会丢失。点下面按钮即可恢复。</p><p><button class="btn btn-p" id="recover">'+(canHome?"回首页":"重新选择科目")+'</button></p></section>';
+        var rec=document.getElementById("recover");
+        if(rec) rec.onclick=function(){ view={name:canHome?"home":"picker"}; render(); };
+        try{ renderBottomNav(); }catch(_){}
+      }
+    }while(_renderQueued);
+  }finally{ _rendering=false; }
+}
+window.__zsbRender={registerViewRenderer:registerViewRenderer,
+  registerBeforeRender:registerBeforeRender,registerAfterRender:registerAfterRender,
+  viewNames:function(){ return Object.keys(VIEW_RENDERERS); },
+  hookNames:function(){ return {before:BEFORE_RENDER_HOOKS.map(function(h){return h.name;}),
+    after:AFTER_RENDER_HOOKS.map(function(h){return h.name;})}; },
+  count:function(){ return _renderCount; }};
 
 function subjectIcon(key){
   var paths={
@@ -5716,7 +5785,7 @@ function renderHome(){
     var wrongN = wrongItems(false).filter(function(i){return i.w.key===s.key;}).length;
     html += '<div class="card subj">'
       + '<span class="top"><span class="s-ic '+meta[0]+'">'+subjectIcon(s.key)+'</span>'
-      + '<span class="pct">'+(ins.predicted===null?'—':ins.predicted)+'<small>% 掌握</small></span></span>'
+      + '<span class="pct">'+(ins.predicted===null?'—':ins.predicted)+'<small>% 估算掌握</small></span></span>'
       + '<h4>'+esc(s.name)+'</h4><p>已刷 '+ins.answered+' 题 · 必背 '+allPoints(s.key).filter(function(p){return state.memorized.indexOf(p.id)>=0;}).length+'/'+allPoints(s.key).length+'</p>'
       + '<span class="bar"><i style="width:'+pct+'%;background:'+meta[1]+';box-shadow:0 0 10px '+meta[1]+'66"></i></span>'
       + '<span class="subj-actions">'
@@ -5841,10 +5910,11 @@ function renderSubject(){
   var html = '<button class="btn" id="back">← 返回倒计时</button>';
   html += '<h1 style="margin-top:18px">'+esc(s.name)+' <span class="dim" style="font-size:16px;font-weight:400">'+esc(s.fullName)+' · 刷题</span></h1>'
     + '<p class="dim small">'+esc(s.category)+' · 满分 '+s.fullScore+' 分 · '+esc(s.examTime)+'</p>';
-  html += '<section class="card"><p class="dim small" style="margin:0">预测掌握程度</p>'
+  html += '<section class="card"><p class="dim small" style="margin:0">估算掌握度（估算值，不是考试分数）</p>'
     + '<p style="margin:6px 0"><span style="font-size:48px;font-weight:650">'+(ins.predicted===null?"—":ins.predicted)+'</span>'+(ins.predicted===null?"":'<span class="dim" style="font-size:22px">%</span>')+' <span class="chip acc">'+ins.level+'</span></p>'
     + '<div class="bar"><i style="width:'+(ins.predicted||0)+'%"></i></div>'
-    + '<p class="dim small">累计正确率 '+(ins.accuracy===null?"—":ins.accuracy+"%")+' · 已刷 '+ins.answered+' 题 · '+ins.attempts+' 组</p>';
+    + '<p class="dim small">累计正确率 '+(ins.accuracy===null?"—":ins.accuracy+"%")+' · 近期加权正确率 '+(ins.recentAccuracy===null?"—":ins.recentAccuracy+"%")+' · 已刷 '+ins.answered+' 题（有效样本 '+ins.effectiveSample+'）· 置信度 '+ins.confidenceLabel+(ins.margin===null?"":" · 误差带约 ±"+ins.margin+" 个百分点")+' · 考点覆盖 '+ins.coverage+'% · '+ins.attempts+' 组</p>'
+    + '<p class="dim small">'+esc(ins.estimateNote)+'</p>';
   if(ins.weak.length) html += '<p class="small">薄弱知识点：'+ins.weak.map(function(w){return '<span class="chip gold">'+esc(w.topic)+' · '+w.accuracy+'%</span>';}).join(" ")+'</p>';
   html += '<p class="dim small">复习建议：'+esc(ins.weak.length && DATA.topicTips[ins.weak[0].topic] ? "优先补「"+ins.weak[0].topic+"」："+DATA.topicTips[ins.weak[0].topic] : (DATA.subjectTips[view.key]||""))+'</p></section>';
   if(s.outline && s.outline.length){
@@ -5931,7 +6001,7 @@ function renderResult(){
   var letters=["A","B","C","D"];
   var html = '<section class="card"><p class="dim small" style="margin:0">本组结果 · '+(view.mode==="weak"?"薄弱强化":"随机练习")+' · 用时 '+Math.floor(view.elapsed/60)+'分'+(view.elapsed%60)+'秒</p>'
     + '<p style="margin:8px 0"><span style="font-size:48px;font-weight:650">'+correct+'</span><span class="dim" style="font-size:22px">/'+view.review.length+' 题</span></p>'
-    + '<p class="small">本组正确率 <b>'+Math.round(correct/view.review.length*100)+'%</b> · 预测掌握程度 <b class="acc">'+(view.before===null?"首次测评 "+ins.predicted+"%":view.before+"% → "+ins.predicted+"%")+'</b>（'+ins.level+'）</p>';
+    + '<p class="small">本组正确率 <b>'+Math.round(correct/view.review.length*100)+'%</b> · 估算掌握度 <b class="acc">'+(view.before===null?"首次测评 "+ins.predicted+"%":view.before+"% → "+ins.predicted+"%")+'</b>（'+ins.level+'）</p>';
   if(ins.weak.length) html += '<p class="small">当前薄弱知识点：'+ins.weak.map(function(w){return '<span class="chip gold">'+esc(w.topic)+' · '+w.accuracy+'%</span>';}).join(" ")+'</p>';
   html += '<p class="row"><button class="btn btn-p" id="again">再来一组</button><button class="btn" id="subj">科目主页</button><button class="btn" id="home">返回倒计时</button></p></section>';
   html += '<h2 style="margin:24px 4px 0">逐题解析</h2>';
@@ -6530,6 +6600,8 @@ function renderCredential(){
     +'<p class="red-warn">请保存好你的账号和密码！这张图片印有明文密码，拿到图片的人就能登录你的账号，不要发到群聊、朋友圈或给陌生人，建议存进手机私密相册。必须先点下面按钮把账号图片保存到相册，才能进入应用。删掉应用或清理数据后，账号和进度都会丢失，只能靠「我的」里导出的备份恢复。</p>'
     +'<p id="cred-msg" class="small" style="min-height:20px">'+esc(p.msg||"")+'</p>'
     +'<p class="row"><button class="btn btn-p" id="cred-save" style="flex:1">'+(p.saved?"再次保存账号图片":"保存账号图片到相册")+'</button></p>'
+    +'<p class="row"><button class="btn" id="cred-export-enc" style="flex:1">导出加密凭证（口令保护，不含明文密码）</button></p>'
+    +'<p class="dim small" style="line-height:1.7">加密凭证用你自设的口令加密，登录页可导入解密登录；口令忘了无法恢复。账号图片仍须先保存，才能进入应用。</p>'
     +'<p class="row"><button class="btn" id="cred-enter" style="flex:1" '+(p.saved?"":"disabled")+'>'+(p.saved?"已保存，进入应用":"先保存图片，才能进入")+'</button></p>'
     +'</section></div>';
   app.innerHTML=html;
@@ -6540,6 +6612,7 @@ function renderCredential(){
     }catch(e){ p.msg="保存失败，请长按上方图片保存到相册，再点一次按钮。"; }
     render();
   };
+  document.getElementById("cred-export-enc").onclick=function(){ exportEncryptedCredential(p.username,p.password); };
   document.getElementById("cred-enter").onclick=function(){
     if(!p.saved) return;
     var next=p.next||"home"; pendingCred=null;
@@ -6599,6 +6672,9 @@ function renderAuth(){
       +'<p class="row" style="margin-top:14px"><label class="btn" for="cred-file" style="flex:1;cursor:pointer;min-height:48px">上传账号凭证图片自动登录</label>'
       +'<input type="file" id="cred-file" accept="image/*" style="display:none"></p>'
       +'<p class="dim small" style="line-height:1.7">选择注册时保存到相册的账号图片，系统会离线识别图片里的二维码并自动登录；识别不了时照图片上的账号密码手动输入。</p>'
+      +'<p class="row"><label class="btn" for="cred-enc-file" style="flex:1;cursor:pointer;min-height:48px">导入加密凭证登录</label>'
+      +'<input type="file" id="cred-enc-file" accept=".json,application/json" style="display:none"></p>'
+      +'<p class="dim small" style="line-height:1.7">选择导出的「专升本加密凭证」文件，输入导出时自设的凭证口令即可解密登录；口令只在本机使用。</p>'
       +(hasAccounts?"":'<p class="dim small">这台手机还没有账号，请先切到「注册」一键注册。</p>');
   }
   html+='</section></div>';
@@ -6617,6 +6693,8 @@ function renderAuth(){
     document.getElementById("login-pw").addEventListener("keydown",function(e){ if(e.key==="Enter") submit(); });
     var credFile=document.getElementById("cred-file");
     if(credFile) credFile.onchange=function(){ if(this.files&&this.files[0]) loginByCredentialImage(this.files[0]); this.value=""; };
+    var credEncFile=document.getElementById("cred-enc-file");
+    if(credEncFile) credEncFile.onchange=function(){ if(this.files&&this.files[0]) importEncryptedCredentialFile(this.files[0],document.getElementById("login-error")); this.value=""; };
   }
 }
 function backupDue(){
@@ -6636,13 +6714,13 @@ function backupStatusText(){
 function markBackupDone(){
   state.lastBackupAt=Date.now(); state.backupSnoozeUntil=null; save();
 }
-function appPasswordPrompt(title,msg,needConfirm,okText,onOk){
+function appPasswordPrompt(title,msg,needConfirm,okText,onOk,opts){
   var old=document.getElementById("app-notice"); if(old) old.remove();
   var ov=document.createElement("div"); ov.className="modal-overlay"; ov.id="app-notice";
   ov.innerHTML='<section class="card warn-modal" role="dialog" aria-modal="true" style="max-width:520px;margin:14vh auto 0">'
    +'<h2 style="margin-top:0">'+esc(title)+'</h2>'
    +'<p class="dim small" style="line-height:1.8;white-space:pre-line">'+esc(msg)+'</p>'
-   +'<label class="field"><span>自设备份口令（至少 10 位）</span><input id="bk-pw" type="password" autocomplete="new-password"></label>'
+   +'<label class="field"><span>'+esc((opts&&opts.label)||"自设备份口令（至少 10 位）")+'</span><input id="bk-pw" type="password" autocomplete="new-password"></label>'
    +(needConfirm?'<label class="field"><span>再输一次</span><input id="bk-pw2" type="password" autocomplete="new-password"></label>':'')
    +'<p id="bk-err" class="red-warn" style="min-height:22px"></p>'
    +'<p class="row"><button class="btn" id="bk-cancel" style="flex:1">取消</button><button class="btn btn-p" id="bk-ok" style="flex:1">'+esc(okText||"确定")+'</button></p></section>';
@@ -6653,8 +6731,9 @@ function appPasswordPrompt(title,msg,needConfirm,okText,onOk){
   ov.onclick=function(e){ if(e.target===ov) settle(null); };
   ov.querySelector("#bk-ok").onclick=function(){
     var pw=ov.querySelector("#bk-pw").value,err=ov.querySelector("#bk-err");
-    if(needConfirm&&pw.length<10){ err.textContent="自设备份口令至少 10 位。"; return; } if(!needConfirm&&!pw){ err.textContent="请输入备份口令。"; return; }
-    if(needConfirm&&pw!==ov.querySelector("#bk-pw2").value){ err.textContent="两次输入的备份密码不一致。"; return; }
+    var short=(opts&&opts.short)||"备份口令";
+    if(needConfirm&&pw.length<10){ err.textContent=short+"至少 10 位。"; return; } if(!needConfirm&&!pw){ err.textContent="请输入"+short+"。"; return; }
+    if(needConfirm&&pw!==ov.querySelector("#bk-pw2").value){ err.textContent="两次输入的"+short+"不一致。"; return; }
     settle(pw);
   };
   setTimeout(function(){ var el=ov.querySelector("#bk-pw"); if(el) el.focus(); },50);
@@ -6715,6 +6794,60 @@ function saveBackupText(text,filename,encrypted){
   markBackupDone();
   appNotice("数据备份","备份已导出"+(encrypted?"（已用备份密码加密，导入时需要输入同一密码，忘了无法恢复）":"")+"，请妥善保管这个文件。");
   return true;
+}
+function saveJsonText(text,filename,okMsg){
+  if(window.AndroidBridge&&window.AndroidBridge.saveFile){
+    var b64=btoa(unescape(encodeURIComponent(text)));
+    var res=window.AndroidBridge.saveFile(b64,filename,"application/json");
+    if(res&&String(res).indexOf("ok")===0){ appNotice("已保存",okMsg+"文件在手机 Download/专升本 文件夹。"); return true; }
+    appNotice("保存失败","保存失败："+String(res||"未知错误")+"。请确认存储权限和剩余空间后重试。");
+    return false;
+  }
+  downloadBlob(new Blob([text],{type:"application/json"}),filename);
+  appNotice("已导出",okMsg);
+  return true;
+}
+function exportEncryptedCredential(username,password){
+  appPasswordPrompt("导出加密凭证",
+    "账号凭证将用你自设的凭证口令加密导出为文件（至少 10 位，请勿与账号密码相同）。文件里不含明文密码；导入时必须输入同一口令，忘了无法恢复，应用里也不保存这个口令。拿到文件和口令的人就能登录你的账号，请分开保管。",
+    "1","加密并导出",function(pw){
+      appNotice("加密凭证","正在加密凭证，请稍候…");
+      setTimeout(function(){
+        try{
+          var inner={type:"zsb-credential",version:1,app:"专升本（适用江西）",
+            username:username,password:password,exportedAt:new Date().toISOString()};
+          var enc=encryptBackupPayload(inner,pw);
+          saveJsonText(JSON.stringify(enc,null,2),
+            "专升本加密凭证-"+username+".json",
+            "加密凭证已导出，导入时需要输入你刚设置的凭证口令。");
+        }catch(e){ appNotice("加密凭证","加密凭证失败："+e.message); }
+      },60);
+    },{label:"自设凭证口令（至少 10 位）",short:"凭证口令"});
+}
+function importEncryptedCredentialFile(file,errEl){
+  function fail(msg){ if(errEl) errEl.textContent=msg; else appNotice("导入加密凭证",msg); }
+  var reader=new FileReader();
+  reader.onload=function(){
+    var payload=null;
+    try{ payload=JSON.parse(String(reader.result||"")); }
+    catch(e){ fail("这个文件不是加密凭证文件，请选择导出的「专升本加密凭证」JSON 文件。"); return; }
+    function finish(inner){
+      if(!inner||inner.type!=="zsb-credential"||!inner.username||!inner.password){
+        fail("文件里不是账号凭证，已拒绝导入。"); return;
+      }
+      var r=importCredentialAccount(inner.username,inner.password);
+      if(!r.ok){ fail("已解密凭证，但"+r.error); return; }
+      view={name:state.professional?"home":"picker"}; render();
+    }
+    if(payload&&payload.type==="zsb-backup-encrypted"){
+      appPasswordPrompt("导入加密凭证","这个凭证文件已加密，请输入导出时自设的凭证口令。口令只在本机用来解密，不会上传。","","解密并登录",function(pw){
+        try{ finish(decryptBackupPayload(payload,pw)); }
+        catch(e){ fail(e.message||"凭证口令不正确，或文件已被修改。"); }
+      },{label:"凭证口令",short:"凭证口令"});
+    }else finish(payload);
+  };
+  reader.onerror=function(){ fail("凭证文件读取失败，请重新选择。"); };
+  reader.readAsText(file);
 }
 function exportBackup(encrypted){
   var a=currentAccount(); if(!a) return;
@@ -6920,7 +7053,8 @@ function aiCfgHtml(){
    +'<p class="dim small" style="line-height:1.7">免费在线朗读无需 Key、不收费，联网把要读的单词/句子发给百度翻译语音服务（fanyi.baidu.com）合成后播放，百度不可用时改用有道词典语音服务（dict.youdao.com），手机只有无障碍 TTS 引擎、英文读不出时用这个；断网时自动改走系统 TTS。系统 TTS 用手机/浏览器自带引擎，免费可离线，但部分引擎看似设置齐全却不支持英文或不出声，此时会自动改用免费在线朗读。API 朗读用上面已配置的 Base URL 和 API Key 联网合成（费用由你的 API 账户承担）；API 失败（包括 DeepSeek 无语音接口）会自动改用免费在线朗读。更换方式后会先严格测试所选方式本身（不走免费在线兜底冒充成功），测试真正出声才正式保存切换；测试不通过会弹出下载窗口并改为免费在线朗读。之后可在「我的」随时更改。智谱默认 glm-tts / tongtong，通义默认 qwen3-tts-flash / Cherry，自定义 OpenAI 兼容接口默认 tts-1 / alloy；DeepSeek 官方暂无语音合成接口，选 API 朗读请改用智谱/通义/自定义支持 TTS 的服务商。</p>'
    +'<label class="field"><span>TTS 模型名（API 朗读，留空用服务商默认）</span><input id="ai-tts-model" value="'+esc(c.ttsModel||"")+'" placeholder="glm-tts / qwen3-tts-flash / tts-1"></label>'
    +'<label class="field"><span>TTS 音色（API 朗读，留空用默认）</span><input id="ai-tts-voice" value="'+esc(c.ttsVoice||"")+'" placeholder="tongtong / Cherry / alloy"></label>'
-   +'<p class="row"><button class="btn" id="tts-test">测试朗读</button></p>'
+   +'<p class="row" style="flex-wrap:wrap"><button class="btn" id="tts-test">测试朗读</button><button class="btn" id="tts-open-settings">打开手机文字转语音设置</button></p>'
+   +'<p class="dim small" style="line-height:1.7">系统 TTS 读不出声时，先点上面按钮到手机设置里把「首选引擎」选为已下载的语音引擎（如讯飞语记 / Google 文字转语音），再回来选「系统 TTS」严格测试。</p>'
    +'<p class="row"><button class="btn btn-p" id="ai-save">保存配置</button><button class="btn" id="ai-test">测试连接</button><button class="btn" id="ai-clear">清除 Key</button></p>'
    +'<p class="small" id="ai-msg" style="min-height:22px"></p></section>';
 }
@@ -6954,6 +7088,12 @@ function bindAiCfg(){
   // 真正出声才正式切换保存。不通过：正式方式改为免费在线，弹下载窗口 + 小浮窗。
   function requestTtsMode(m){
     if(ttsTesting)return;
+    if(m==="free"&&!freeTtsNoticeAcked()){
+      ensureFreeTtsNotice(function(){ requestTtsMode(m); },function(){
+        document.getElementById("ai-msg").textContent="已取消：未同意首次朗读告知，没有把文本发给百度/有道，朗读方式未更改。";
+      });
+      return;
+    }
     ttsTesting=true; paintTtsMode(m);
     var msg=document.getElementById("ai-msg");
     msg.textContent="正在严格测试"+ttsModeName(m)+"（只测这种方式本身，不用免费在线兜底冒充成功），测试通过后才会正式切换…";
@@ -6976,6 +7116,7 @@ function bindAiCfg(){
   var tms=document.getElementById("tts-mode-system"); if(tms)tms.onclick=function(){requestTtsMode("system");};
   var tma=document.getElementById("tts-mode-api"); if(tma)tma.onclick=function(){requestTtsMode("api");};
   var tt=document.getElementById("tts-test"); if(tt)tt.onclick=function(){requestTtsMode(ttsMode);};
+  var tos=document.getElementById("tts-open-settings"); if(tos)tos.onclick=function(){openPhoneTtsSettings();};
   document.getElementById("ai-save").onclick=function(){
     var c=collect(),msg=document.getElementById("ai-msg");
     if(c.base&&!/^https:\/\//i.test(c.base)){ msg.textContent="Base URL 必须以 https:// 开头（明文 http 会泄露 API Key，应用已禁止）。"; return; }
@@ -7020,7 +7161,43 @@ function freeTtsUrl(text,lang){
   var lan=(lang&&lang.indexOf("en")===0)?"en":"zh";
   return "https://fanyi.baidu.com/gettts?lan="+lan+"&text="+encodeURIComponent(text)+"&spd=3&source=web";
 }
+function freeTtsNoticeKey(){
+  return "zsb-free-tts-notice-v1:"+((accountsStore&&accountsStore.session)||"guest");
+}
+function freeTtsNoticeAcked(){
+  try{ return localStorage.getItem(freeTtsNoticeKey())==="1"; }catch(e){ return false; }
+}
+function ensureFreeTtsNotice(onOk,onCancel){
+  if(freeTtsNoticeAcked()){ if(onOk) onOk(); return; }
+  var old=document.getElementById("free-tts-notice"); if(old){ if(onCancel) onCancel(); return; }
+  var ov=document.createElement("div"); ov.className="modal-overlay"; ov.id="free-tts-notice";
+  ov.innerHTML='<section class="card warn-modal" role="alertdialog" aria-modal="true" style="max-width:520px;margin:14vh auto 0">'
+    +'<h2 style="margin-top:0">首次朗读告知</h2>'
+    +'<p class="dim small" style="line-height:1.8">当前朗读方式是<b>免费在线朗读</b>：要读的单词/句子会联网发送给<b>百度翻译语音服务（fanyi.baidu.com）</b>合成播放；百度不可用时，英文短词会改发给<b>有道词典语音服务（dict.youdao.com）</b>。只发送要朗读的文本，不发送账号和进度。</p>'
+    +'<p class="dim small" style="line-height:1.8">不想把文本发给第三方，可取消后到「我的 → 朗读方式」改用系统 TTS（离线）或 API 大模型朗读（更换时先严格测试所选方式本身）。这个告知每个账号只弹一次。</p>'
+    +'<p class="row"><button class="btn" id="free-tts-cancel" style="flex:1">取消朗读</button>'
+    +'<button class="btn btn-p" id="free-tts-ok" style="flex:1">知道了，继续朗读</button></p></section>';
+  document.body.appendChild(ov);
+  function settle(ok){
+    ov.remove();
+    if(ok){ try{ localStorage.setItem(freeTtsNoticeKey(),"1"); }catch(e){} if(onOk) onOk(); }
+    else if(onCancel) onCancel();
+  }
+  ov.querySelector("#free-tts-ok").onclick=function(){ settle(true); };
+  ov.querySelector("#free-tts-cancel").onclick=function(){ settle(false); };
+  ov.onclick=function(e){ if(e.target===ov) settle(false); };
+}
 function freeSpeak(text,silent,lang,seq,allowSystemFallback){
+  seq=(seq==null?++_ttsSeq:seq);
+  if(!freeTtsNoticeAcked()){
+    ensureFreeTtsNotice(function(){
+      if(seq===_ttsSeq) freeSpeakNow(text,silent,lang,seq,allowSystemFallback);
+    },function(){});
+    return true;
+  }
+  return freeSpeakNow(text,silent,lang,seq,allowSystemFallback);
+}
+function freeSpeakNow(text,silent,lang,seq,allowSystemFallback){
   seq=(seq==null?++_ttsSeq:seq);
   var chunks=ttsChunks(text),i=0;
   function fail(){
@@ -7346,7 +7523,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 41, APP_VERSION_NAME="1.10.0";
+var APP_VERSION_CODE = 42, APP_VERSION_NAME="1.10.1";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -7410,9 +7587,11 @@ function speechNotice(msg){
    +card("tts-dl-iflytek","讯飞语记","科大讯飞出品，中英文朗读","linear-gradient(135deg,#2f7bff,#7b4dff)","讯")
    +card("tts-dl-google","Google 文字转语音","Google 语音识别和合成引擎","linear-gradient(135deg,#34a853,#2f7bff)","G")
    +'</div>'
+   +'<p class="row"><button class="btn" id="tts-open-settings-notice" style="flex:1">打开手机文字转语音设置</button></p>'
    +'<p class="row"><button class="btn btn-p" id="notice-ok" style="flex:1">知道了</button></p></section>';
   document.body.appendChild(ov);
   ov.querySelector("#notice-ok").onclick=function(){ov.remove();};
+  ov.querySelector("#tts-open-settings-notice").onclick=function(){ ov.remove(); openPhoneTtsSettings(); };
   ov.querySelector("#tts-dl-iflytek").onclick=function(){openTtsDownload("com.iflytek.vflynote","讯飞语记");};
   ov.querySelector("#tts-dl-google").onclick=function(){openTtsDownload("com.google.android.tts","Google 文字转语音");};
   var yes=ov.querySelector("#tts-downloaded-yes"),no=ov.querySelector("#tts-downloaded-no");
@@ -7629,9 +7808,10 @@ function renderMine(){
     +'<p id="pw-error" class="red-warn" style="min-height:22px"></p>'
     +'<p><button class="btn" id="change-pw">修改密码并保存新账号图片</button></p></section>'
     +'<section class="card"><h2>账号</h2><p class="dim small" style="line-height:1.7">退出登录后需要输入账号密码才能再进入；进度仍保存在本机该账号下，不会被删除。不同账号的选科和进度互相隔离。</p>'
-    +'<p><button class="btn" id="logout">退出登录</button></p>'
+    +'<p class="row" style="flex-wrap:wrap"><button class="btn" id="export-cred-enc">导出加密凭证（口令保护）</button><button class="btn" id="logout">退出登录</button></p>'
+    +'<p class="dim small" style="line-height:1.7">加密凭证不含明文密码，用你自设的凭证口令加密；换手机或重装后在登录页导入并输入口令即可登录。导出前需先验证当前账号密码。</p>'
     +'<p class="row"><button class="btn" id="check-update">检查更新（当前 '+APP_VERSION_NAME+'）</button></p><p class="dim small">专升本（适用江西）'+APP_VERSION_NAME+' · 离线可用</p></section>'
-    +'<section class="card"><h2>隐私与数据说明</h2><p class="dim small" style="line-height:1.8">账号、进度、错题、必背和 API 配置默认只存在本机，不上传作者服务器。以下情况会联网并把相应内容发给第三方：① 检查更新时向 GitHub/镜像请求版本号；② 免费在线朗读把要读的单词/句子发给在线语音服务；③ API 朗读把文本发给你配置的服务商；④ AI 评价把答题照片、题目和参考答案发给你配置的 API 服务商；⑤ 点外链（如 Star、下载语音引擎）会打开对应网站/商店。账号凭证图片含明文密码，请勿分享；加密备份的密码只在本机使用、不保存。内容版权说明见仓库 NOTICE.md：代码为 MIT，单词书等第三方内容权利归原作者/出版方。</p></section>';
+    +'<section class="card"><h2>隐私与数据说明</h2><p class="dim small" style="line-height:1.8">账号、进度、错题、必背和 API 配置默认只存在本机，不上传作者服务器。以下情况会联网并把相应内容发给第三方：① 检查更新时向 GitHub/镜像请求版本号；② 免费在线朗读把要读的单词/句子发给百度翻译语音服务（fanyi.baidu.com），百度不可用时英文短词改发有道词典语音服务（dict.youdao.com），首次朗读前会弹窗告知；③ API 朗读把文本发给你配置的服务商；④ AI 评价把答题照片、题目和参考答案发给你配置的 API 服务商；⑤ 点外链（如 Star、下载语音引擎）会打开对应网站/商店。账号凭证图片含明文密码，请勿分享；加密凭证与加密备份用你自设口令加密，口令只在本机使用、不保存，忘了无法恢复。内容版权说明见仓库 NOTICE.md：代码为 MIT，单词书等第三方内容权利归原作者/出版方。</p></section>';
   app.innerHTML=html;
   bindYearPicker(); bindAiCfg();
   document.getElementById("mine-home").onclick=function(){ view={name:state.professional?"home":"picker"}; render(); };
@@ -7651,6 +7831,13 @@ function renderMine(){
     render();
   };
   document.getElementById("check-update").onclick=function(){checkUpdate(true);};
+  document.getElementById("export-cred-enc").onclick=function(){
+    var a2=currentAccount(); if(!a2) return;
+    appPasswordPrompt("验证当前密码","导出加密凭证前，请先输入当前账号密码确认是你本人。","","验证",function(pw){
+      if(!verifyPasswordHash(a2,pw).ok){ appNotice("导出加密凭证","当前密码不正确，已取消导出。"); return; }
+      exportEncryptedCredential(a2.username,pw);
+    },{label:"当前账号密码",short:"当前密码"});
+  };
   document.getElementById("logout").onclick=function(){
     appConfirm("退出登录","下次进入需要输入账号和密码，进度仍保存在本机该账号下。","退出登录",function(){ logoutAccount(); authTab="login"; view={name:"home"}; render(); });
   };
@@ -7949,10 +8136,10 @@ function renderStats(){
     +perDay.map(function(x,i){ if(x.acc===null)return ""; var px=20+i*(560/13); var py=150-x.acc*1.25;
       return '<circle cx="'+px+'" cy="'+py+'" r="3.5" fill="#34d399"/><text x="'+px+'" y="'+(py-8)+'" font-size="10" fill="currentColor" text-anchor="middle">'+x.acc+'%</text>'; }).join("")
     +'</svg><p class="dim small">绿线为当日正确率，柱为刷题量。无记录日不计。</p></section>';
-  html+='<section class="card"><h2>各科掌握</h2>'+displayedSubjects().map(function(s){
+  html+='<section class="card"><h2>各科估算掌握度</h2><p class="dim small">按近期答题权重、有效样本量与考点覆盖估算，样本越少误差带越宽；是估算值，不是考试分数。</p>'+displayedSubjects().map(function(s){
     var ins=insight(s.key);
     return '<p class="small" style="margin:12px 0 4px"><b>'+esc(s.name)+'</b> · 已刷 '+ins.answered+' 题 · 正确率 '+(ins.accuracy===null?"—":ins.accuracy+"%")
-      +' · 预测掌握 '+(ins.predicted===null?"未测评":ins.predicted+"%")+'</p><div class="bar"><i style="width:'+(ins.predicted||0)+'%"></i></div>';
+      +' · 估算掌握度 '+(ins.predicted===null?"未测评":ins.predicted+"%（置信度 "+ins.confidenceLabel+"，误差带约 ±"+ins.margin+"）")+'</p><div class="bar"><i style="width:'+(ins.predicted||0)+'%"></i></div>';
   }).join("")+'</section>';
   displayedSubjects().forEach(function(s){
     var topics={}; (state.history[s.key]||[]).forEach(function(a){ var t=topics[a.topic]||{n:0,c:0}; t.n++; if(a.correct)t.c++; topics[a.topic]=t; });
@@ -8199,31 +8386,18 @@ pick=function(key,mode,count){
   if(mode==="weakpaper") return weakPaper(key,count);
   return _pick(key,mode,count);
 };
-var _render=render;
-render=function(){
-  ensureExtra();
-  if(currentAccount()&&!pendingCred){
-    var extra={mockSetup:renderMockSetup,mock:renderMock,mockResult:renderMockResult,
-      plan:renderPlan,stats:renderStats,cloze:renderCloze,variant:renderVariant};
-    if(extra[view.name]){
-      if(timer){clearInterval(timer);timer=null;}
-      try{ extra[view.name](); }catch(e){
-        app.innerHTML='<section class="card"><h1>页面加载出错</h1><p class="dim">进度不会丢失。</p><p><button class="btn btn-p" id="recover2">回首页</button></p></section>';
-        document.getElementById("recover2").onclick=function(){view={name:"home"};render();};
-      }
-      renderBottomNav(); window.scrollTo(0,0); return;
-    }
-  }
-  _render();
-  try{
-    if(currentAccount()&&!pendingCred){
-      if(view.name==="home") injectHome();
-      else if(view.name==="subject") injectSubject();
-      else if(view.name==="wrong") injectWrong();
-      else if(view.name==="points") injectPoints();
-    }
-  }catch(e){}
-};
+registerBeforeRender("improve",ensureExtra);
+["mockSetup","mock","mockResult","plan","stats","cloze","variant"].forEach(function(name){
+  registerViewRenderer(name,{mockSetup:renderMockSetup,mock:renderMock,mockResult:renderMockResult,
+    plan:renderPlan,stats:renderStats,cloze:renderCloze,variant:renderVariant}[name]);
+});
+registerAfterRender("improve-inject",function(){
+  if(!currentAccount()||pendingCred) return;
+  if(view.name==="home") injectHome();
+  else if(view.name==="subject") injectSubject();
+  else if(view.name==="wrong") injectWrong();
+  else if(view.name==="points") injectPoints();
+});
 window.__zsbImprove={planCalc:planCalc,pickDiff:pickDiff,pickLadder:pickLadder,weakPaper:weakPaper,
   variantQuestions:variantQuestions,buildMock:buildMock,clozeParts:clozeParts};
 })();
@@ -8267,7 +8441,14 @@ function parseWordText(text){
   return out;
 }
 var BUILTIN_MNEMONIC=["联想：a（联想“俺”）+c（联想“吃”）+t（联想“它”）→俺想吃它，所以要“行动”起来。；谐音：单词发音类似“爱个她”→既然爱她，就要有所“行动”。","","","构词：act（行为）+-ion（名词后缀）→行为，行动","构词：act（行动）+-ive（形容词后缀）→（一直在)行动的→积极的；活跃的；忙碌的","构词：activ（e)（活跃的）+-ity（名词后缀)→活动；活跃","构词：act(行动）+-ual（形容词后缀）一通过行动做出来的一实际的；真正的","","谐音：单词发音类似“龈”→他看起来有点龈，事实上很正经→事实上的，实际上的","","构词：re-（回）+act（行动）→回应行动→回应，反应","","联想：ex-（出）+act（行动）→出去行动的人动作往往是“准确的”。","","联想：）pre-（提前）+cise（音似“杀死\")→杀死害虫，需要提前确定“精确的”路线。","","","联想：be（是）+have（有)→这个人的行为“表现”出其身体是有点儿毛病的。","联想：pr(联想“仆人\"）+act(行动）+ice（冰)→仆人行动起来，进行滑冰的“练习”。；搭配：inpractice在实践中；实际上outofpractice生疏的；荒废的口put...in/intopractice实行，实施","","对照：practicen.实际行动→practicaladj.","","","对照：）火车（train）在雨（rain）中行驶。","联想：）轻奢品牌Coach（蔻驰）的标志上就有驾四轮大马车（coach)。","","","联想：a（一个）+ble(联想“伯乐”)→-个伯乐“能够”发现“有才能的”人。heabletodosth能够做某事","","谐音：单词发音类似“土特”我们工作后有时会带着土特产去看望“导师”。@Sheisanexperiencedtutor.她是一名经验丰富的导师。","谐音：单词发音类似“推身”→她推着朋友的身体询问特长班的“学费”价格。","","构词：ab(le)（能够）+-ility(名词后缀)→>能力;才能","构词：en-（使）+able（能够）→使能够","联想：cap(帽子→头）+able（能够）→他头脑灵活，能够举一反三，是个“有才能的”人。","联想：cap(帽子）+a（一）+city（城市)→这个头戴大盖帽的人在城市里是一个很有“能力”的人。","联想：cap(帽子）+（i)tal(音似“头\")→戴帽子的头→首都；(句子开头的字母→)大写字母","联想：cap(帽子）+tain（=take,拿）→拿着帽子的那个人就是“船长”。","联想：“擒贼先擒王（头)”，因此cap还可表示“抓”→capt是cap的变体，也表示“抓”。；构词：capt(抓）+-ure（后缀）→抓的行为→捕获","构词：es-（=ex-,往外）+cap(e)(抓）→>从被抓的状态向外逃脱出来→逃跑，逃脱","联想：e-(往外）+va（联想“我\"）+de（联想“的”)→我是往外的，即我要“逃脱”。","联想：a-（一再地）+voi（音似“我\"）+d；联想：“的\")→他一再地“回避”我的眼神。","","","","","谐音：单词发音类似“爱思考”→他爱思考“道德准则”问题。","联想：a（一）+lar（音似“辣\"）+m（联想“妹”)→一见到辣妹，他就局促不安→使不安","联想：loo（形似100）+m（联想“妹\")一100米外有个妹妹，若隐若现→隐隐现出Therewasacrisislooming.危机迫在眉睫。","联想：boo（形似600）+m（联想“妹”)一在600个年轻妹妹的智慧与努力下，该地呈现一派“繁荣”的景象。","联想：→广场上布置了6,100朵美丽的“花”。","谐音：单词的发音类似“嘣”→“炸弹”爆炸的时候发出“”的声音。","联想：boo（形似600）+st（联想street)→该市修了600条街道，促进了该市的经济“增长”。","联想：ma（联想“妈\"）+g（联想“给”）+ic(联想“IC卡\")→妈妈给的IC卡好像施","","对照：D照了魔镜（mirror）就会有奇迹(miracle)发生。","","","","联想：m（联想“妹\"）+ask（问)→妹妹很害羞，每次问问题都“掩盖”着嘴。","联想：bu(联想“不\"）+ry(联想“如意\")→把不如意“埋葬”，让希望破土成长。","构词：mis-（错误）+understand（理解）→误解；误会Mnit1","","谐音：单词发音类似“私窥”→不要私自窥探别人的“屏幕”。","","构词：dis-（否定，去除）+cover（覆盖记物)→去除覆盖物→发现","","构词：re-（重新，重复）+cover（覆盖）一重新覆盖→恢复","","构词：）un-（不）+cover（覆盖）→揭露；联想：）da（联想“打\"）+rc（字母音似“阿","","联想：ad-（一再地）+m（联想“妹\"）+i（我）+re(字母音似“阿姨\")→我和妹妹一","联想：wor（音似“哇\"）+ship（船）→和我的朋友分享了这个好消息。“哇！船！”孩子们“崇拜”地看着大船喊。","","联想：）re(字母音似“阿姨”）+sor（把…·分类）→阿姨为了快速把豆子分类，“求助于”我们。","谐音：单词发音类似“扫它”→清扫垃圾的时候顺便将其分类一把.…·.·分类2","联想：sha（联想“傻”）+re（字母音似“阿姨”)→阿姨喜欢“分享”，有人说她傻，但是她很快乐。","谐音：单词发音类似“米儿”→宇宙那么大，我们“仅仅”像一粒米那样渺小。；联想：）me（我）+re（字母音似“阿姨\")一我和阿姨“只不过”是宇宙中的一粒尘埃。）merely/miali/adv.仅仅；只不过","联想：rc（字母音似“阿姨\"）+lax（音似“来噻”)→让阿姨过来“放松”一下吧。","","联想：com-（所有的）+plex（联想“扑来噻”)→所有人都扑过来，使事情更复杂了→复杂的","联想：com-（所有）+plain(音似“扑来\")→所有人都扑来，向他“抱怨”。","","联想：）com-（所有的）+pli（联想“扑来\")+cate（音似“刺他\")→所有人都扑过来刺（打)他，使事情变得复杂了→使复","","联想：com-（所有的，一起）+pound（音似“泡的”)→把牛奶、坚果和麦片泡在一起作早餐，这样的“混合物”很健康。","谐音：单词发音类似“磅/镑”。","联想：ca（音似“开\"）+m（联想“门\"）+p来说；联想：“坡\")→他在野外“露营”的时候，拉开帐篷门、外面就是一个坡。","联想：①camp(露营）+aign(联想gain)→他们推出的露营“活动”得到了大学生的支持。","联想：）camp（露营）+us(我们)→我们一起在大学“校园”里露营吧。","联想：）cur（音似“课\"）+ri（联想“日\"）+culu（音似“可乐\"）+m（联想me)→我每天上课都感到很快乐→课程","联想：te（音似“特”）+rm（联想“任命”）→这个“学期”，老师特别任命她当班长。PART01词以群记·抓核心","联想：）e（联想“鹅\"）+du（联想“堵”）+，+（","","","构词：pro-（在前面）+fess（说）+-or(表示人的后缀)→在前面讲话的人→教授","对照：这位教授（professor）来自教育行业（profession）。","对照：职业（profession）发展往往需要专业的（profcssional）知识。雌有拼搏、方得坏煌。/0111学丞·晓艳英语|专升本英语你还在背单词吗","构词：con-(都）+fess（说）→把做过的事都说了→承认，坦白2IconfesscdthatIwaswrong.我承认我错了。","联想：ex-（出）+pert(音似“破它\")→外出破解难题的那个人是一位“专家”。","","谐音：单词发音类似“挨个点名课”→有的“大学教师”一上课先挨个点名。","","联想：）scholar（学者）+ship（船）→“奖学金”仿佛一艘船，将他送往彼岸的更高学术殿堂，助他成了一名学者。","谐音：单词发音类似“引外的”→听说你们学校要引进外教了→邀请","","","构词：fresh（新的）+man（人)→新来大学的人→(大学）一年级新生","联想：v（形似罗马数字V）+ete（形似人脸）+ran（run的过去式）→五个“老兵”通过变脸化妆逃跑了。","对照：太二学生（sophomore）在学校待了两年，变成老练的（sophisticated）人了。","谐音：单词发音类似“拘泥”→那几个“青少年”还是很拘泥。","","谐音：单词发音类似“捣门捶”“宿舍”门关了，他站在外面捣门、捶门，请宿管阿姨开门。","","构词：under（下面）+graduate（毕业）→在毕业下面→还没有毕业→本科生","","","","","联想：）exam（考试）+（m）ine（我的）→考试是为了“检查”我的学习情况。","","联想：che(联想“车\")+ck(联想品牌CK)→他们要“检查”车上是否有CK品牌的商品。","","","联想：ran（跑）+k（联想“课\")→那些经常跑去各地上课的老师也是分“等级”的。","联想：sca（联想scar）+le(联想“了\")→他受伤“程度”严重，后期留下了伤疤。","联想：dis-（不）+cip（=cap，抓，拿）+line（线；界限）→遵守学校的“纪律”，不旷课，是他要牢牢抓住的底线。","","联想：princi（形似prince）+（ci)p（抓）+le（联想“了\")→王子都要抓的底线是“原则”。","","","联想：ca（联想“开\"）+se（音似“撕\"）→我撕下标签，打开“容器”。","联想：pre-（前面）+sid（联想side）+ent；联想：enter)→从前面侧门进来的人是“总经理”。","联想：re(字母音似“阿姨\"）+side（边）+nt→阿姨是住在路另一边的“居民”。不走心的努力，都是在敷衍自己。/015学丞·晓艳英语|专升本英语你还在背单词吗","","","","","","联想：ex-（向外）+ce(音似“塞\"）+pt（联想“葡萄\")→向外塞葡萄，即想把其排除在外→除……··之外；搭配：exceptfor除.…...之外；除去；只是besides，except","","","","联想：）con-（所有的）+ne（音似“奶\"）+ct(联想“刺他”)→所有的奶奶们“联系”好想去刺(打)他。","","","谐音：单词发音类似“拎个”→当一个人拎个物体的时候，他与这个物体就是“连接”在一起的。","","对照：约翰（John)加入（join）了军队。！ljoinsb（forslb）（为某事)加人某人ljoinshindoingsth/joinsbfodosth加人某人做某事口joinin参加（比赛、活动等）","对照：两个骨头连接（join）的地方就是关节（joint)。","联想：se（联想“蛇\"）+pa（联想“怕\"）+I；联想：“人\"）+-ate（后缀)→蛇怕人，所以要与人“分开”。","联想：inte（音似“音体\"）+grate（音同great)→该校推出的音乐、体育一体化教学，让学生获得了极棒的体验→成为一体","","","","","联想：）b+in（里面）+d→b在d里面，两者被“系”在一起。1018/夜色难免显冻，前行必有晒光.","","联想：b+end(最后)→b到最后“弯曲”成了d。","谐音：单词发音类似“捶死他”→他被人使劲捶了一顿，脸都被捶得“扭曲变形”了。","联想：as-（一再地）+soci（联想society）+-ate(后缀)→人们一再地生活在同一社会群体中，总会产生“联系”。","构词：associat（e)（联系）+-ion（名词后缀)→联系","联想：so（如此）+ci（联想“吸\"）+-cty（名词后缀）→把如此多的人吸在一起→社会；协会PART01","","联想：mi（音似“米”）+x（联想“线”）一他误以为把米和线“混合”起来就是米线。","","联想：s(联想“美女\"）+tir（音似“特”)→那个美女特爱“搅拌”面粉来做美食。你要像太阳--样，有起有落，不失光彩。/019学丞·晓艳英语专升本英语你还在背单词吗","","","对照：联通（unitedcommunications）架起了我们沟通（communicate）的桥梁。","","","谐音：单词发音类似“内伯”→隔壁“邻居”在我内心是最好的伯伯。；构词：neighbo（u)r（邻居）+-hood（名词后缀)→街坊，四邻；附近地区","","","联想：al(联想all)+most（最）→“几乎”家里的所有人都是最爱你的。","","构词：con-（共同）+tact（触摸）→共同触摸→联系；接触联担con-（共同、所有）+tact（音似“弹个","谐音：单词发音类似“它吃”→它要吃东西就要先“触摸”到食物。","联想：at-（一再地）+tach（联想touch)→一再地触摸→贴上","","联想：ad-（一再地）+here(这儿)→他一再地站在这儿不动，因为衣服被“黏附”discussions.这些讨论都贯穿着一条共同的住了。","谐音：单词发音类似“死提个”→他一直4提着个棍子，就像与它粘在一起了一样一粘贴，粘着","","谐音：单词发音类似“可鹿”→这只可爱的鹿是个“线索”，找到鹿就可能找到鹿的主人。","对照：）我们根据线索（clue)的暗示（cue）找到了真相。","联想：th(音似“思\"）+read(读)→边读书边思考才能找到书中的“线索”。","联想：bo（形似60）+t+tom（联想Tom)→盒子“底部”画了60只汤姆猫。atthebottonm（of...）在（....的）底部或","","","","","构词：在(压力等)下走过→经历，经受Hehasundergonemanychanges.他经历了","构词：under（在下面）+take（拿）→在记下面拿→扛着→承担","","构词：under（在下面）+ground（地面）→地下的Thcydeterminedtostartearly.他们决定早","联想：g（联想“哥\"）+round（音似“绕的”)→哥哥迈着轻快的步子，绕着一块“地在符合你自身情况的项下画线。","构词：back（背后）+ground(地面)→背景；幕后的简要情况。","","","","构词：）under（在下面）+line（线）→在（词语等）下面画线；强调","构词：）out（外面）+line（线）→外部线条→轮廓","构词：dead（死的）+line（线）→最后的那条线→截止日期","构词：head（头）+linc（行）-（一篇文章)头上的那行字→大字标题；头条","","构词：forc（前）+see（看见)→提前看见→预见;预知","构词：for(e)（前）+-ward（表示方向的后缓)→向前(的)词以群记“宽阔”相关","联想：b(联想big)+road(路)→大路是“宽阔的”。He'sgotbroadshoulders.他的肩很宽。","","","构词：con-（一起）+front（面对）->一起面对→面对","","","联想：a(一个）+board（木板）→上船、这款地毯有各种宽度可供选择。飞机时要先上到一个木板（甲板）上→上W56","联想：）a（联想“啊\"）+broad（宽阔的）→“在国外”时，由于地广人稀，他经常感叹wildducks.气候变化对野鸭的生活几乎没有","构词：broad（广阔的）+cast（投）→在广阔的地方投放→广播；散布;广播节目Theinterviewwasbroadcastlive.这次采访","联想：wi(联想we）+de（联想“的\")→","","","构词：wid(e）（宽的）+-th（名词后缀）→宽度；广度","联想：wil（联想will）+d（联想“的”）一我们将要开始“野外的”冒险之旅。","","","","谐音：单词发音类似“不让骑”→爬树的时候，父母不让他骑在“树枝”上，以免发生危险。","联想：ran（run的过去式）+dom（联想kingdom王国)→辛巴在自已的王国里任意奔跑→任意的最快的脚步不是冲刺，而是坚持。/025","联想：na（联想\"那\"）+ture(联想true)一那真的是他的“本性”。An","","","联想：con-（所有的）+tcnt（帐）一这里所有的帐篷都是令人“满意的”。","","谐音：单词前半部分发音类似“塞提斯”→西班牙小说家塞万提斯的作品使读者满意→使满意","","","","联想：）re（字母音似“阿姨”）+ceive（音接待似“媳妇\")→阿姨从车站“接到”了她的儿","","对照：）他收到（receive）了一张收据acceptit.她收到了他的礼物，但没有接受。(receipt).","构词：Drecept（=receive,接待）+-ion（名","","联想：ac-（一再地）+ce（音似“塞\"）+pt；联想：“葡萄”)→我“接受”了他一再塞给我的葡萄。","联想：con-（共同，一起）+cc(音似“塞\"）+pt(联想“葡萄\")→他们共同给我塞葡萄，想让我理解“分享”这个“概念”的含义。；联想：NewConceptEnglish《新概念英语》","联想：o（字母音似“偶\"）+ccur（音似“磕”)→他偶然磕了腿，“发生”了意外。","","","","","","联想：ac-（一再地）+cident（音似“死等他”)一她一再地等他，但他就是没来，她担心出了“事故”。","","","","联想：）op（联想open）+port（港口）+pastevents.大多数人对过去的事情没有清晰unity(团结一致）→在开放的港口城市生","对照：不要尝试去改变（change）别人，ofus.浪费的问题最终会伤害我们所有人。现实中这种机会（chance)很少。","联想：af-（一再地）+fair（公平的）→他一再以公平的态度对待各种“事情”。","","","","谐音：单词发音类似“姨问他”→阿姨问他发生了什么“大事”。","","","联想：prc-（前）+vent(音似went)→在你前面不让你走→阻止；妨碍","","","","","对照：这个乐队（band)被明令禁止（ban)在本地演出。","联想：for（为了）+bid（音似“逼的\")→家人为了逼他学习，“禁止”他外出。","联想：“他”）→有人站在他前面，狠狠地逼他回去，“阻止”他前进。","联想：ex-（往外）+hi（嗨）+bit（联想","","","联想：ad-（一再地）+vent（联想went）+蒸汽机？(t)ure(联想true)→年轻的她真的一再地独自出去“冒险”打拼。","","","","联想：）vent(联想went）+（t）ure（联想true)→他们真的去“冒险”了。","","联想：a（一)+d(联想“地\")+o(形似洞口）+pt(联想“平坦\")→他在一个平坦的地洞口发现了一个小孩，“采纳”了家族的意见，“收养”了他。","","构词：just（公正的）+-ify（动词后缀）→证明…·正当Noargumentcanjustifyawar.任何理由都","构词：un-（否定前缀）+justifi（=justify）+-ed(形容词后缀)→不公正的","","","联想：ju(联想“救\"）+dge(联想“大哥”)→那个“法官”想救他大哥。；构词：judge(判断）+-ment(名词后缀)→判断力Hehadanameforgoodjudgement.他以判","联想：me(我）+r（形似花）+it（它)→我知道这种花有很多“优点”，所以养了它。","联想：ad-（一再地）+van（音似“玩\"）+tage(联想“她哥\")→玩要时，大家一再地发现她哥哥的“优点”。","构词：dis-（否定前级）+advantage（优点)→缺点Therearedisadvantagestotheplan.这个计划有诸多不利因素。","对照：这位虚弱的（weak)老人已经叫不醒（wake）了。","构词：）weak（虚弱的）+-ness（名词后缀)→弱点","构词：）weak（虚弱的）+-en（动词后缀）→使变得虚弱→削弱","联想：wa（联想\"挖”）+ke(联想“棵\")-他刚做梦挖了一棵金钱树，就“醒来”了。志存高远，脚踏实地。/033学丞·晓艳英语专升本英语你还在背单词吗","","","","","联想：破”)→我们撕破脸了，这种事要“小声说”。","构词：a-（一再地）+loud（大声的)→大声地","","","","谐音：单词发音类似“姐乐思”→姐姐说，遇到乐事时不要张扬，免得让其他人起了“妒忌的”心思。She'sjealousofmysuccess.她忌妒我的","联想：gr（联想“官人\"）+ate(eat的过去式）+ful(联想full)→你收留了官人，让他吃饱，他对你是“感激的”。","","联想：）gr(联想“官人\"）+a（联想“爱\"）+vc（音似“我”)→官人发暂会爱我终生，“生同，死同穴”→墓穴","","联想：）seve（联想seven）+re（字母音似“阿姨”)→住在七楼的阿姨暂时出不去，因为下面的火情是“十分严重的”。","联想：）se-（分开）+ri（联想“日\"）+-ous","对照：“福无双至，祸不单行”，严重的","","联想：gr(联想“官人\"）+ant(蚂蚁)→大雨来临，蚂蚁无处可去，官人就开门让蚂蚁进来→准予","联想：gr（联想“官人\"）+ee（形似眼睛→联想“看”）+t（联想“他”)→官人看见他，向他“打招呼”。；对照：这个小孩想跟绿（green）巨人打招呼(greet)。","","","联想：gr(联想“官人\"）+a（音似“爱\")+b(联想“宝”)→官人爱一个人就要“抓住”她的心，把她视为珍宝。","联想：gras(联想grass）+p(联想“趴\")→他趴在草地上，“抓住”一草。","","对照：门前的草坪（lawn）受法律（law）2:保护。","联想：size（大小）中间加了个e（联想“鹅”)→这只鹅很大，所以很难“抓住”。；联想：pro-（往前）+gr（联想“官人\"）+amme（联想“阿妹”）→官人按“计划”追求阿妹。","联想：s（联想“私”）+chedule（联想“车堵了\")→私家车堵在路上了，耽误了我们的“日程安排”。onschedule按时，如期","谐音：单词发音类似“路听”→老板的“日常工作”很忙，时常在路上听秘书汇报工作。","联想：s（联想“美女\"）+che（联想“车”）+me(我）→美女有开车送我的“计划”。","","联想：）re（字母音似“阿姨”）+ply（音似“不辣”)→吃火锅时，我问阿姨辣不辣，阿负责口；搭配：replyto回答；答复thatproblem.他们有责任解决那个问题。","联想：re(字母音似“阿姨\"）+spond（音似“是胖的”)→阿姨“回应”说，这只小狗是胖的。","","联想：re（字母音似“阿姨”）+s（联想contract.他们不得不履行已签订的合同。“死\"）+p（联想“趴\"）+on（上面）+s+-ible(形容词后缀）→阿姨死死地趴（扑）在；对照：）负责的（responsible）人要对这件事作出回应（response）。2；搭配：beresponsiblefor（doing）sth对（做）某事","","联想：Dli（音似lie，躺）+able（音似“饿饱”)→“饿了站起来，饱了就躺下”的“可能”只有筷子。","谐音：单词发音类似“我不来挤”→我不来挤也不能逃避，因为这是我的责任和义务→强迫，迫使","","联想：du(联想do)+ty(联想“体育\")→他有“贵任”和“义务”做好一名体育老师。","构词：cor-（所有的，一起）+respond（回应)→一起回应，异口同声→相符；一致","","","联想：ac-（一再地）+cord(音似“靠的\")+ing→一再地靠别人生活，就要“按照”别人的要求来。；联想：re(字母音似“阿姨”）+cord（音似“拷的”)→阿姨拷贝的是“唱片”。","","","","","对照：有一只鹅（e)一直跟随（follow）着这个家伙（fellow）。","对照：Excessfoodisstoredasfat.多余的食物作","谐音：单词发音类似“饿扑肉吃”→老虎","构词：ac-（一再地）+cess（走）→一再地","","构词：ex-（出）+ceed（走）→青出于蓝而胜于蓝→超过，胜过Thepricewillnotexceed100yuan.价格不","联想：an（一）+cest(走）+-or(名词后缀）>一个走在前面的人→祖先","","构词：Workisproceedingslowly.工作进展缓慢。追风此月莫停留、平荒尽处是春山。/039学丞·晓艳英语专升本英语你还在背单词吗","构词：后缀）→前进要按“步骤”来。","","","","联想：troo（音似true）+p(联想“趴\")→他真的看见一群蚂蚁趴在地上“列队行进”。","对照：一股力量（force）推着他继续向前(forth)。","","","构词：cn-（使）+force（强迫）→强制；强迫","","构词：）work（工作）+force（力量）→劳动力","搭配：workout理解；解决；计算出；产生结果workon努力改善（或完成）；努力劝服二alwork在工作；在运转inwork有工作","","","构词：work（工作）+place（场所）→工inadvance（of...）（时间上）在....·前，预作场所；车间先，事先；(发展上)超前；谐音：单词发音类似“累不”→正在“劳动”的你累不累？","","构词：ag-（=to）+gress（走）+-ive（形容词后缀)→走向(对方）的→好斗的","","联想：ad-（一再）+vance（联想人名“万斯”)→万斯一再“进步”。","构词：）pro-（往前）+gress(走)→进步eveningmeal.需用晚餐者，请预先通知我们。","","联想：pri(联想pre-,前面）+-or（后缀）→先前的；较早的","构词：prior（优先的）+-ity（名词后缀）→优先，优先权Educationisatoppriority、教育是当务梦起是不会发光的，发光的是迫梦的你。/041","","","","","","","","构词：ac-（=to）+company（陪伴）→陪伴；伴随beaccompaniedby伴随；陪同","","构词：manu（手）+fact（做）+-ure（后缀）-生产，制造","","构词：manu（手）+-al（后缀)→手工的；使用手册Whydon'tyoureadthemanual？你为什么","对照：他们是在同一所大学（college)教学的同事（colleague）。","联想：em-（使）+ploy（音似“捕捞\")→我们想要“雇用”一些人捕捞一艘沉船。","","","","联想：hi（嗨）+re（字母音似“阿姨\"）→家里“雇用”了阿姨，我热情地跟她打招呼。","联想：u（联想use）+ti（音似“特\"）+1；联想：“了”）+-ise（动词后缀）一特别使用了→利用，使用","","联想：re（字母音似“阿姨\"）+cruit（音似“可入她”)→阿姨可以“招聘”一些“新成员”加入她的公司。","","","谐音：单词发音类似“赔”→赔钱→付费payfor为.….….付款","","","联想：ap-（一再地）+ply(音似“扑来\")→求职者一再地向岗位扑过来，“申请”工作。","","","对照：这家餐厅经常提供（supply）免费晚饭（supper)。","","联想：pro-（提前）+vi（形似罗马数字VI)+de(联想“的\")→我们六个提前去那个人的家，给他“提供”了一些食物。","","","对照：这家公司（firm）的形式（form）很特别。Hedoesn'tfeelateaseinthefirm.他在公司里感到不自在。","构词：con-（表加强）+firm（坚固的）→使(观点)坚固→证实.证明Herefusedtoconfirmanydetails.他拒统证实任何细节。","","","","","","","联想：man（人）+age（年代）→有人的年代就有“管理”。managetodosth设法做成某事","","","联想：op-（表示方向）+er（字母音似“姨啊”）+-ate(动词后缀)→快看那个阿姨啊，她正朝着一个方向“操作”机器。operateon操作；动手术","","","","","谐音：单词发音类似“色诊”→那个“外科医生”会根据脸色诊断病情。","构词：dent（牙齿）+-ist（名词后缀）→医治牙齿的人→牙医","构词：ident(相同）+-ical(形容词后)→同一的，相同的","构词：co-（=con-，一起）+operate（操作)→合作cooperalewith合作；配合","","","联想：cor-（联想con-，一起）+por（音似“破\"）+-ation（名词后缀）→“公司”领导要dosih有能力做某事求大家一起攻破难关。","构词：）in-（入）+corporate（公司的）→要做的就是填好这个表格。使进入公司的里面→将……···并入","联想：com（联想company）+pete(音似PK)→公司之间PK，就是“竞争”。；搭配：二competewith竞争；抗争","","构词：compet(e)（竞争）+-cnt(形词后)→有能力的对图我的竞争对手（competitor）是一个有；对照：两家公司完戌（complete）多次合作，打破了原来的竞争（competc）局面。","","","","","联想：）riv（联想river）+a（形似一个矮胖小人)+1(形似一个高瘦小人)→矮胖小人和高瘦小人是“竞争对手”，在河的两边叫。","联想：read(读）+-y（形容词后缀)→我们要读书了，你“准备好”了吗？优秀的人总是努力翻山越岭。/047","","联想：单词的缩写形式是VS，表示“对抗”","联想：com-（所有）+pare（音同pair）→把所有成对的物品都“比较”一下。词以群记“出现”相关","联想：ap-（一再地）+pear(梨)→他一再地让我吃梨，“显得”很热情。)Abusappearedaroundthecorner.一辆公共汽车出现在拐角处。","","","","","联想：de（音似“弟”）+s（联想“失”）+pair(一双)→弟弟丢失了一双限量款鞋子，他非常“绝望”。","构词：dis-（否定前缀）+appear（出现）→消失","","构词：miss（不在，错过）+-ing（形容词后缀)→不在的；丢失的","","","","","","联想：rockandroll摇滚乐","联想：a-（表加强）+muse(音似“缪斯\")→缪斯是希腊神话中主管艺术的神→娱乐","","谐音：单词发音类似“来补弱”→他来“图书馆”学习，弥补自己的弱科。","联想：c-（出去）+mcFgc（音似“磨叽”）妈妈让他别磨叽了，赶紧出来一出现","","","","","","联想：con-（所有的）+vey(音似way)→>所有的东西都已在路上“运送”了。","构词：re-（再次）+search（寻找）→研究；调查","","联想：com-（所有的）+mercc（音似“没死”)→商海如战场，稍有不慎所有人就会被淹没→贸易.商业Heiscngagedincommerce.他从事商业。","","","构词：busi（=busy，忙的）+-ness（名词后缀)→忙着做的事→生意，交易","","","联想：in-（进入）+vest（音似west)→深入推进西部大开发需要大量“投资”。","","联想：invest(投资）+i（我）+gate（门)→>我投资前会先在对方门口做“调查”。","","联想：）sta（联想star）+ti（联想“提”）+stic（联想stick)→他提着根木棍，指向天4","","对照：把数据（data）按照日期（date）顺序保存起来。","","","联想：ac-（一再）+commo（联想come）+date（约会）→我经常来和朋友约会，朋友会为我提供住宿→为…··提供住宿","","","","","联想：cri(联想cry）+sis（联想“死\")→这次“危机”让他哭得死去活来。","谐音：单词发音类似“贷他”→他向银行贷款后，有了“债务”。","","对照：他在这场贸易（commercc）中售卖了很多商品（commodity）。","","联想：ad-（向）+ver（音似“我\"）+ti（联想“提”\"）+se(联想“色”)→他们向我提那个绿色产品，是在为它“做广告”。","","","","对照：我们要提前（pro)介绍（introduce)我们的新产品（product)。","","构词：re-（再）+produce（生产）→再生","","","联想：yi（音似“爷”）+eld（联想old)→爷爷很老了还在种庄稼，“出产”粮食。","联想：harv（联想have）+est（联想最高级后缀)→“收获”的季节有最多的好吃的。","","构词：out（出来）+let（让）→让…….…….出来→出口","","构词：out(向外)+put(放)→产量,输出量","","联想：）over(上面）+come(来)→从上面（飞下）来，需要“克服”空气阻力。","构词：ovcr（上面）+take（拿）→从上面拿走→超过：赶上Hctriedtoovertakeontheinside.他试图从慢车道超车。","构词：over（上面）+all（所有的）→全面的；总体上","联想：over（上面）+whel（联想wheel)+m(联想man）+-ing（形容词后缀）→时代的车轮从人身上压过去→压倒性的","构词：over(过度）+state(陈述)→夸大","联想：stat(联想state）+us（我们）→在我们国家，人人“地位”平等。","","构词：state（声明；陈述）+-mcnt（名词后缀)→声明;陈述","","","对照：布什（Bush）用画笔（brush）画了一幅以花(r)为主题的画。","","","","谐音：）单词发音类似“喷它”→他用“颜料\"喷绘墙体。星光不负赶路人，时光不负有心人。/055步宏、晓拍英语！专升本英诉你还在背华齿始","","","","构词：prc-（提前）+scribe（写）→在法律上提前写下来的内容→规定拿药前·医生会提前写好处方→开处方","","","","对照：drawy.拖，拉→drawern.","","","构词：with-（向后）+draw（拉）一撤回","","构词：with-（对抗）+stand（站立）一用站立的方式去对抗→承受，抵住Theycanwithstandadrierclimate.它们能够承受更干燥的气候。","联想：）cl(联想“可来\"）+ash（灰烬）一那架飞机发生撞击变成灰之际，救援人员可算赶来了→撞击声；对照：他们为了现金（cash）而发生冲突(clash)。It'sapitythetwoconcertsclash.很造憾达两场音乐会在时间上有冲突。","联想：cr(联想car）+ash（灰）一在这次“车事故”中，他的车几乎燃为灰。","联想：ash(灰）+a（一）+me(我）+d(联想“的”→我的脸上有一片灰，感觉有些羞忱→羞愧的","联想：sha（联想“傻\"）+me（我）→我当时那么傻，真是感到“羞耻”。","","谐音：单词发音类似“神似”→有人说我长得神似明星，那只是他们的“感觉”而已。","对照：sensen.感觉→sensitiveadj.PART01词以群记·抓核心起音单词发音类似“开支”→以前的开","联想：他在“Flash动画”上学习制作动画，使画面一帧帧地闪现(flash)。","谐音：单词发音类似“大事”→人们“猛冲”过去看发生了什么大事。","构词：sens（=sense）+-ible(…….…·的）→可以感觉到的","构词：non-（无）+sense（意义）一无意义的话→废话，胡说","联想：ten（十）+se(联想“蛇\")→他在放学的路上看到十条蛇，感到极其“紧张”。","","构词：in-（向内）+tense（紧张；绷紧）一紧张的；激烈的Itwasaperiodofintenseactivity.那是活","","构词：in-（向内）+tens（e)（伸展）+-ive（形容词后缀）→集中的，加强的","","联想：）stead（联想stand）+-y（形容词后)→他站得四平八稳的→平稳的Hisbreathingwassteady.他呼吸平稳。","联想：s(音似“似\"）+table（桌子)→像桌子一样稳定→稳定的","","构词：e-（表加强）+stabl(e)（牢固的）+-ish(使)→使能牢固地站立住→建立，设立Let'sestablishsomegroundrules.我们来制订一些基本原则吧。","","构词：found（建立）+-ation（名词后缀）→地基;基础；建立","联想：）pro-（前）+found（建立）-武侠片中，早前成立的大多是“影响深远的”门派。京有着深厚的文化底蕴。","谐音：单词发音类似“贝斯”→贝斯通常2是乐队中的“基础”乐器。","联想：bas(联想bus）+is（是)→公共汽车是城市交通的“基础”。","对照：basisn.基础→basicadj.","","","","联想：in（里面的）+fra（音似“服我\"）+structure（结构）→里面的结构框架是为我2们提供服务的“基础设施”。","联想：br（联想“不让”）+a（一个）+ve（音似“我”)→我是一个“勇敢的”人，任何困难都不能让我退缩。","","","构词：frame（框架）+work（制作品）→框架","","","构词：en-(使）+couragc(勇气)→鼓励","","构词：dis-（否定前缀）+courage（勇气）→使丧失勇气→使气，使灰心","","","联想：b(联想“不\"）+old(老的)→不老的人(年轻人)具有冒险精神，做事往往是“大胆的”。","","构词：in-（入）+spir（呼吸）+e→注入生气，赋予精神力量→鼓舞；激励","对照：我喝完雪碧（Sprite）瞬间有了精神(spirit)。[呼吸赋予人以精神，因此词词根spir意为“呼吸”。]","","构词：a-（=to）+spir（呼吸）+e→因某事而呼吸急促→渴望Heaspiredtobetheirnextleader.他渴望成为他们的下一届领导人。","构词：ex-(向外）+(s)pir(呼吸）+e→向外呼出最后一口气→死亡","","联想：can（可以）+cel（音似sell)→卖东西的订单也可以“取消”。","对照：他一个人坐着看月亮（moon），情绪（mood)有点儿低落。","","","联想：ha（联想“吓”）+1（联想“了\"）+t；联想：“他”)→他正在读书，有人吓了他一跳，读书声立刻“停止”了。；对照：月亮（moon）走，我也走（move）","","","联想：an（一个）+noy（音似“闹\")→如果家里有一个常哭闹的小孩，这会令人","","联想：bo（形似60）+re（字母音似“阿姨”)→60个阿姨在他耳边碟不休，他很烦→使厌烦","对照：borev.使厌烦→boringadj.","联想：te（音似“提”）+di（音似“弟\"）+给某人增添麻烦，劳烦某人-ous(形容词后缀)→妈妈总是在外人面前todosth不辞劳苦地做某事","","","","联想：tr（联想tree）+ouble（联想double,两倍)→一棵树怎么能结出两倍果实呢？这让果农很“烦恼”。","","","","","联想：cla(音似“可来\"）+p(联想“拍\")→大家可以都来拍手“鼓掌”了。","联想：ce(音似“赛\"）+le（联想“了\"）+br（联想“必然\"）+ate（eat的过去式)→比赛结束了，大家必然要吃饭“庆祝”一下。","","","谐音：单词发音类似“烦死他我”每逢“节日”，他都来蹭吃蹭喝，我烦死他了。","联想：）ball(球）+oo（形似球）+n（形似门)→他把好多“气球”挂在门上。","联想：poo(音似“瀑”）+1(联想“落”)→瀑布落下来变成了“水池”。","联想：for（为了）+tune（音似“钱\")→财富","构词：fortun（e）（运气）+-ate（形容词后)→幸运的Noteveryoneissofortunate.并不是每个人都是如此幸运。","","构词：un-（否定前级）+fortunate（幸运的)-→不幸的Itwasanunfortunateaccident.那是一次不","","对照：更快地被端上餐桌。","","","","","","联想：up(向上）+set(放下)→(心中)七上八下→心烦的","","对照：两个人适不适合（proper），不是以财产（property)的多少衡量的。","联想：）pro-（在前）+per（音似“婆”)→前面的那位婆婆穿着适当的（得体的）衣服。","","构词：ap-(表加强）+propri（=proper）+-ate（形容词后缀）→恰当的","","联想：po（联想“魄\"）+ss(联想“美女\"）+e+ss（联想“美女\")→即使陷入困难暂时落魄，美女们的内心仍“拥有”希望。","","联想：单词中有4个s，可联想4S店→我们去4S店买车时，要全方位“评估”车的性价比。","","","","联想：pro-（提前）+fit（音似“肥他\"）→他提前得到了一份有很多“好处”的肥差。","","","联想：sub（联想“叔伯”）+si（联想“死\"）+dy(联想die)→叔叔、伯伯都在战争中牺牲后，家属获得了一定的生活“补贴”。剧增","联想：）wel（联想well）+far（远）+e（字母音似“姨”→他想好好地去看望匹方的阿姨，但是路费只能靠“救济”","联想：a（一）+d（联想“点”）+d（联想“点”)→他的体重正在一点点地“增加”。addto添加，增添add...o...往......加","","","","","","联想：ac-（一再地）+count（数）→妈妈一再地数“账户”里有多少钱。accountfor（在数量和比例上）占；是..","联想：count（数）+-er（后缀）→算账的人坐在“柜台”里用“计算器”算数。","","","联想：cal（音似“开”）+cu（音似“可”）+late（晚）一他用来聊天的电脑开得可晚了，是因为他“计算”错时间了。","","","联想：est（联想最高级后缀）+i（字母音似“爱”）+mate（朋友）一谁也不知道他最偏爱哪个朋友，只能“估计”。","构词：undcr（在下面；不足）+cstimatc（估计）→估计情况在实际之下→低估","联想：ap-（一再地）+pro-（往前）+xi；联想：“西\"）+mate（配偶）→一再地往前西行，他大约会找到自已的配偶→大约的","联想：in（里面）+ti（音似“提”）+mate（朋友)→在心里面常提到的朋友是我的“密友”。","","","联想：he(他）+sit（坐）+ate（eat的过去式)→他坐在餐桌旁，“犹豫”要不要吃。","联想：can（能够）+did(做）+ate（eat的过去式）→他作为“候选人”有些紧张，能做的就是先吃些东西，缓解紧张的心情。","","对照：）同桌一个劲地模仿（simulate）他（t），他就受刺激（stimulate）了。","谐音：单词发音类似“撕破”→尽管他的衣服被撕破了，但他坚持“鞭策”自己努力学习。","","","","联想：s（联想“美女”）+wear（穿）→那个美女穿得非常正式，要去“宣哲”。OIswearthatI'llneverleaveyou.我发誓我永远不会离开你。","","联想：s（联想“蛇”）+p（联想“扑”）+oil（油)→蛇扑到油桶里，一桶油被“毁掉”了。","联想：）ru（音似“辱\"）+in（里面）→一直把别人的辱骂记在心里，可能会“毁灭”自己。","","","联想：）s（联想“”）+oil（油）→的油不能倒到“土壤”里，会污染环境。","","联想：s（联想“蛇”）+p（联想“趴”）+read（读）→假如连蛇都趴在地上读我的书，就能证明书得到了广泛“传播”。","构词：）wide（广泛的）+spread（传播）→分布广的；广泛流传的","联想：pop（联想吹泡泡的破裂声）+ular→吹泡泡在小孩子中很受欢迎→受欢迎的","","","联想：“人口”偏爱流行音乐。","联想：s（联想“美女\"）+cream（奶油）->我不小心把奶油涂在美女的脸上，她“尖叫”起来。","对照：蒸汽（steam）从锅里涌出（stream)来,像花儿(r)一样散开。","联想：s（联想“美女\"）+tea（茶）+m（联想“门\")→一个美女在喝茶，门里飘出了“蒸汽”。","","","联想：s（联想“蛇”）+carc（照顾）→他说让蛇来照顾我，我很“害怕”。Youscaredme.你吓了我一跳。","","联想：a（一个）+fr（联想“夫人\"）+aid(帮助)→一个夫人害怕老鼠，寻求帮助→害怕的beafraidof害怕.....","","","","对照：有人用花（r)打（fight）他，使他受了惊吓（frighten)。","","","构词：un-（否定前缀）+easy（容易的；舒适的)→内心不舒适的→焦虑的，担心的Hispresencemadeherfeeluneasy.他的出现让她感到不安。","对照：casyadj.容易的；舒适的一ease","联想：con-（所有）+fli（联想fly）+ct（音似“刺他”)→所有人都飞奔过来刺（打）他，从而引发了“冲突”。","谐音：单词发音类似“罚他”→如果他“打架”，他妈妈就会惩罚他。","","","","联想：a（一）+ttack（音似“坦克”)→辆坦克正在“袭击”敌人。","","","联想：）in（里面）+vade（联想“洼的\")→下雨时，低洼的地方容易被水“入侵”。","","联想：bat（联想beat）+t（联想“他”）+le(联想“了”)→打他了→战斗；斗争","构词：dis-（分开）+put（思考）+e一不同的思考，想法不一→争论","","构词：com-（一起，都）+bat(打)一战斗","对照：这个牌子的电池（battery）用起来更好(better)。","联想：stru（音似“死抓\"）+gg（联想“哥哥\"）+le（联想“了”)→他死死抓住了哥哥，准备开展“斗争”。","搭配：begfor乞求，请求begoff请免于，请求原谅","联想：nu(音同ncw）+clcar（清洁的）一他挥舞着双臂向前跑。新的清洁能源→原子能的；核能的Auclearpowcrisclcancrthancoal.核能比","","","","","","对照：armn./v.武器；武装-armyn.国王需要给他的军队运送食物。","谐音：单词发音类似“没了tree”→敌军过境，树木不生→军事的4；构词：strik（=strike，打，击）+-ing（形容词后缀)→给人以冲击的-引人注目的","","","联想：sha(联想“傻\"）+ke(音似“瞌\")→他早读时困倦不已，不时点头瞌睡，傻傻地“摇动”头。","对照：吸烟（smoke）会增加中风(stroke）的风险。","联想：st（联想street）+rain（雨）→一个寒冷的冬天，街上下着雨，我“拉紧”了衣服领子。","谐音：单词发音类似“撕拽扑”→街上有人突然扑打起来，相互撕拽，身上的“条纹”衣服都撕成一条条的了。；谐音：单词发音类似“太饿”→我太饿了，“撕裂”食物的包装袋就吃了起来。","","联想：）contra-（相反的）+st(联想street)一>这条街的繁华和那条街形成了“对比”。","联想：con-（所有的）+tra（音似“戳\"）+-(a)ry(形容词后缀)→所有的人都戳他，都是与他“相对立的”人。","联想：）st（联想street）+rat（老鼠）+-egy(名词后缀)→对付街上的老鼠是需要“策略”的。","","联想：bu（联想“不\"）+r（形似花）+st；联想：strcet)→街上的人都有花，就她没有，她的坏情绪突然就爆发了→突发；爆裂","","联想：ex-（往外）+plo（音似爆炸声）+de(往下)→放爆竹时，爆竹向外飞出，“爆炸”后又落下来。","","","联想：ex-（往外）+plo（音似“扑了”）+itdevelopment.这项技术仍处于早期开发阶段。（它）→人们向外扑向了深海，“开发”资源。inphase协调地outofphase不协调","联想：cx-(往外）+plore（音似“扑姥”)姥姥来做客，妹妹冲出门外扑向她，想要“探索”过去的故事。","","联想：st（联想street）+age（年代）一那是个把街道当作“舞台”的年代。4","谐音：单词发音类似“肥死”→即使再胖，减肥也要按“阶段”慢慢来。加字母","联想：dam(水坝）+agc（年龄；很久）→水坝年久失修可能会“损害”民众的安全。Thcstormdidn'tdomuchdamage.暴风雨","联想：we（我们）+t（联想“他\")→我们和他都湿透了→潮的，湿的ItrainedheavilyandIgotallwet.雨太大","联想：mo（音似“毛\"）+-isture（后缀）→衣服受了“潮气”的影响长毛了。","","","","","","对照：他试图把妈妈的形象（image）想象（imagine）出来。；搭配：imaginedoingsth想象做某事imagine..（as）sth把......想象成......","","","联想：）m（联想“妈\"）+end（最后）→妈妈在他出行前的最后一刻还在为他“缝补”衣服。","联想：co-（所有）+t（联想“他\"）+ton（吨)→他把所有的“棉花”称了一下，有一吨重。","对照：牛奶（milk）的口感像丝绸（silk)一样丝滑。","","对照：有些人喜欢用毛皮（fur)布置家具(furniture)。","","联想：me（我）+tal（音似“头”)→我的头可不是用“金属”做的。","","","","联想：我们经常说“电脑的某个程序有个bug”，bug就是“计算机故障”。","","联想：）fau（音似for）+1（联想“了\"）+t（联想“他”)一为了他，我曾犯下许多“过错”。","联想：）com-（一起，共同）+for（为了）+t；联想：“他”)一为了缓解他焦虑的情绪，全家一起出马来“安慰”他。","","联想：c（音似“爱”）+（f）for（为了）+t；联想：“她”)一父母很爱她，为了她，“努力”提升生活质量。Itdoesn'tncedmucheffort.这事不需花多","构词：tr（=try“试验；试用；审判\"）+-(i)al(后缀)→试验；试用；审判","谐音：）单词发音类似“来不”→我去“实验室”，你来不？","联想：ac-（一再地）+complish（音似“看破历史”)→当一个人完全看透历史的时候，他的人生就“达到”了一个新的","","联想：a(一）+chicve(音似“妻一屋”\")->古代有些人认为，“成功”就是有一妻一屋。","构词：ful(l)（满的）+fill(填满)→填充至满→实现;履行","联想：fu（音似“服\"）+1l（形似两根大油条)→服务员吃了两根大油条，所以是“饱的”。befullof充满...","","联想：cm（联想“俺妹\"）+·pt（联想“扑腾\")+-y（后缀)一俺妹在一个“空的”床上扑腾。","","","","联想：a(-)+che(联想“扯\")→一扯伤口就疼→疼痛","","","","构词：real(真实的）+-ise(使·..·.)→使变得真实→实现","","构词：real（真的）+-istic（形容词后缀）→现实的；实际的","构词：real(真的）+-ity（名词后缀）一>现实；事实)Sherefusestofacereality.她不肯面对","","","","","","","构词：ad-（=to）+equ（=equal）+-ate(形容词后缀)→趋向相等的→某物的量与需求相等→足够的；谐音：单词发音类似“破车子”→车子很破了，那就“购买”个新的吧。","构词：equi（=equal)+val（=value）+-ent(后缀）→相等价值→相等的东西；相等的","谐音：单词发音类似“怕他”→组长性格很好，但组内“部分”“成员”还是很害怕他。","","","","对照：裁判通常都是中立的（neutral），这是很正常的（natural)现象。","","","","联想：de-（分开）+part（部分）+-ment（名词后缀)→把一个机构分成一个个独立的部分，每一个部分就是一个“部门”。","谐音：单词发音类似“弟怕他”→弟弟怕他，于是“离开”了。","谐音：单词发音类似“亏他”→公司经历亏损后，他选择了“离开”。","","","联想：fa（联想father）+Il（联想“两条腿”)→他的爸爸从梯子上“跌落”下来，两条腿摔着了。","","","联想：）pro-（提前）+portion（音似“剖心\")一剖心者少，提前剖心的人比重更小一部分；比例","谐音：单词发音类似“夸他”一只有“四分之一”的人夸奖了他。","","","","谐音：单词发音类似“基因”。","","联想：all)→所有人都有这种基因，说明这种基因是很“普遍的”。","","联想：a（音似“按”）+ver（音似“我”）+agc(年龄）→请按我的年龄来算，因为我的年是这群人中的“平均数”。086/及有不会做的事，只有不想做的事","","","对照：我们都是普通（ordinary）人，要协调（coordinate）一致才能把工作做好。","联想：）genc（基因）+rat（老鼠）+c-老鼠的基因使它们“产生”后代的能力很强。","","","联想：inher（联想inherit）+-ent（形容词后缀)→经遗传获得的→内在的，固有的","","","联想：groc（音似“割肉丝”）+-ery（名词后缀，表地方)→割肉（买肉）的地方一食品杂货店","联想：te(联想“特\")+（r)ri(联想“日\"）+t(联想“提”）+-ory(名词后缀)→他在这个特别的日子里提到要保卫我们的“领土”。","构词：）nurs(c)（护理，照看）+-ery（名词后缀)→托儿所；婴儿室","","","联想：ri(联想“日”）+se（联想“色”)→在后羿射日的故事中，有十个金色的太阳在空中“升起”。","","","","","联想：a-（一再地）+rousc(音似“热死”)→十个太阳同时出现后，一再地热死人，“引起”了大家的反感。","对照：十个太阳再次升起（rise），后羿举起（raise)手表示要去射下其中九个。","","对照：黎明（dawn）时他的心才真正沉下来（down）。","联想：e（字母音似“姨”）+voke（音似woke.wake的过去式）→一首音乐把阿姨吵醒了，“唤起”了她的回忆。","联想：fo（音似four）+ster（联想sister）→爸爸妈妈把四个姐妹“培养”得很好。","","","","联想：cultiv（联想culture）+-ate（动词后缀)一为了使你有文化，需要“培养”你。","联想：p(联想“趴\"）+raise(举起，竖起)→人们竖起大拇指“表扬”累趴在地上的搜救犬。praisefor因为…….表示赞美","联想：com-（一起）+prise（联想prize）-“包括”他在内的所有成员一起得到了奖品。","","","联想：）enter(进入）+prise(联想praise)→“企业”领导走进办公室，表扬他出色的工作。","","谐音：单词发音类似“麦兜”→麦兜很努力，所以他有很多“奖章”。2","联想：a（一）+ward(音似word)→老师给认真听课的同学每人发一张单词卡作为“奖品”。","","联想：b(联想“不\"）+Ia（联想“拉\"）+mc(我)→我腿脚不灵活，跑步时他还不拉我一把，我忍不住“责备”了他。blamesbforsih为某事责备某人口blame","谐音：单词发音类似“口哟”→吵架，争吵","联想：s（联想“湿”）+cold（冷）→他被“责骂”后，独自站在外面，又湿又冷。","联想：ac-（一再地）+cuse(联想curse)→>他一再地诅咒别人，这种行为应该被“遣责”。口accusesbofsth因某事指控某人Hewasaccusedofcausingafire.他被控告","","","","联想：）t（联想“他”）+our（我们的）→他和我们的朋友一起去“旅行”了。","","对照：我们的假期（vacation）比较少，大部分时间都奉献给了工作（vocation）。","","联想：tri-（三）+p（联想“拍\")→三个人在拍“旅游”照片。","对照：他视力（sight）很好，能看见（see）远处的景象(sight)。","","","构词：in-（向内，进入）+sight（看见）-看得深入→洞察力Shewasawritcrofgrcatinsight.她是拥有深刻洞察力的作家。","","","谐音：单词发音类似“大夫”→那个“失聪的”女孩要去看大夫。)Shewasborndeaf.她天生失聪。3","","构词：ap-（表加强）+prove(证明）一>通过证明后表示批准或赞同→批准；赞成Doyouapproveofmyidea？你同意我的想法吗？","","构词：dis-（否定前级）+approve（批准）→不批准→反对，否决","","","构词：dis-（否定前级）+agree（同意；一致)→不同意；不一致","对照：provev.证明，证实一proofn.3","联想：i（我）+m（联想“妹\"）+prove（证明)一我妹为了证明自已，开始努力自我“改进”。真","","联想：cn-(使)+lhancc(联想人名“汉斯\")-夸力学习使汉斯“提高”了自身能力。","","联想：）g(联想“哥\"）+row（一排)-哥哥种了一排小树，它们长得真快啊→种植；(使)生长growinto成长；变成growup长大","","","","联想：ap-(一再地）+parent(父母)一她一再地提到父母，显然她很爱他们一显然的","","构词：elevat(c)（使升商）+-or(名词后缀)→电梯Thercisnoelevatorinourbuilding.我们的楼里没安装电梯。","联想：li（联想“立”）+f（联想“扶\"）+t；联想：“他\")→他比较高，我站立在那里扶着他，要“举起”胳膊。","","","联想：as-（一再地）+sist（站）→她一再地站在你旁边是为了“帮助”你。","","","","","联想：ai（联想“爱”）+d（联想“弟”)一他很爱自已的弟弟，主动“帮助”他进步。","构词：in-（向内）+sist（站）一→向内站在自己的立场里一坚持；坚称linsistonupon坚决要求","","","构词：re-（回，相反）+sist(站)→往相反的方向站→抵抗；抵制","","","构词：Dcon-（一起）+sist（站）一站在-起→由…·.··组成，构成consistof由…….·组成consistin存在","联想：con-（所有的）+sist（站）+-ent（形容词后缀）→所有人站在一起，动作整齐连贯一一贯的，一致的","","","","联想：in（里面）+stan（联想stand）+t；联想：“他\")→他站在接机大厅里，见朋友出来立即迎了上去→立即的ontheinstant立即,马上inaninstant一会儿，马上，立刻口foraninstant暂时，一时","","","对照：他拿了一个样品（sample)作例子(example).；联想：s(联想“蛇\"）+ample（充足的）一科学家对充足的蛇类“样本”进行了“抽样调查”。","","","联想：con-（所有）+stan（联想stand）+t(联想“他\")一所有人都站在他身边，掌声不断响起→不断的Thiscntranceisinconstantuse.此入口经","","联想：di-（两）+stan（联想stand）+t（联想“他”)→他们两个人分开站→有距离的；遥远的","","","","联想：）stand（站）+-ard（后缀）一一个人站也有站的“标准”。","","","","联想：in（里面）+stitut（=stand）+-e（名词后缀）一位于大学里面的这座建筑是“学院”楼。；构词：institut（e）（机构）+-ion（名词后缀)→机构","","构词：con-（所有的）+stitut（=stand）+-ion（名词后缀）→所有的法律都站在“宪法”的基础上制定，不能违背宪法。词以群记","","构词：sub-(往下）+ject(扔)→使臣服；使服从；联想：sub-(往下）+ject(抛，扔)→老师把本次辩论赛的“主题”抛给同学们讨论。","","","构词：in-(进入)+ject(扔)→扔进身体→注射","","","联想：situ（联想“师徒\"）+-ation（名词后缀)→西天取经完成后，他们师徒几个的“情况”很好。","","","构词：re-（回来）+ject(扔)→扔回来一N51拒绝；排斥","联想：re（字母音似“阿姨\"）+fuse（联想“服蛇”)→阿姨“拒绝”服用蛇酒。explosions.他们响亮的掌声可能与爆炸声相混淆。","谐音：单词发音类似“抵赖”→抵赖就是","联想：con-（一起）+fuse（联想“服蛇”)→所有人一起服用蛇酒的场面让阿姨很迷惑→使迷惑","","","谐音：单词发音类似“仁佛”→一个和尚挑水喝，两个和尚抬水喝，三个和尚没水喝→受苦;遭受","","谐音：单词发音类似“硬度”→他的意志像钢铁般坚硬，能“忍受”一切磨难。4","联想：tole（音似“逃了\"）+rate（速度）→他“忍受”不了那种煎熬，以很快的速度逃跑了。","","联想：in（里面）+fer(音似“佛\")→我们不知道佛心里在想什么，只能“推测”。","","联想：di-（两个）+ffer（音似“佛”)→这里摆着两个“不同”的佛像。","构词：）differ（不同）+-ent（形容词后缀)→不同的；搭配：bedifferentfrom与.....不同，不同于...","","","","谐音：单词发音类似“佛头”《西游记》里结出佛头一样人参果的土地是“肥沃","","谐音：单词发音类似“肥沃的”→这里有；搭配：consultsbaboutsth向某人咨询某事田间劳动。扩inthefieldof在.….…方面；在...….领域","","","联想：）re-（重复）+fer（音似“佛”)-谈话时，他们重复“提到”佛。","构词：refer（提到；涉及）+-ence（名词后缀)→提及","联想：con-（所有）+sult（联想result)一请放心，通过“咨询”，所有事项都会有结","","联想：in（音似“言\"）+sult（联想result)→用语言“侮辱”别人不会得到好的结果。","","联想：di-（两个）+mension（音似“门神”)→春节时，我家门上会贴两个“尺寸”一样的门神。","","","联想：）tar(音似“它\"）+get（得到）→得到它就是我们的“目标”！Theycouldnotachievetheirtarget.他们未","联想：di-（=bi-，两个）+m（联想“妹”）“昏暗的”夜色下，我分不清两个妹妹了。@Thelightistoodimtoreadby.这盏灯太暗了，没法看书。","联想：di-（两个）+strict（严格）一这两个“地区”的安检都很严格。","联想：a（一个）+re(字母音似“阿姨\"）+a(一个)→我有好几个阿姨，一个阿姨生活在一个“地区”。","联想：ai（联想“爱\"）+m（联想“妈”)→要实现家庭和谐的“目标”，从爱妈妈开始。口aimat瞄准；旨在；针对aimtodosth旨在做某事；目标是做某事","联想：）des(音似“的士\")+ti（联想“提\")+nation(国家)→在任何一个国家坐的士，都要跟司机提及“目的地”。","谐音：单词发音类似“铺死它”→把一个东西死死铺在墙上，就是“张贴”在墙上。","","","","","联想：term（学期；期限）+inal（联想final)→最终期限→终点的；联想：）“T5航站楼”的英文为Terminal5。","","联想：at-（一再地）+tcmpt（诱惑）-→他一再地诱惑猎物，“试图”使其落入陷阱。","构词：tempt(诱惑）+-ation（名词后缀）—诱惑","构词：de-(往下）+lay（放)→把一件事情往下放→延期；推迟；搭配：delay（doing）sth推迟（做）某事","联想：post（邮寄）+pone（联想phone)→别人邮寄给我的手机因故“延迟”送达。","联想：p(联想“平\"）+ricc(大米）→平价的大米一般指“价格”不高的大米。用说pricc（价格）高或低只能用形容词high","","联想：ap-（一再地）+preci（联想precious）+-ate（动词后缀）→一再地说一个对象珍贵→重视；欣赏","","谐音：单词发音类似“揣掖”→那些你揣着、掖着不想被别人看到的东西是你的“珍宝”。","","","","构词：e-（出去）+valu(e)（价值）+-ate（动词后缀）一把价值说出去→评价，评估","","联想：af-（一再地）+ford(联想“福特”)→他一再地看福特车是因为“买得起”。","","搭配：attheexpenseof以.…...为代价","","","","对照：昂贵的（cxpcnsive）东西需要人们","联想：s(联想“女孩\")+pen(笔）+d(联想“的”)→小女孩在笔上“花费”的钱太多了。扩worthy/ws:i/adj.值得...….的","","联想：ex-（外）+pand（音似“胖的\"）一一个人越来越胖，相当于往外“扩大”。","","谐音：单词发音类似“我思”→我经常思考人生的“价值”。如果有必要的话，问一问是值得的。","构词：worth（价值）+-less（否定后缀）→无价值的","构词：worth(值得）+while(一段时间)→值得(花时间)的4","","对照：我们做不到十（ten）全十美，只能趋向于(tend)完美。","","联想：tren（音似“穿”）+d（联想“搭”）→潮人会按照流行“趋势”来穿搭。","构词：ex-（向外）+tend（伸）→往外延伸一延长；延伸；伸展Ourlandextendsasfarastheriver.我们的土地一直延伸到河边。","","","","构词：ex-（出）+tent（=tend，伸）→向外伸出去的限度→程度；范围","谐音：单词发音类似“死拽扯”→他伸出手臂死死地拽住并拉扯对方→伸展","","构词：in-（里面）+tcnd(伸)→>(想法）在13M里面(内心)延伸→打算","对照：intendv.打算，想要一intentionn.真1havenointention","构词：pre-(提前）+tend（伸)→提前伸","构词：at-(表加强）+tend(伸)→>(身体)延伸至某处→参加","","","","联想：parti（音似“怕他”）+ci（联想“刺\"）+pate（音似“陪他”)→我怕他遇到刺客，于是主动陪他“参加”活动。","","","联想：）an（联想“俺\"）+ti（联想“提\"）+ci(音似see）+pate（音似“陪她”)→俺提着礼物去看望并陪伴她，“期望”她喜欢。","构词：）posit（=pose,放）+-ion（后缀）→位置；地位；使处于没有奇迹，只有累积。/107","构词：）cx-（向外）+posc(放)一暴露；揭露","","构词：com-（一起）+pose(放)→放在一起→组成，构成","","对照：composev.组成，构成；作曲一compositionn.","","","构词：dc-(往下)+posit(=pose,放）一沉积物；放下","构词：sup-(在下面）+pose（放）→在下面放(条件)→假设","构词：op-(反）+pose(放)→放到相反的位置或立场→反对","","","","构词：im-（里面）+pose（放）一把.放到··里面一将.·.··强加于Donotimposeyourideaonme.不要把你的思想强加于我。","对照：出租车（taxi）司机也要依法纳税(tax)。","构词：）posit（=pose，放）+-ive（形容词后缀)→(把情绪等)摆放出来的→乐观的","对照：她曾是个消极的（negative）人，后来她以乐观的（optimistic)态度对待生活。","","","谐音：单词发音类似“奶哥提我”→我小时候调皮，奶奶和哥哥一提到我都是“消极的”态度。","联想：pur(联想pure）+pose（放）一她把最纯粹的“目的”放在心中。扩","构词：neg-(否定前缀）+lect(选择)→不去选择→忽略，忽视","谐音：单词发音类似“一个闹”→对付一个无理取闹的孩子，最好的方法就是“不予理睬”。","谐音：单词发音类似“怕媳妇”一他怕媳妇，常使自己处于“被动的”地位。总有人间一两风，填我十万八千梦。/109学丞·晓艳英语！专升本英语你还在背单词吗","","","联想：ent（联想enter）+hus（联想“呼声\")+-iasm(名词后缀)→她一进入教室就听到一片呼声，感受到了同学们的“热情”。","","构词：pro-（前）+pose（放）→（把想法、心意等）放在···前面→提议，建议；计划","","","联想：ad（广告）+v（形似罗马数字V）+ice(冰)→那个广告牌的图案由五块冰组成，这是设计师提出的“建议”。；搭配：apieceofadvice一条建议accept/follow/takesb'sadvice接受某人的建议口askforadvice征求建议","联想：ad-（一再）+vi(形似罗马数字VI）+se(联想“蛇”)→他一再地“建议”弄走那六条蛇。；搭配：advisesbtodosth建议某人做某事advise（doing）sth建议（做）某事","","联想：re(字母音似“阿姨\"）+com（音似“可\")+mend(音似“闷的\")→阿姨是个可（很）闷的人，不爱与人交流，给她“推荐”个朋友吧。","","联想：）bag(包）+ga（音似“给\"）+ge（联","","联想：pack（音似“派克”）+age（时代）有你的一个包襄和几封信。→派克钢笔在那个时代很流行，一般用“包裹”包装好。","谐音：单词发音类似“派客”→他的工作是将物品“打包”并派送给客户。","谐音：单词发音类似“派个他”→派他去送“小件包裹”。","谐音：单词发音类似“怕”→妈妈怕饭了，用袋子把饭“包”起来放入冰箱。","谐音：单词发音类似“姐牛”→姐姐很专业，是“真正的”牛人。","","","","联想：in-(里面）+deed(音似did)→他“确实”在家里面做作业了。","联想：fal（联想fall,掉落）+se（联想“色”)→“假的”商品质量较差，很容易掉色。","联想：fa（联想father）+ke（联想“磕”）→爸爸“假装”磕到了，想吸引儿女注意。","联想：）char(音似“插\"）+ge(联想“哥”)→他不小心插到哥哥的手，哥哥开玩笑说，如果不“负贵”，就去“起诉”他。1112／没有人可以回到过去，但谁都可以从现在开始。","","","","谐音：单词发音类似“喂，哥”→他打电话时，因为听不清楚，一直喊“喂，哥！”一模糊的，不清楚的","联想：dang(联想“挡\"）+er(联想“儿\")→他挡在儿子面前，怕他有“危险”。","构词：cn-（使）+dangcr（危险）-→使遭","构词：danger（危险）+-ous（形容词后缀)→(有)危险的Hcchallengedmetoarace.他向我挑战","联想：ri（联想“日”，太阳）+sk（音似“死磕”)→死磕太阳是有“危险”的行为。","联想：ri(联想“日\"）+d（音似“的\")→后羿射日就是“除掉”天上的九个太阳。；搭配：rid...of...使......摆脱或去除...….getridof...摆脱......扔掉.....Wegotridofalltheoldfurniture.我们扔","联想：ri(联想“日\"）+pe（音似“扑\")→扑向太阳的植物很容易成熟→熟的PART01）词以群记·抓核心","联想：）cha（联想“插\"）+Ilen（音似“林”)+ge(联想“哥\")一他插坏了林哥的蛋糕，向他发出“挑战”。","联想：ge（联想“哥”）+s（联想“撑”）+ture（联想true)→我哥哥摔跤的“姿势”真的很帅。势交流。","联想：di（联想“弟”）+ge（联想“哥\"）+st(联想street)→弟弟和哥哥去街上散步，“消化”刚吃完的美食。","联想：la(联想“拉\"）+g（联想“哥\")一他拉了哥哥一把，因为哥哥落后了一落后于","","对照：gloryn.荣誉;辉煌→gloriousadj.；联想：荣耀手机的英文名就是HONOR。","谐音：单词发音类似“粉哥”→这个小女孩喜欢用粉色的彩笔在哥哥的“手指”上绘画。","","联想：knec（膝盖）+1（联想“了\")一膝盖软了→跪下Pcoplesomctimeskneeltopray.人们有时跪着祈祷。","谐音：单词发音类似“肥哥”→在这部剧里，肥哥是个大“人物”。","谐音：单词发音类似“低个”→他低着个头在“挖”红薯。","谐音：单词发音类似“肯低身”→肯低身适应外界环境和“条件”，才能调整好身心“状态”。","","谐音：单词发音类似“哥懒死”→哥哥懒","联想：）star（星星）+e（联想eye）→眼晴；搭配：stareat盯着看","联想：g(联想“哥”）+li（联想“立”）+m/led/n.铅；铅笔芯；联想：“美\"）+p（联想“\"）+se（联想","","谐音：单词发音类似“死看”→死死地盯着一个人看→细看；审视（misled，misled）v.误导；引l入歧途；使误信PART01","构词：over(在上面）+look(看)→俯视","构词：out（向外）+look（看)→景色lead(led,led)","构词：mis-（错误，坏）+lead（引导）→误导","","","谐音：单词发音类似“赛罗蒙你”→赛罗（人名）说为你举行一个“仪式”，是蒙骗你的。","谐音：单词发音类似“因给之”→她把注意力都给了兴趣与爱好，因为她被“吸引住”了。口beengagedtodosth被雇用来做某事口he","","联想：ma(联想“马\")+rr(形似两朵花）+y(联想“姨\")→马叔叔送给阿姨两朵花，向她求婚一与···结婚Shedoesn'twanttomarryRobert.她不想","","","","对照：这两只杯子（cup）是一对(couple)。acoupleof一对；几个","","","联想：bound(音似“邦德\"）+-ary（名词后缀）→邦德是一个善恶分明，有“边界”感","联想：b（联想“兵”）+order（命令）→士兵接到了命令，去驻守国家的边境→国界","谐音：单词发音类似“熬的”→他点了一","谐音：单词发音类似“挨挤”一景区的“边缘”人挨人，人挤人。","联想：mar（联想Mars）+gin（音似“进”)→探测器要从“边缘”进入火星。","联想：ho（联想“好\"）+riz（联想rise）+on(在...上）一好大的太阳从“地平线”上升起来了。","","","","对照：在大多数西方人眼中，生物(creatwre)是上帝创造(create)的。3Thepandaisashycreature.熊猫是一种胆","联想：）con-（所有）+crete（联想create）一所有创造都是“具体的”。118／少年自当扶摇上，揽星街月逐日光。","对照：每一个物种(species)都是特别的(special)。","","构词：organ(器官）+-ic(形容词后缀）一>器官的","","","","","对照：他说谣盲（rumour)是从我们嘴里","联想：）ma（联想“妈\"）+le(联想“乐\")→","联想：）fe(音似“非\"）+male（男性）→非男性→女子；女性的不天天工作。","","","","","","联想：ado（音似“爱逗”）+lescen（音似lesson）+t（联想“他\")→他是个每天下了课爱逗小动物玩的“青少年”。","联想：）a(联想“啊\"）+dult(音似“大头\")→啊，那个大头的人是个“成年人”。","","","","构词：in-（否定前缀）+divid(e)（分开）+-ual(后缀）→不能再分割的→单独的；个人；个体","联想：di-（两个)+vi(形似罗马数字VI)+de→把他们分成两组，一组两个人，另一组六个人→分开；分配","","对照：西方国家的人们（folk）吃饭都用叉子(fork)。","联想：per(每）+son（儿子)→他的每个儿子都受到“人”们的喜爱。120／且看远方星闪，掩过所有路险道难。Hc'safascinatingperson.他是个魅力十足","构词：person（人）+-al(形容词后缀）一个人的","","谐音：单词发音类似“士大夫”→古代士大夫相当于皇帝的职员→全体职员","联想：citi(联想city）+zen（音似“人\")→市民","","","","构词：consider（考虑）+-able（能够…….","联想：）consider（考虑）+ate（eat的过去式)→连吃都考虑到了→考虑周到的","","联想：）con-（所有）+sci（音似“心\"）+-ous(形容词后缀)→对所有的事情心里都Theytookprecautionsagainstfire.他们采","","","谐音：）单词发音类似“考神”→考神答题的时候非常“小心”。","","构词：pre-（提前）+caution（小心）一预防措施积蓄星火,以待磅磷。/121","联想：a（一）+lcr（音似“乐\"）+t（联想“他\"→他一直情绪低落，今天突然乐起来，我们要对他突然变化的精神状态保持警惕→警惕的","联想：a（一）+war（战争）+e（字母音似“姨\")→一场战争让阿姨“意识到”和平的生活有多可贵。beawareof意识到","","联想：re（字母音似“阿姨”）+cog（音似“靠哥\"）+n(联想“你\"）+-ise(动词后缀）→阿姨靠着哥哥的提醒“认出”了你。","","谐音：单词发音类似“靠哥你提我”→全靠哥哥你提醒我，我才没有犯“认知的”错误。122/把自己活成一束光，自信坦荡，光芒万丈。","联想：de（音似“弟”）+liberate（使自由)一弟弟经过“深思熟虑”，决定还那只小鸟自由。","","","","","联想：liber（音似“隶搏”）+-ty（名词后缀)一奴隶拼搏是为了“自由”。","谐音：单词发音类似“死累无”“奴隶”累死累活，身无分文。","","","","联想：con-（都）+su（联想“诉\"）+me（我）→大家都告诉我要多“消耗”一下体力。","","","","联想：re（字母音似“阿姨\"）+su（联想“诉\")+me(我)→阿姨告诉我她要“重新开始”找工作。声再起，比先前更大。","谐音：单词发音类似“卡死它们”→货物进出海关要缴税，这是“传统”；而走私的货物，海关会卡死它们。","","","对照：通常情况下，每个国家都有设置海关（customs）部门的习惯（custom）。","谐音：单词发音类似“戳地心”→“传统”的农业社会中，农民靠戳地心(种地)生存。","","联想：）con-（所有的）+vention（音似“文身”)→此地的“习俗”是所有人都文身。","","","联想：con-（都）+ve（音似“为\"）+nien（音似“你\"）+t(联想“他/她\")一很多商家为了让你和他/她体验“方便的”购物方式，让用手机在网上进行各种消费。","对照：convenientadj.方便的，便利的一conveniencen.","构词：hand(手）+-y(形容词后缀)→手边的；方便的","联想：con-（都）+vinc(e)（音似“问死”)→我们都在不停地问他，试图“说服”他。；搭配：convincesbofsth使某人相信某事convinceshtodosth说服某人做某事","","谐音：单词发音类似“牢”→他违犯了“法律”，被判坐牢。","","联想：）leg（腿）+i(我）+ti(联想“踢\"）+","谐音：单词发音类似“立个”→立个法来效吗？确定哪些行为是“合法的”。","联想：i（音似“爱”）+te(联想“他\"）+m（联想“妈”→他列出了很多爱妈妈的“条款”。","谐音：单词发音类似“我辈”→我辈新青年都要“遵守”法律。","谐音：单词发音类似“娃累的”→因为娃学习了一整天，所以他感觉累是“合理的”。","","","","对照：数数（count）出席法庭（court）的人数。","联想：cri(音似cry）+me（我）→罪犯往往在最后审判的时候痛哭流涕，悔恨自己4","","","","联想：gui（联想“跪”）+1(联想“了”）+t；联想：“他\")+-y(后缀）→他因内疚而跪在了别人面前→感到内疚的","","联想：in（里面）+no（没有）+cent(分）→口袋里没有一分钱的人一般都是小孩，他们的特点是“天真的”。","","联想：pu（联想“扑\"）+re（字母音似“阿姨\"→大家都扑向阿姨，因为他们觉得阿姨很纯粹，对大家是真心好→纯粹的Theseshirtsare100%purecotton.这些衬","对照：证人（witness）需要有一定的智力(wit)水平才能给他人作证。","对照：过了很多年，他仍然（still）偷窃(steal)。","谐音：单词发音类似“肉不”→在文明社会，肉不用“抢夺”。","","","谐音：）单词发音类似“西服”→“小偷”有时会乔装打扮，穿着西服去盗窃。","谐音：单词发音类似“欺负”→真正的“首领”不会随意欺负别人。的主要特色是风景优美。","对照：在过去，男人（man）是主要的(main)劳动力。","","谐音：单词发音类似“谋的”→谋杀的→谋杀","谐音：单词发音类似“杀头”一伴君如伴虎，大臣跟君主的关系是“微妙的”，事情办不好可能要被杀头。","对照：他死于一场事故（accidcnt），而非自杀(suicidc)。","","","谐音：单词发音类似“泼一身”→他被泼了一身“毒药”。","","联想：re（字母音似“阿姨\"）+1（联想“来\"）+ease(舒适)→阿姨来到公园散步，“释放”了内心的压抑情绪，感觉舒适多了。","联想：ju(联想“救\"）+ry(联想“阿姨\")一“陪审团”帮助阿姨伸张正义，救阿姨于水火。","谐音：单词发音类似wcaktcam一比赛中很弱的团队只能是“牺牲品”。","谐音：单词发音类似“杀可非死”一在古代，“君要臣死，臣不得不死”，有些大臣最终沦为政治“牺牲”品。","联想：ex-（向外，出）+e（联想“鹅”）+cute(可爱的）一一只可爱的大鹅跑出大门，说要去“执行”一项秘密计划。","","联想：pe（音似“怕\"）+na（联想“那\"）+1(形似人）+-ty（名词后缀）→孩子很怕那个人，因为那个人经常“惩罚”他。","联想：ar（音似“啊\"）+rest（休息）一罪犯被“逮捕”之后感叹：“啊，终于可以好好休息了。”","","谐音：单词发音类似“耗死配套”→那只耗子在宠物“医院”里死了，尽管医院里的配套设施很完备，也没救活它。youhaveafever.如果你发烧了，最好立刻去","","联想：pic(联想pick)+nic(音似“你磕\")→他周末出去“野餐”，在帮你采摘水果时磕到了腿。；对照：野餐（picnic）时他吃坏了肚子，要去诊所(clinic)看医生。","构词：dis-（否定前级）+ease（舒适）→不舒适→疾病PART01词以群记·抓核心","谐音：单词发音类似“沸我”→我身上现在烧得快要沸腾了→发烧have/runafever发烧","联想：can（可以）+c（音似“死”）+-er(名词后缀)→可以让人死去的病→癌症","联想：in（里面）+ju（联想“救\"）+re（字母音似“阿姨”)→他冲到房间里面营救阿姨，避免了她受“伤害”。","对照：injurev.使受伤；伤害一>injuryn.","联想：bu（联想“不\"）+r（形似花）+n(形似门)→不要把干花放在门口，它遇火会“燃烧”，很危险。","谐音：单词发音类似“捂的”→捂着的“伤口”容易发炎。","对照：低地洪水（flood)泛滥是天灾，战争血(blood)流成河是人祸。","谐音：单词发音类似“不离的”→人离不开血，所以“流血”时要赶快止血。","","","对照：晚清时期，西方国家对待（treat)中国很不公平，签订了各种不平等条约(treaty)。","联想：re-（回来）+me（我）+dy（联想dying)→我回来治疗垂死的病人→疗法","联想：re（字母音似“阿姨\"）+treat（招待)→阿姨不想招待他，选择了“逃避”。；构词：re-（回）+treat（处理）一处理回去，退回去→撤退；逃避","对照：正在接受治疗（cure）的他，深切insidetheplane.为了您自己的安全，请不要感受到了父母的关心（care)。在飞机内吸烟。","构词：se-（离开；无）+cure（=care）→不用担心→安全的；可靠的","","谐音：单词发音类似“傻福”→傻人有傻carelessmistakesanymore.他告诉我要细心，福，和老实人在一起是“安全的”。别再犯粗心的错误。","","构词：cur（=care,关心；注意）+-(i)ous（形容词后缀）→（人）对…···关心的→好奇的；(物)引人注意的→奇特的","","","构词：ac-（=to）+cur（=care）+-atc（形容词后缀）→关心（用心）以使做得更精确→精确的·准确的","","联想：con-（所有）+cern（音似“心”）→妈妈所有的心思都在你身上，她非常“关心”你。","","联想：）cur（=care）+rent（租）→我们关心“当前的”租房价格。","","","联想：）ren（联想“人\"）+t（联想“他\")一有人把房子“出租”给他。","构词：tempor（时间）+-ary（形容词后缀)一暂时的，临时的；对照：我们可以跟着专业舞者跳舞，但是有节奏（tempo）的跟跳只是暂时的(temporary)。","谐音：单词发音类似“太破”→荒郊野外有一座很破的“庙宇”。","对照：所有人都（con）只能跟上暂时的(temporary）节奏（tempo），也就是当代的(contemporary)流行风尚。","谐音：单词发音类似“摩登”→现代的；时髦的","","构词：col-(一起）+lect(选择)→>收集","","构词：）collect（采集）+-ive（形容词后缀)→共同采集的→集体的；共有的","","","","构词：se-（分开）+lect（选择）→选择，挑选选了一些学生。","","构词：e-（出去）+lect(选择)→选举；推选；选择","","联想：vo(音似“我”）+te（音似“他\")→我“投票”选他。的赞成票还是反对票？去想，全是问题；去做，才有答案。/133","对照：他拉（pull)着我，让我为他投票(poll)。","构词：lect（说，读）+-ure（名词后缀）一演讲;讲座","联想：intel(联想“英特尔\"）+lect（选择）+-ual(后缀)→选择进入英特尔公司上班的人是“有才智的”人。","联想：intel（联想“因特网\"）+li（联想“立\")+gent(音似“进他\")→因特网一出现，“聪明的”他立刻就学会了如何进入使用。","","","","","联想：op-（表示方向）+t（联想“他”）→她朝他的方向走去，表示自己“选择”了他。","","","谐音：单词发音类似“初四”→我们“选择”正月初四去旅行。","对照：choosev.选择，挑选→choicen.","谐音：）单词发音类似“老友”→老朋友是对我们“忠诚的”人。beloyalto对.....忠诚","","对照：）一个人是否有诚意（faith）从脸(face)上就能看出来。","联想：faith（音似face）+-ful（形容词后缀)→看他的脸就知道他是个“可信任的”人。；构词：faith(信任）+-ful(形容词后缀)→可信任的befaithfulto对.....忠诚","","联想：crcditcard信用卡→creditn.信用，信誉","联想：tru(联想true）+st(联想street)→事情真的发生在那条街上，“相信”我。","对照：作为王室的（royal)一员，他始终是一个对国家忠诚的(loyal)人。","","谐音：单词发音类似“欺他”一人们“欺骗”了他。看不清未来时，就比别人坚持久一点。/135】学丞·晓艳英语|专升本英语你还在背单词吗","谐音：单词发音类似“弟媳妇”→在这部电影里，主角的弟媳妇是个骗子，“欺骗”了°张","谐音：单词发音类似“破媳妇”→他“注意到”媳妇的衣服破了个洞。","谐音：单词发音类似“吹客”→他是个职业吹牛者，专门靠变“戏法”来“欺骗”客人。词以群记","构词：in-（否定前缀）+fin（范围）+-ite（形容词后缀）→没有范围的→无限的","联想：de（音似“弟”）+spite（音似“失败他”)一“即使”她不喜欢弟弟，她也不会总说他会失败。","谐音：单词发音类似“忘词”→他只有“一次”试镜机会，竞然忘词了。","","","谐音：单词发音类似“罚”→罚金，罚款","构词：de-（分开；表加强）+fin（e）（范围)→明确划开范围→给.·.下定义;界定","","构词：defin（e)（下定义）+-ite（形容词后缀)→(已经)下定义的→明确的","构词：in-（否定前缀）+definite（清楚的，明确的)→模糊不清的，不明确的","联想：deli（联想“得力”，文具品牌）+strictin（doing）sth对（做）某事严格要求cat(猫）+e(联想“鹅”)→得力文具上刻有Theyarestrictwiththeirchildren.他们对","联想：dedi（音似daddy）+cate（音似“刺他”)一影片中，坏人欺负他了，爸爸就去刺（打)坏人，爸爸总是“致力于”保护他。","构词：con-（一起）+fin（e)（范围）一>起划定范围→限定，限制","联想：re-（再）+strict（严格的）→她再次严格控制自己的饮食，并“限制”糖的摄入。","","联想：s(联想“师\"）+tri（音似“追\")+c（音似“课\"）+t(联想“他\")一老师追着给他上课，对他很严格一严格的你坚持的东西，总有一天会来拥抱你。/137","谐音：单词发音类似“立美她”→她想短期立刻变美，必须“限制”自已，不能饮食过量。","","","联想：e-（出去）+limi（联想limit）+n；联想：“你\"）+-ate（动词后缀）→把限制你的因素剔除出去→排除","","联想：harne（音似honey）+ss（联想“两条蛇”)→两条蛇“控制”了蜂群，盗走了蜂蜜。","联想：demo（音似“戴帽\"）+c（联想“可\"）+rat(老鼠）+ic（联想“IC卡\")→动画片里，戴帽子的老鼠可以刷IC卡坐公交","","联想：cat（猫）+ch（音似“吃\")→猫“抓住”老鼠吃掉了。","","","联想：）re-(再）+veal(联想real)→史学家遍寻典籍，再次还原真相一揭露","构词：in-（在内）+dic（说）+-ate（动词后缀)→在内心说，没有明示→暗示；表明","","联想：ill（有病；不舒服）+u（字母音似you）+str（联想strcet）+ate（联想cat的过去式）→你逛街时突然感觉不舒服，“说明”刚才吃路边摊时可能受了凉。","","联想：i（我）+m（联想“妹\"）+ply（音似“扑来”)→我妹妹一看见我就扑了过来，这“表明”我们的关系很好。","构词：ex-（出）+change(改变，变换）→拿出去以变换→交换","","","对照：implyv.暗示；表明一implicit","联想：）ex-（向外）+plicit(联想implicit)→对外说明，不含蓄的→明确的；清楚的；联想：chang(联想“\"）+e(联想“娥\")一娥以前不喜欢天蓬元帅，后来“改变”了对他的看法。","对照：这位专家（expert)进行了多次实","","联想：s（联想“蛇\"）+witch（巫婆）→蛇“转变”成了巫婆，拉“开关”时被电死了。","联想：fl（联想fly）+ex-（向外）+-ible口byflight/air乘飞机（形容词后缀）→这只“灵活的”小鸟向外飞走了。","构词：re-（回）+flect（弯曲）→弯曲回（lighted，lighted或lit，lit）v.使明亮；点燃来，折回来→反射","","联想：st（联想stand）+iff（联想cliff)-站在悬崖边上，他身体僵硬，动弹不得一僵硬的","联想：）ri（联想“日”）+gi（音似“期”）+d；联想：“的”)→他常被“死板的”日期限制住，无法灵活地安排工作。","对照：flyv.飞；飞行→flightn.","联想：s（音似“丝”）+light（光线）→，2丝光线→轻微的；少量的","","谐音：单词发音类似“拉它”→有些“电灯”要拉它的灯绳进行开关。每一份付出，都是未来的种子。/141学丞·晓艳英语|专升本英语你还在背单词吗","","联想：thun（音似“仁\"）+der（音似“得”)→这仁人睡觉都得打呼噜，那呼噜声像“打雷”一样响。","","联想：）de(音似“弟\"）+light（光）→弟弟在黑暗中看到一束光，非常“高兴”。","","联想：de（音似“弟\"）+pen（钢笔）+d；联想：“得”)一弟弟“依靠”那支神奇的钢笔取得了好成绩。142／永远没有太晚的开始，只有过早的放弃。take（a）delightin以·……为乐toone's","","谐音：单词发音类似“缩肉”→过度“悲伤”会使人身体消瘦。；搭配：toone'ssorrow令某人伤心的是....","","联想：）p（联想“趴\"）+ray（光线）→他趴在地上，向着光线投来的方向“祈祷”。；搭配：prayforsb/sth为某人/某事祈祷praytosb向某人祈祷","构词：in-（否定前缀）+depend（依靠）+-cnt(形容词后缀)→不依靠的→独立的","","联想：re-（回）+ly(音似lie)→他回家后倚靠在沙发上，一会儿就躺下睡着了→依靠，依赖","","联想：）com-（所有）+pens（钢笔）+-ate（动词后缀）→他弄坏了我所有的钢笔，理应“补偿”我。","","","","联想：de-（表否定）+sert（音似“塞它\")→弟弟把塞住它的东西取出来“抛弃”掉。PART01）词以群记·抓核心","构词：in-(向内）+sert(加入)→插入Insertthekeyinthelock.将钥匙插入锁中。","构词：sec（切）+-tion（名词后缀）一切开的部分→部分；部门","联想：de-(往下）+tect(音似“探个它”)→钻探工人往井下探测，是为了“查明”地下有无石油层。","","","联想：）pro-（提前）+tect（音似“探个它\")→他提前把路探好是为了“保护”我们的安全。","联想：pro-（提前）+test（考试）→学生们“反对”提前考试。；构词：）con-（一起）+test（检验）→一起来检验敦优敦劣一竞争；比赛词以群记","","","联想：ap-（一再地）+point（指）→老板一再地指派任务→任命；安排；指派","构词：dis-(不）+appoint(指派)→不被(领导)指派→使失望","联想：con-（所有）+text（课文）一作为学生，我们要了解课本上所有课文的写作“背景”。","","","联想：dis-（不）+gu（联想“姑\"）+st（联想street)→姑姑从不在街上吃小吃，她认为那些食物不卫生→厌恶，反感","","联想：trans-（从.….…·到.…...）+mi（音似“妹”)+t(联想“她”)→妹妹和她成为朋友是从传纸条开始的→传输","","","联想：o(形似圆圈）+mit(送)→把圈中的送出去→删除Notasingledetailistobeomitted.任何细节不得遗漏。","联想：）sum（联想sun）+mit（送）→送到太阳上去→最高点","构词：sub-(在下，由下向上）+mit(送)→从下往上送→提交，呈递","","构词：dis-(分开）+miss（=mit,送）→送走，使分开→解雇","","联想：miss（=mit，送）+-ion（名词后缀)→谍战片里，卧底必须想方设法把情报送出去，这是“任务”。","联想：per(每一）+mit(送)→每一个任务都要经过“允许”才能被送出去执行。","","","联想：al(联想all）+low（低的)→这个地区所有的公司都降低了条件，“允许”录用没有工作经验的人。口allowsbtodosth允许某人做某事allow","联想：ad-（一再地）+mit(送）→他要来2这运送货物，一再地说明缘由后，保安最终准许他进入了→准许.·····进入","","联想：com-（所有的）+mit（送）→我“承诺”，我所有的东西都送给你。；对照：该委员会（committee）承诺（commit）会做好分内事。；搭配：commitoneselfto（doing）sth承诺/致力于(做)某事","","联想：）com-（共同）+mit（联想meet）+tee(联想team)→共同开会的一个小组→委员会","联想：so（所以）+1（联想“来\"）+ve（音似“我”→这个问题比较难，所以我来“解决”吧。decideon决定；选定decidetodosth决","","谐音：单词发音类似“思路深”→思路想断的法深的人通常能找到“解决方法”。","构词：re-（表强调）+solve（解决）→下他表现出了极大的勇气和决心。决心解决→决心；解决Ihaveresolvedtoquittomorrow.我决定明","对照：resolvev.决心；解决一resolutionn.定自己处理事情。","联想：de（音似“弟”）+cide（音似“杀的”)→这只鸡是弟弟“决定”杀的。","联想：deter（音似“弟特\"）+min（音似“明\"）+-ation（名词后缀)→弟弟心里特别","谐音：单词发音类似“憨豆”一憨豆先生“处理”问题时状况百出。","谐音：单词发音类似“太抠”→“应付”太抠门的人不大容易。","对照：处理（deal）与自已亲爱的（dear）人之间的问题是需要耐心的。；搭配：agreat,gooddealof大量的","","","谐音：单词发音类似“抠破”→你得把抠破的伤口“处理”一下。","","谐音：单词发音类似“鹰死盯克它”→老鹰死盯着猎物是一种“本能”。148/别抱怨读书苦，那是你去看世界的路。；联想：s（联想“美女\"）+cope（处理）一美女只需要处理职责“范围”内的事务。","联想：）ran（run的过去式）+ge（联想“哥”)→哥哥通常在这个“范围”内跑步。","联想：ar-（一再地）+range（范围)→我能力有限，只能一再地“安排”职责范围内的事务。","","","","","","","对照：famousadj.著名的→famen.词以群记fect相关affection","联想：af-（一再地）+fect（做）→一再地做事会产生一些“影响”。PART01）词以群记·抓核心","","","联想：re-（一再地）+put（放）+-ation（名词后缀）→一再把一个人的名字放到前面，说明这个人“名声”很大。","谐音：单词发音类似“一丝提门”→他很有力气，用一根丝就能把门提起来，很受人“尊重”。","联想：affect（影响）+-ion（名词后缀）一“喜爱”之人的一举一动都会对她的情绪产生影响。","联想：in（里面）+flu（流感）+-ence（名词后缀)→家里的人得了流感，肯定会对其他人也产生一些“影响”。","","联想：im-（=in,进入）+pact（音似“拍个他”)→他写作业时，妈妈突然走进房间里面拍他，吓了他一跳，“影响”到了学习。","构词：in-(进入）+fect(做)→病菌进入身体做(坏事)→传染；使感染","","","联想：im（联想I'm）+mune（联想“木讷”)一我是个木讷的人，反应慢，对别人的攻击是“有免疫力的”。","构词：ef-（向外）+fect(做)→做出来的事会产生一些“影响”。","构词：effect（影响；效果）+-ive（形容词后缀)→有影响的；有效果的","联想：con-（所有的）+se（联想see）+quence(联想queen)→所有人都看到女王的真面目了，这一行为引发了严重“后果”。","","联想：）se（联想see）+quence（联想queen)一他要见女王必须按“顺序”排队。","","","","","谐音：单词前半部分发音类似“芭蕾”→体应对压力的能力。（山东2020)芭蕾舞者的“平衡”感特别好。beefficientin（doing）sth在（做）某事方","","联想：para-（旁边）+llel（联想“e和","联想：para-（旁边）+de(联想“的”)一我旁边的同学喜欢“炫耀”成绩。","谐音：单词发音类似“一飞身他”→别人爬楼梯来上课，他一飞身就上来了→效率高的","谐音：单词发音类似“歇费心他”→他一刻也不停歇，费心做这件事，因为他想做得足够好一充足的，足够的日益努力,而后风生水起。/151","联想：art(i)（艺术）+fici（音似“费心\"）+-al(形容词后缀)→艺术是人费心创造出来的→人工的，人造的Thestoneisnatural，notartificial.这块石","联想：pro-（提前）+fici（音似“费心\"）+-ent(形容词后缀)→你提前费心准备考试，达到了“熟练的”程度。","对照：大多数塑料（plastic）制品可以持续(last)使用。","构词：fac（=fact，做）+-ility（名词后缀)→方便做事的东西→设施，设备Recyclingfacilitiesareprovided.提供回收设施。","谐音：单词发音类似“放颗心”→放心吧，你身体内的各器官“功能”良好。","对照：我的角色（role）就是在台上滚(roll)来滚去。","谐音：单词发音类似“一块布”→古代饭馆里的店小二会随身“配备”一块抹布。","构词：equip（装备，配备）+-ment（名词后缀)→装备，配备；谐音：单词发音类似“土哦”→快看门口那些土哦，赶紧拿个“工具”把它清理掉。","联想：in（里面）+s（音似“似\"）+tru（联想true）+ment（音似“妹她\")→里面好似","","谐音：单词发音类似“拆台”→大家不喜欢和他“聊天”，因为他总是喜欢拆台。","联想：c（音似“可\"）+laim（联想“拉妹”）→姐姐“声称”可以拉住妹妹，不让她乱跑。","联想：）mate（伙伴）+ri（联想“日”）+al；联想：all)→我的伙伴每日都去收集产品“原料”，而我负责加工。","谐音：单词发音类似“海摸”→他赶海的时候，在海里摸到一把“锤子”。扩predict","构词：ex-（往外）+claim（声称)→呼喊","构词：pro-(在前）+claim（声称)→在前面声称→宣布别怕输不起，一切来得及。/153学丞·晓艳英语|专升本英语你还在背单词吗","","","","联想：pro-（提前）+nounce（说）→在讲单词前，我们提前说一下它的“发音”。","","","","构词：Ddict（说）+-ion（名词后缀）+-ary(表示场所)→存放措辞的地方→字典，词典■154/唯有行动才能解除所有的不安。","联想：in（在·….…·里面）+dex（音似“德克士”)→他在德克士里看到了菜单上的“索引”。","构词：pre-(在前）+dict(说)→预言","","谐音：单词发音类似“阿哥优”→阿哥很优秀，他喜欢参加“辩论”赛。","构词：argu(e)（争论；辩论）+-ment（名词后缀)→争论；辩论；谐音：单词发音类似“弟死卡死”→弟弟WBXOM死死地卡住那道门，不让无关者跑进会议室打扰大家的“讨论”。","联想：docu（音似“捣鼓\"）+men（联想4“门\")+t(联想“他\")→他每天在门里面捣鼓“文件”。","谐音：）单词发音类似“飞蛾死”→飞蛾扑","谐音：单词发音类似“飞蛾”→有的人看见飞蛾会“害怕”。","联想：fi（联想“飞\"）+le（联想“了\")→他保存的“档案”不翼而飞了。","","谐音：单词发音类似“怕了”→看到那“一堆”待处理的文件，我都怕了。","谐音：单词发音类似“捞个”→他在河里捞了个“原木”。","对照：这部电影（film）里面的妹妹（m）演戏充满（fill)了感情。；谐音：单词发音类似“非我”→“偏爱”他的人非我莫属。；对照：我更喜欢(favour)这种味道(flavour)。","对照：花(flower)粉多为粉状物，像面粉(flour)一样。","谐音：单词发音类似“扑的”→她化妆时往脸上扑的是“粉”。156/逆风的方向，更适合奋力飞翔。","谐音：单词发音类似“浮楼”→湖水停止“流动”,水面上浮现出一栋楼的倒影。","","","联想：fl(联想“飞流\")+oo（形似水翻滚）+d(联想“的”)→“洪水”来临的时候，滚滚水流从远处飞奔而来。","谐音：单词发音类似“泼”→大雨下得就像泼下来一样→倾泻","联想：fl(联想“飞来\"）+at（在)→一只小鸟飞来落在平地上→水平的Myflatisontheeighthfloor.我的公寓在八楼。","","","联想：sim（联想“四妹”）+ple（音似“剖”)→四妹学医，她觉得解剖课是很“简单的”。","","","联想：free（自由）+ze（联想“泽”)→他","联想：fro(联想frog）+st（联想street)一青蛙上街遇上了“霜冻”天，身上结满了“霜”。","","联想：ta(联想“她\")+me(我)→我曾是-个桀骜不驯的人，遇见她之后就被“驯服”了。","谐音：单词发音类似“外婆”→冬天外婆总是用“围巾”“包”着头，防止受风寒。","谐音：单词发音类似“头”→她洗完头发，在头上包了条“毛巾”。219个主词56个扩展词","构词：im-(进入）+port(港口；运)→运入港口→进口","","构词：Dex-（往外，出）+port(港口；运）→口日↑1口换丑","","联想：）port（音似“泡它”）+-able（形容词后缀)→她减肥时吃的冲泡代餐都是“便携式的”。","联想：sup-（=sub,在下）+port(港口）→港口下面有很多木桩在“支撑”。；搭配：insupportof为了支持","构词：pass(通过）+port（港口）→通过港口时需要的证件→护照","联想：com-（所有的）+pass（通过）→所有人一起通过沙漠，需要“指南针”。","","","联想：com（联想come）+b(联想“不\")→你来不？来“梳”头。","构词：trans-（从…....到.....）+port（港口；运)→从一个港口运到另一个港口→运输","","联想：）trans-（从......到.....）+late（晚）→“翻译”会使双方的信息传递晚一些到","","","联想：trans-（从.…...到..….）+it(它）一把它从这“运送”到那。","","联想：）trans-（从.…....到….….）+fer（音似“佛”)一唐僧师徒把佛经从西天“转移”至大唐。","构词：trans-（从….…到.….）+form（形式)→从一种形式到另外一种形式→使改变形态","","联想：for（为了）+m（联想“妈”)→为了妈妈，“形式”上也得过得去。","构词：form（形式）+-al（……的）→形式上的","联想：casu（联想“卡苏”，人名）+-al（形容词后缀)→卡苏是个外国人，穿衣风格是很“随便的”。","构词：plat（=flat,平的）+form（形式；形状)→平台；站台","构词：re-（再）+form（形成；形式)→再形成(新形式)→改革","联想：per（每）+form（形式）→艺考生面试时要求每种形式都“表演”一遍。","","对照：informationn.信息→informv.","构词：con-（共同）+form（形式）→使形式统一→遵守；顺从;相一致","构词：uni-（统一）+form（形式）→统一形式的（衣服)一校服；制服；统一的","","","","","","","联想：re-（重复）+quest(音似“快死他\")→百姓一再“要求”快速处死这个大贪官。；构词：re-（重复）+quest(寻找，追求)→重复地寻找或追求→要求，请求requestforsth/todosth要求；请求","联想：a（一）+ppeal(音似“皮\")→志愿者在太阳下“呼吁”人们环保，脸被晒得蜕了一层皮。；搭配：appealto呼吁；吸引；联想：现在学习的词汇位于，也就是第七“单元”。","联想：k(联想“开\"）+not(不)→绳子打了“结”，解不开。","搭配：indemand需求大demandfor...对.....的需求demandtodosth...要求做某事","构词：re-(重复）+quire(=ask)→重复询问→需要;要求","","构词：in-（入）+quire（询问）→进入询问状态→询问；调查","","谐音：单词发音类似“问”→你问也是“徒劳的”，不会得到答案。；搭配：invain徒劳，白费Alltheireffortswereinvain.他们所有的词以群记","","构词：im-（否定前缀）+medi(a)（媒介）+-ate(形容词后缀)→不需要媒介的→直接的","","","联想：ac-（一再地）+quire（询问)一→经过一再地询问，他最终“得到”了答案。","","","联想：inter-（中间，在·..…·之间）+media（媒体)+te(联想“特\")一在中间的媒体，不是特别好也不是特别差一中间的；中等的","构词：inter-（在·…...之间）+nation（国家)+-al(形容词后缀)→在国家之间的一国际的","","","构词：inter-（在·….……·中间）+ven（e）（=tocome,来)→来到.…..中间→干预，介入","","","","","","联想：inter-（中间）+pre-（提前）+t（联想“他”)→我们谈话时，提前让他在中间进","","联想：inter-（中间）+val（音似“我\")-我到达的时间在他俩中间一间隔","构词：inter-（在·………中间）+rupt（=break,断裂)→在中间断裂→使中断；打断","构词：bank(银行）+rupt(断裂)→银行(资金链)断裂→破产的","构词：cor-（一起）+rupt(断裂)→（内脏等)都断裂了→腐败的","","构词：ab-（离开）+rupt(断裂）-断裂开来→突变→突然的要努力去更远的地方，见更亮的星星。/163学丞·晓艳英语|专升本英语你还在背单词吗","构词：down（向下）+load（加载）→向下加载→下载","","","对照：）Internetn.因特网，互联网→net","","谐音：）单词发音类似“老的”→一个老人背负了太多压力→负载164/心无旁龄才是对自己最负责的表现。","","构词：inter-（在·….…中间）+act（行动；起作用)→在中间起作用→相互影响，相互作用interactwith...与.…..….互动；与..….相互","","构词：inter-（互相）+view（看）→面对面互相看→面试；采访","","构词：rc-（向后）+port（运）一向后方运送处都是游客。(消息)→报道词以群记","","","","","","","谐音：单词发音类似“姨拿夫”→阿姨把她丈夫的书都拿来了，“足够”大家看了。","","","联想：be(是）+long(长时间的)→长时间都是他的东西，可以看作是“属于”他的。","","对照：strongadj.强壮的→strengthn.连续的","","构词：strcngth(力量）+-cn(使)→使有力量→加强常常访问这个国家。","","搭配：asusual像往常一样；照例口continuedoingsth继续做刚才没有做完","","","联想：fre（联想free）+qu（联想“去\"）+ent(联想enter）→他们可以免费进出公园，所以经常去→频繁的；经常发生的","","谐音：单词发音类似“有我”→我通常都在你身边，不管发生什么事都有我→通常的我照常要一杯咖啡和一个蛋糕。","联想：me（音似“米\"）+an（一）一我只是一颗小米粒，“意味着”我是个小人物。","","","联想：mean（意思是）+time（时间）→“在此期间”的意思就是“在…····时间之内”。","","联想：men（人）+u（形似一个张着嘴的人)→这几个人看“菜单”的时候馋得张着嘴巴。","联想：bi-（两）+Il(联想“两张薄纸\")→我收到两页“账单”。PART01）词以群记·抓核心","谐音：）单词发音类似“弟洗”→弟弟经常洗“盘”子。","谐音：单词发音类似“我洗”→我把所有的碗都“洗”干净了。","谐音：单词发音类似“咖啡”。","对照：这位30（thirty）岁的美女（s)渴望(thirsty)回到18岁。","对照：drinkv.喝，饮一drunkadj./n.","","","","谐音：单词发音类似“维他命”→维他命是“维生素”的旧称。","谐音：单词发音类似“地里射死”→这个猎物是他在地里射死的，他要回家做一顿“美味的”午餐。","谐音：单词发音类似“输个”→她跟他打赌，输了个“糖”。","","对照：付出汗水（sweat)，才能收获甜蜜的(sweet)果实。","","对照：黄油（butter)香，咖啡苦（bitter）。","搭配：abit有点儿，相当","联想：ta（联想“他\"）+st（联想street）+e(联想eat)→他一边逛小吃街，一边“品尝”各种美味。","对照：太小的（small)东西拿不起来，可以趴下去闻一闻(smell)。","谐音：单词发音类似“好比”→我有很多“嗜好”,例如(好比)爬山。","联想：fre(联想“夫人\")+sh(音似“洗\")-》夫人正在洗“新鲜的”蔬菜。Let'sgooutandgetsomcfreshair.咱们出","构词：rc-（回，重新）+fresh（精力充沛的)→使回到精力充沛的状态→使恢复精力","","","对照：这个瘦弱的(thin)女孩戴着厚厚的（thick）眼镜，思考（think）自己最近为什","谐音：单词发音类似“死”→方言，指东西怎么拽都拽不开，像乱麻一样稠密→稠密的","","","联想：gen（联想“跟\"）+t（联想“他\"）+le；联想：“了”)→他是个“温和的”人，所以我跟他成了好朋友。；对照：温柔的（gentle）男人（man）叫绅士(gentleman).扩","","联想：演讲开篇常用“Ladiesandgentlemen(女士们，先生们）”。","谐音：单词发音类似“疼的”→别人稍微碰他一下，他就喊疼→脆弱的","对照：我们喜欢躺在柔软的（soft)沙发(sofa)上。若你决定灿烂，山无遮海无拦。/169学丞·晓艳英语|专升本英语你还在背单词吗","联想：he(他）+al(联想all)+-th（名词后缀)→他都好了，恢复了“健康”。","","","构词：well（好的）+being（存在；生命）→健康；安乐","谐音：单词发音类似“牛吹神”→“营养”品再牛也不能被吹成神药。","谐音：单词发音类似“扑肉疼”→狼扑向肉（猎物)，突然肉疼，可能是缺乏“蛋白质”。170/用选择和努力去惊艳时光。扫码听录音","对照：吃蔬菜（vegetable）的人，即素食者（vegetarian)。","搭配：befitfor适合于befittodo适合做fitin（with）符合；适应口fiton试穿；装上，安上口keepfit保持健康","联想：ex（e)-（往外）+r（联想“人\"）+cise→小R每天一个人出门“锻炼”。用exercise作“锻炼”讲时，为不可数名词；作“练习；体操\"讲时，为可数名词，且常用复数形式。","","","联想：sui（音似“素”）+t（联想“套”）→他穿着一套很素的“套装”。词以群记“疲惫”相关","","","对照：我每天上班都打领带（tie)是很累夜,我抬头发现整个天竞是一片星海。（山的(tired)。PARTOD","构词：）suit(适合）+-able(形容词后缀）-合适的","对照：形近词suit，同音词sweet一这套(suite）漂亮的家具上摆放着一些适合(suit)饭后吃的糖果（sweet）。","联想：）en-（使..….）+tire（劳累）→什么使他如此劳累？他做了“全部的”工作。","","联想：re(字母音似“阿姨\")+tire(劳累）→阿姨累了，不能工作了，要提前“退休”。","","联想：lei(联想“累\"）+sure（的确）→如果你的确累了，就找个“空闲”时间放松一下。","谐音：单词发音类似“累”→“下蛋”很累。layaside把…...·搁置一旁；留存laydown放下口layoff解雇，下岗词以群记","对照：月亮（moon)在移动（move）。","对照：）下蛋（lay)累了就躺下(lie)。；搭配：whitelie善意的谎言","谐音：单词发音类似“费个事”→把这个机器“修理”好非常费事。；搭配：fixup修理mobilemove相关remote","","构词：re-（=off）+move（移动）一移开；排除Firstyoumustremovedthelids.首先，你得把这些盖子移开。","构词：mot（=movc）+-ion（名词后缀）一运动；移动","构词：mot（=mov，动）+-ive（名词后缀)→使你动起来的念头→动机；对照：他的动机（motive）是想让你行动(move)起来。0Ifullyunderstandyourmotives.我完全理","构词：motiv(e)（动机）+-ate（使)→使2:有动机→激发；激励Howshouldyoumotivateyourself？你应该","构词：）mob（=mov，动）+-ile（形容词后缀)→可移动的；联想：“摩拜”单车mobike，即由mobilebike而来。","构词：）e-（出）+motion（移动）→从内心移动（表达)出去→内情外露→情感；情绪PART01","","对照：他拿比例（ratio)作依据，是很理性的（rational）。","","谐音：单词发音类似人名“瑞秋”→瑞秋写文章注重核实“比例”。3；搭配：theratioofAtoBA与B的比率","构词：re-（向后）+mote（=move）→往后移动一遥远的；远程的","构词：pro-（向前）+mote（=move）一>往前移动一促进,提升","","联想：“扑他”)→小妹妹一看到哥哥，就立即扑向他→立即的","","联想：）bar（条）+e（字母音似“姨\")→木条划破了阿姨的衣袖，使她露出了胳膊一裸露的","","","","","联想：bar（条，棒）+gain（获得）→买东西时，他跟老板“讨价还价”，用木棒换得了一个“便宜货”。","联想：na（联想“那\"）+ked（联想“磕的”)→那磕到的伤口要保持“裸露的”状态。；构词：bar（r）（棒）+-ier（名词后缀）一用木棒做的东西→障碍物Thebarrierskeptthecrowdback.障碍物拦住了人群。","联想：fen(联想“粉\"）+ce（联想“侧\")→我在粉刷一侧的“栅栏”。","联想：em-（=en-，使）+bar（r）（棍子）+ass(屁股)→妈妈拿着棍子，追着他打，他很尴尬→使尴尬","","","","","","联想：per（每一）+suade（音似“碎的”)→妈妈每一天都在碎碎念，“劝说”我好好学习。；搭配：persuadesbtodosth说服某人做某事","联想：in（里面）+du（联想“毒”）+ce（音似“死”)→他“劝诱”我把家里的害虫毒死。","联想：de(音似“弟\"）+serve（服务)一弟弟觉得为家人服务理所应当→应受，应得","构词：pre-(提前）+serve(保留)→保留；联想：scrvant最初是俘虏中“保留下来”(serv)不杀“的人”(-ant），为胜利者服务→serv(e)服务；保留","联想：re-（再）+serve（服务）→想再次接受该酒店的服务，需要重新“预订”房间，这样它才会为你“保留”房间。","","联想：con-（所有人）+serve（服务）一我为你们所有人服务，要“保存”些食物。；构词：con-（完全）+serve（保存）一保存","","构词：ob-（表方向）+serve（服务）→朝着一个方向为别人服务，要“观察”对方的需求，“遵守”对方的规定。","","","构词：ob-（表方向）+tain（=take，持有)→朝着某个方向拿着→获得，得到","联想：at-（一再地）+tain（=take)→他“获得”了喜欢的东西，一再地拿着。","","","联想：enter（进来）+tain（=take)→他进来就一直拿着麦克风唱，只顾“娱乐”自己。","","联想：main（主要的）+tain（持有)→我们的生活主要是靠他拿钱“维持”的。","","构词：sus-（下面）+tain（持有）一从下面保持着→维持；支撑","","构词：con-（所有）+tain（=take)→把所有东西都拿着→包含；容纳","","构词：rc-（回，重复)+tain(持有，保持)-保持；保留列","","","谐音：单词发音类似“泰迪”→他的那只泰迪犬是“整洁的”。","谐音：单词发音类似“你特”→你穿得特别整洁→整洁的","","联想：re-（重复）+main（主要的）一重复成为主要的人，即“保持”不变。","","构词：clar（=clear，清楚，明白）+-ify（使···化）→澄清，阐明","构词：ex-（出来）+plain（平的→清晰的)→清晰地说出来→解释","","谐音：单词发音类似“打死它”一使劲拍打身上的“灰尘”。","","","","","联想：ru(联想“入\"）+bb(联想“爸爸”)+i(我）+sh（联想“收\")→入口处有“垃圾”，爸爸让我收拾了。","","","联想：gar（音似“尬\"）+bag（包）+e一他很尴尬地打开包，里面都是“垃圾”。","谐音：单词发音类似“哦佛”→哦，别担心，千佛山上的佛不可怕→可怕的","谐音：单词发音类似“胎若爆”→出门旅4行前，如果轮胎突然爆了，那真的很“糟糕”。modification","联想：《江南Style》这首歌展示了独特的“风格”。","","联想：ty(联想“他\"）+pe(联想“拍\")一他拍照的“类型”多样。","","谐音：单词发音类似“怕疼”→怕疼就不要再往身上文“图案”了。","","","谐音：单词发音类似“模的”→模式；方式180/生来再平凡，也是限量版。","","联想：模特在T台上走路的速度是“适度的”。","","联想：）mod（联想mode）+-est（联想“最”→做人最好的模式是“谦虚的”。；联想：a（音似“爱”）+tti（音似“踢”）+tu(联想“吐\"）+de（音似“的\")一他爱到处又踢又吐的，这说明他的“态度”有问题。","","对照：attitude态度→人生的态度(attitude)决定了人生的高度（altitude）。","谐音：单词发音类似“嗨”→他喝酒喝嗨","","","","搭配：besimilarto与......相似IwishIcouldswimlikeafish.我但愿能像鱼那样游泳。","","","","","","","联想：in-（不）+different（不同的，有差异的)→他觉得这件事和他想的不会有什么差异，所以露出一副“冷漠的”表情。","","联想：re-（重复）+sem（联想same）+ble→重复同样的→像；看起来像","","","构词：a-(表加强）+like(像)→相似地","","","联想：lo（联想“姥”）+cate（音似Kate，人名)一姥姥要找凯特，让我帮她“定位”。","","联想：）ad-（一再地）+dress（裙子）→她一再地在网上买裙子，需要填写邮寄“地址”。","对照：演讲(speech)是在一群人面前讲话(speak)。","","联想：te(联想“特\")+（r)ri(联想“日\"）+fic(音似“非可”\")→在这个特别的日子里，我非提不可的就是大家做过的“了不起的”事情。","构词：wonder（n.惊叹）+-ful（形容词后缀)→令人惊叹的","","联想：）bri（联想bright）+llian（联想“脸”）+t(联想“他”)→他“明亮的”脸上映着光。","联想：br（联想“不让\"）+i（我）+gh（联想“规划”）+t（联想“他”)→他是个“聪明的”孩子，很自立，做什么事情都不让我帮他规划。","","谐音：单词发音类似“闪”→天空中打闪的时候会“发光”。","构词：sun（太阳）+shine（光亮)→阳光","联想：po（音似“抛”）+lish（音似“历史”)→文学家为历史“抛光”，美化历史。","构词：）extra（额外的；超过）+ordinary（一般的）→超出一般的→非凡的；不平常的","联想：ex-（往外）+tra（音似“戳\")→往外戳，把“额外的”东西赶出去。","构词：out（外面）+stand（站）+-ing（形容词后缀)一站在外面的一突出的","联想：ma（联想“妈\"）+gni（音似“哥你\"）+ficent(音似“飞身\")→妈妈、哥哥和你都飞身进入“宏伟的”殿堂。；谐音：单词发音类似“妈我乐死”→看那部“极好的”喜剧片时，妈妈和我都很快乐。","对照：小时候觉得父母（parents)是无所不能的超人，祖父母（grandparents）则是比父母更大的(grand)父母。It'snotaverygrandhouse.这房子并不是","联想：ex-（出去）+cellen（音似“赛了\"）+t(联想“他”)→他出去参加比赛了，说明他是个“优秀的”学生。","对照：有个女孩站在山顶（peak)大声说话(speak)。","谐音：单词发音类似“头部”→头部就是人体的“顶部”。","","","联想：c（音似“可\"）+row（排）+d（音似“的”)→一排一排的人，可多了→人群；谐音：单词发音类似“抬头”一你一抬头就能看到“标题”。","构词：en-（使）+title（标题；头衔）一使··有标题头衔→给··…命名；给··权利","","谐音：单词发音类似“费”。","","","联想：me(我）+ss（音似“死”)→我回到家看到一堆“杂乱”的文件，烦得要死。","","","","对照：numbern.数字→numerousadj.","联想：a（一）+bund（音似“帮的\"）+ant(蚂蚁)→像蚂蚁似的一大帮→大量的","谐音：单词发音类似“马蹄跑”→大草原上的马匹数量众多，周围都是奔跑的马蹄声→数量多的","构词：multi-（许多的）+ply（层；折叠）→许多层叠在一起→成倍增加","","","谐音：单词发音类似“死他”→“主人”做的饭太咸了，快死人了。Beijing","联想：host（主人）+（t)i(联想“踢\"）+le；联想：“了”)→主人踢了他一脚→敌意的","","","","谐音：单词发音类似“马斯特（人名)”→马斯特是这匹马的“主人”。","","谐音：单词发音类似“盖死它”→庭院里长了许多杂草，我用新鲜的泥土盖死它，并打扫干净迎接“客人”。","构词：mechan（=machine）+-ic（表示人的后缀)→修机器的人→技工；机械师","","谐音：单词发音类似“泰克尼克”→泰克认为泰坦尼克号发生事故的原因之一是建造“技艺”不成熟。","","谐音：单词发音类似“坦克恼了技”→制造坦克太苦恼了，需要“科技”。","","","谐音：单词发音类似“爱抵他”→他在“编辑”一本关于爱国抵抗侵略的故事书。","","","","谐音：单词发音类似“拷贝”。","联想：s（联想“蛇\"）+kill（杀死）→蛇杀死猎物需要“技巧”。Cooking","联想：p（联想“派\"）+r（联想“人\"）+in（音似“印”）+t(联想“它\")→派人印它→印刷","谐音：单词发音类似“一休”→聪明的一休很会解决“问题”。","谐音：单词发音类似“提漱”一他拿出一提“纸巾”，准备去洗漱。","联想：phe（音似“飞\"）+no（不）+men","对照：让某本书面向公众（public）就是惩罚某人让它出版(publish)。","","","","","谐音：单词发音类似“怕你失”→妈妈怕你迷失了自己，要严格管教你一惩罚","","谐音：单词发音类似“怕个”→上课“准时的”人不怕迟到出。你的努力,终将成就无可替代的自己。/189学·晓艳英语！专升本英语你还在背单词吗","对照：小说（novel）更新需要创新(innovation)。","谐音：单词发音类似“飞可神”→这部“小说”中的人都会飞，可神奇了。","","谐音：单词发音类似“姐能”→姐姐很有能力，自己主办了一个“期刊”。","","谐音：单词发音类似“抓妈”→他一下抓住了妈妈，场面充满了“戏剧性”。","构词：drama（戏剧）+-tic（形容词后缀）→戏剧（般）的→戏剧常用夸张手法→巨大的；引人注目的","","谐音：单词发音类似“端着弟”→哥开端了弟弟一脚，导致了一场“悲剧”。It'satragedythathediedsoyoung.他英年早逝，这是一大悲哀。","构词：dis-（表否定）+aster（=star）→以前的人认为，星位不正预示着可能有","联想：fa（联想“发”）+mi（联想“米”）+ne（联想“呢”)→这里闹“饥荒”了，政府在","","联想：come(来）+dy(联想“电影\")→弟弟来看的电影是一部“喜剧”","联想：op-（表示方向）+e（字母音似“姨\"）+ra(联想“\")→那边的阿姨着要唱“歌剧”。；对照：他做手术（operate）后会听歌剧(opera)放松一下。","谐音：单词发音类似“see娜妈”→我在2“电影院”看见娜娜的妈妈了。gotothecinema去看电影","对照：我们市中心（centre）有个戏院(theatre)。","","","联想：con-（一起）+cer(联想“侧耳\"）+t(联想“听”)→“演奏会”上，观众一起侧耳倾听优美的音乐。","联想：liter（联想litter）+a（一）+ture；联想：true)→有一些不好的“文学作品”的内容真的有点像垃圾。；构词：liter（=letter）+-ature（名词后缀）→由字母组成的东西→文献；文学（作品）","","","谐音：单词发音类似“李特弱”→李同学的英语基础特别薄弱，只能按字面意思翻译→字面意义的","","构词：class(等级）+-ic（后缀)→最优秀的；经典作品","","","联想：）dc（音似“弟\"）+f（联想“飞”）+asregards关于，至于regard...as把....cnd(最后)→弟弟飞奔过来“保护”我们，并","","","联想：de-（表加强）+fence（栅栏)→加强栅栏就是为了做“防御”。","对照：）他经常（often）冒犯（offend)别人。","","","","联想：re(字母音似“阿姨\"）+gard(联想guard)一阿姨向卫兵致以“问候”。她自己是一个音乐家。扩","","","联想：）guar（联想guard）+ant（蚂蚁）+ee(形似两只眼晴)→蚂蚁哨兵瞪着两只小眼睛，“保证”会完成任务。","搭配：promisetodosth承诺/答应做某事","联想：）com-（所有）+promise（承诺）→他“妥协”了，承诺把所有东西都给我。","","联想：）con-（所有的）+quer(音似“克\")一所有的都攻克了→征服","联想：）dec（音似“弟可\"）+la（联想，（，是）+（布”他可算拉住阿姨了。","","联想：de（音似“弟”）+liver（肝脏）→弟弟的肝脏配型成功，正在“传送”中。","","联想：de（音似“弟\"）+sir（先生）+e（联想“鹅”)一弟弟“渴望”先生讲鹅的故事。","","谐音：单词发音类似“一哥”→很多人都渴望成为某个行业的“一哥”→渴望的；搭配：beeagerfor/todosth渴望做某事","谐音：单词发音类似“凯恩”→凯恩是英格兰著名足球运动员，球迷渴望见到他上场→渴望的","谐音：单词发音类似“恨他”→对于他的不文明行为，我们表示很“厌恶”。","联想：de（联想“弟\"）+cade（音似“刺的\")→小时候弟弟在他脸上刺（抓）了一下，“十年”后疤痕还在。","","联想：de(音似“弟\"）+p(联想“扑\"）+","联想：ar-（一再地）+rive(联想river)→一再地来到河边→到达用表示“到达（某地）”可用arriveat或arrive","","联想：th（r）（联想three）+rive（联想river）→三河交汇的地方经济比较“繁荣”","谐音：单词发音类似“噢瑞金”一噢，江西瑞金是长征的起点一起源；源头","谐音：单词发音类似“瑞金”→瑞金是江西的一个“地区”。","","对照：这盆植物的根（root)腐烂（rot）了。","谐音：单词发音类似“巢丝”→巢丝（将蚕茧抽出蚕丝的工艺)起源于中国→来源，源头","联想：re-（重复）+source（源头)一重复地寻找源头是需要“资源”支持的。要么出众，要么出局。/195学丞·晓艳英语|专升本英语你还在背单词吗","联想：com-（所有）+mand（音似“慢的”→所有速度慢的车都在听他“指挥”。","","联想：di（联想“弟”）+re（字母音似“阿姨\"）+ct（音似“克他\")→弟弟很调皮，只有阿姨能克制得了他，并把他“管理”得服服帖帖。","","构词：direct（管理，指导）+-or（表示人的后缀)→承担管理、指导角色的人→负责人196／没有什么比今天的坚持更重要。conductor","构词：direct（给....…·指路；指导）+-ion（名词后缀）→方向，方位；指示","对照：这条街道（street）是笔直的(straight)。","谐音：单词发音类似“我体考”→我参加体育考试时，身体是“直立的”。","联想：gui(联想“贵\"）+de(联想“的\")→有些“导游”的收费还是很贵的。","","","","","","","","","联想：since（自从）+re（字母音似“阿姨”)→自从遇见这位阿姨，这个小孩变成了一个“真诚的”人。","","对照：弗兰克（Frank）是一个直率的(frank)孩子。","联想：hone（联想honey）+st（联想street)→街上卖蜂蜜的老板是个“诚实的”人，大家都爱买他的蜂蜜。","谐音：单词发音类似“咖啡等她”→他非常有自信心，在咖啡厅里喝着咖啡等她的好消息→自信的","","","","谐音：单词发音类似“他服”一他很佩服你熬过了那段“艰难的”日子。","","联想：har(联想hard）+sh（音似“事\")→艰难的事→严酷的Hereceivedsomeharshcriticism.他受到了严厉的批评。","联想：hard(困难的）+ship(船)→他乘船经历了一段非常困难的旅程→艰难，困苦Heissufferingeconomichardship.他正处","谐音：单词发音类似“辱的”→侮辱别人的人是“粗鲁的”。","谐音：单词发音类似“可辱德”→他“粗俗的”行为可真是有辱品德。","谐音：单词发音类似“肉”一这些肉是“生的\"，不能吃。Don'teatrawmeat.不要吃生肉。","对照：野猪（boar)发出咆哮（roar)声。","联想：sel(联想sell）+fish（鱼）→昨天3那个卖鱼的人很自私→自私的；谐音：单词发音类似“俺可笑死”→俺可要笑死了，因为俺一点也不焦虑→焦虑的","","","联想：ner(联想“奶\"）+vou(音似“我\")+s（音似“死\")→奶奶和我快要紧张死了→易紧张的","对照：照顾病人（patient）要有耐心(patience)。学丞·晓艳英语|专升本英语你还在背单词吗真","","谐音：单词发音类似“陪生死”→能一直陪着你、生死不离的人，一定很有“耐心”。","","谐音：单词发音类似“陪死”→他的爱人在他人生的每一“步”都陪着他，直到死去。","谐音：单词发音类似“批死”→他很“平静”地接受了我的严厉批评。atpeace处于和平状态holdone'speace保持沉默口inpeace安静地；和平地口make","","联想：harm（伤害）+on（联想no）+y；联想：you)→你与大家“和谐”共处，没人会伤害你。200／窗外有风景，笔下有前途。inharmony（with）（与…..…·）协调一致","","","联想：silen（联想“四轮\"）+t（联想“他”)→四轮车载着他行驶在“安静的”乡间小路上。；搭配：keepsilent保持沉默","","谐音：单词发音类似“服了”→我真是服了，自己竟然像个“傻瓜”一样被“愚弄”了。","构词：fool（傻瓜）+-ish（有·….…·性质的)一愚蠢的，傻的","联想：p(联想“趴\")+ride(骑)→小男孩认为能趴在马背上骑马是很值得“骄傲”的事情。；搭配：takepridein以....为傲活力。","搭配：bcproudof为….….而感到自豪Iamproudofmychildren.我为我的孩子们","谐音：单词发音类似“吓”→她是个“胆","谐音：单词发音类似“俺哥锐”→俺哥眼神锐利，好像生气了→生气的","谐音：单词发音类似“俺哥”→俺哥生气了→愤怒，怒气","谐音：单词发音类似“俺奶鸡”→俺奶奶还能抓住鸡，说明她“精力”旺盛。","","谐音：单词发音类似“喂个肉丝”→他喂小狗吃肉丝后，小狗的状态是“精力充沛的”。","联想：）dy（联想“大雁\"）+na（联想“拿”）+mic（音似“麦克\")→大雁只要拿着麦克风走上讲台，就会变成“充满活力的”","谐音：单词发音类似“费油”→汽车费油，即消耗很多“燃料”。","对照：他的歌迷（fan）认为他是一个有趣的（fun)人。（just）forfun（只是）为了玩乐havefun","谐音：单词发音类似“发泥”→年底奖金发泥？搞笑吧→好笑的","","谐音：单词发音类似“瑞迪可乐死”→瑞迪“可笑的”样子把我逗乐了。","对照：当你享受（enjoy）一件事的时候，一定是高兴(joy)的。toone'sjoy使某人高兴的是forjoy因为高兴","构词：en-（使进入某种状态；置于·…..之中)+joy(高兴)→使进入高兴的状态→享受；喜爱；搭配：enjoyoneself过得快乐enjoydoingsth喜爱做某事","","联想：hand(手）+-some(形容词后缀）→“好看的”事物会令人想伸手去摸。","联想：pr（联想“仆人\"）+e（字母音似“姨”）+tty（音似“忒\")→那个仆人阿姨忒漂亮了→漂亮的Youlooksoprettyinthatdrcss！你穿那件","对照：爸爸（father）相当（rather）厉害。","谐音：单词发音类似“可辱”→认为可以随便污辱他人的人是“残忍的”。","谐音：单词发音类似“不如逃”→他是个“凶残的”人，我们不如快点逃走。","联想：pre-（前）+ss(形似两条蛇)→前面有两条蛇在接受采访，这是一条大“新闻”。","对照：这个精力充沛的（vigorous）人对作息有严格的（rigorous)控制。","联想：wi（联想we）+se（联想“蛇”)→我们没有打草惊蛇，作出了“明智的”决定。扩）wisdom/wizdam/n.智慧，明智","对照：明智的（wise）人一般有较高的智力(wit)。","","谐音：单词发音类似“爸吞”→爸爸小时候很调皮，曾吞下过一颗“纽扣”。","联想：stre（音似“死拽\"）+ss（联想“丝”)→死死地拽着头发丝→他“头悬梁，锥刺股”，始终保持“紧张”的状态学习。","构词：ex-(往外）+press（压)→(把内心的话)往外压→表达","","构词：im-（=-in，入）+press（压）→压进脑海里→留下印象；使铭记204/珍惜时间，把握当下。","","","构词：de-(往下）+press（压)→心理上往下压→使沮丧","","","","联想：o（形似橙子）+ran（跑）+ge（联想“哥”)→哥哥跑步后想吃一个“橙子”。","联想：pa（联想“怕\"）+le(联想“了\")一他“苍白的”脸色说明他害怕了。","搭配：introduce...to...把.....介绍给......","","联想：i（我）+ni（联想“你\"）+ti（联想“提\")+ate(eat的过去式)→我和你总提吃的，于是我们决定“开始”加入餐饮行业。","","","","对照：他们准备午饭（lunch）后发射(launch)一颗卫星。","联想：）ne（音似“你”）+go（去）+ti；联想：“提\"）+ate(eat的过去式）→你去提“吃”方面的建议时，要跟食堂负责人“协商”。","构词：suc-（=sub-,在·...·下面）+ceed（走）→从下往上走→成功","","","构词：suc-（在·....·下面）+cess（走）+-ion(名词后缀)→一个跟着一个走→连续的人(或事物);继任","构词：suc-（在·....·下面）+cess（走）+-ive(形容词后缀）→具有“一个跟着一个走”性质的→连续的","联想：re（字母音似“阿姨\"）+gu（联想“故\")+late(迟到)→阿姨因故迟到，我们得随她的时间调整计划→调节","","","","联想：fa（联想father）+il（联想ill)→他爸爸生病了，不能上班去了→未能（做到)","","","","联想：re-（重复）+le（音似“了\"）+vant（音似“问他”)一我重复问了他好几遍，因为这件事跟他是“有关的”。","联想：re（字母音似“阿姨\"）+late（迟到)→阿姨迟到了，她要向我“讲述”理由，因为我和她之间有“联系”。","","构词：relation（关系）+-ship（表示抽象","","","联想：re-（重复）+mind（大脑）→重复被一艘经过的船救起。地出现在大脑中→提醒；使想起；搭配：remindshofsth提醒某人做某事","构词：mind（头脑，思维）+set（设置）→设置的思维→观念模式；思维倾向","","联想：re（字母音似“阿姨\"）+place（位置)→阿姨“取代”了这个人的位置。","","联想：）re-（回）+s（联想“女孩\"）+cue；联想：cute)→他要回去“营救”那个可爱的女孩。","联想：re(字母音似“阿姨\")+li(音似“立\")+eve(联想“夏娃\")→阿姨见夏娃很难过，立刻来安慰她，“缓解”她内心的痛苦。","","联想：re（字母音似“阿姨\"）+ligion（音似“历尽”→阿姨历尽沧桑之后开始研究“宗教”。","","联想：re（字母音似“阿姨\"）+luctant（音似“拉客志忑”→阿姨刚开面馆，拉客人进来吃面时内心志忑，怕他们是“不情愿的”。","联想：awk（音似“口”）+ward（音似word)→他在很多人面前反复读错一个口的单词，场面是“令人尴尬的”。","对照：我将要（will)帮助你，我是自愿的(willing)。；搭配：bewillingtodosth愿意做某事","","","谐音：单词发音类似“我来替啊”→我是“志愿者”，让我来代替你去完成这项任务。","","联想：）pi（联想“披\"）+on（在上面）+-(e)er(后缀)→披挂上阵的人→先锋，先驱","对照：那个间谋（spy）发现天空（sky）中有神秘的物体。","联想：）a（一）+spect（看）→只看一眼，了解的只是事物的一个“方面”。","联想：re-（重复）+spect（看）→说话时一直(重复)看着别人的眼晴，以示“尊重”。","","","","","构词：ex-（向外）+pect(看)→喜出望外→期待，预料","","","联想：spec（看）+u（字母音似you）+late(迟到)→他看了你一会儿，“推测”出你迟到了。","构词：in(里面）+spect(看)→往里面看→调查；检查","","构词：sus-（下面）+pect（看）→往下面看→怀疑","","","构词：per-(透过）+spect(看）+-ive（名词后缀)→看穿后得出“看法”。","构词：stand(站）+point(点)→立足点一立场；观点心有所期，全力以赴。/209学丞·晓艳英语|专升本英语你还在背单词吗","构词：pro-（向前）+spect(看)→向前看到的→前途，前景","","谐音：单词发音类似“迷你萌”→迷你的东西一般都是萌萌的→最小的","","","联想：pro-（前面）+sper（联想spect）+-ity(名词后缀)→向前看我国的经济，看到的是一片“繁荣”景象。","","","联想：ti（联想“提”）+ny（音似“你”）→这个人能单手把你提起来，因为你体形比较瘦小→极小的Thisisatinyvillage.这是一个小镇。","联想：minu（音似“迷你”→短小）+te；联想：“特”)→一“分钟”特别短，很快就过去了。","","","","","","","联想：衣服上的m码不是middle（中间4的），而是medium（中号的）。等身高的人。","构词：mini（小的）+-ster（表示人的后）→在古代，在皇帝面前自称“小人（微臣）”的人通常是“大臣”。","构词：ad-（一再地）+minister（大.臣）一大臣做的→管理","","","对照：这位市长（mayor)负责该市主要的(major)事务。","构词：secret（秘密）+-ary（表示人的后缀)→处理机密事务并保守秘密的人→秘书","联想：go（去）+vern（音似“我\"）+-ment(名词后缀）→领导派我去县“政府”工作。","对照：）政府（government）就是统治(govern)国家的机关。","","构词：rule(规则）+-(e)r(名词后缀)→制定规则的人；标准化的测量工具→统治者；尺子；谐音：单词发音类似“入了”→他购入了一把“尺子”，把它收进了书包。","联想：poli（联想“魄力\"）+cy（联想“才有”)→有了魄力才有能力将“政策”推行","谐音：单词发音类似“怕我”→他们怕我是因为我有“权力”。","","联想：vi（形似罗马数字VI）+o（形似圈）+lent(lend的过去式）→六个人把他围在圈中间借钱，这是一种“暴力的”威胁。","","联想：）vi（形似罗马数字VI）+o（形似圈）+late(迟到)→六个人在操场跑圈，结果上课迟到了，这“违反”了学校规定。","联想：vi(形似罗马数字VI)+r(形似花)+tue(联想true)→他得到六朵小红花，说明他的“优点”真的很多。","联想：①vi(形似罗马数字VI）+a（形似小乌龟)→六只小乌龟“经由”此处过了河。","联想：sha（联想“山\"）+（1)low（低的）一山下的浅滩水位很低→浅的","谐音：单词发音类似“地破”→地面破了一个很“深的”洞。","","构词：de(e)p(深的）+-th(名词后缀)→深(度)","联想：sha（联想“啥”）+dow（音似“都”)→这啥都没有，连个“影子”都看不见。","联想：hol（联想hole）+low（低的）→“山谷”的低处有一个“空的”洞。","联想：s（联想“蛇\"）+wal(联想wall)+low(低的)→在低矮的墙上有一条蛇，它想要“吞下”那只“燕子”。","","联想：na（联想“那\"）+（r)row（排）→那个人坐在最“狭窄的”那一排。","对照：鲨鱼（shark)有很锋利的（sharp)牙齿。","联想：shap（联想“沙皮\"）+e（字母音似“一\")→这只沙皮狗的“外形”有一点胖。","谐音：单词发音类似“歇了他”一他实在太累了、在“避难所”歇下了。","联想：sha（联想“傻\"）+de(联想“的\")→他一点儿也不傻，知道找个“阴凉处”休息。Let'ssitintheshadeforawhile.咱们在阴凉处坐一会儿吧。","谐音：单词发音类似“塌了”→挖“隧道”","联想：s(联想“蛇”）+lide（音似“来的”)","联想：s(联想“蛇\"）+wing（翅膀）一蛇左右“摆动”，就像要长出翅膀一样。","谐音：单词发音类似“立刻”→此处有危险物，请立刻离开，以防“泄露”发生危害健康。","对照：水龙头(tap)上有个缺口（gap)。们的知识差距很大。扩slippery","谐音：单词发音类似“嗡”→苍蝇扇动“翅膀”时发出“嗡嗡”声。","对照：初级阶段(phase)的短语（phrase)较简单。","联想：s(联想“美女\"）+weep（哭）→美女哭了，因为她不想“打扫”卫生。","对照：这个人对他充满了怨恨（spite)，看到他就吐唾沫(spit)。","联想：s（联想“蛇\"）+p（联想“扑\"）+1(形似1）+it(它)→蛇扑过去，把它的猎物一分为二→分开Splittheappleinhalf.把苹果一分为二。","联想：s（联想“女孩\"）+li（联想“立\"）+p(联想“扑\")→一见面,女孩立刻扑向我，接着“滑倒”了。216/鲜衣怒马少年时,不负韶华行且知。","构词：in-（向内）+cline（倾斜）一（使）倾斜；(使)倾向于","","","构词：de-（往下）+cline（倾斜）→往下倾斜→下降","联想：slo(音似slow）+pe（音似“坡”)→这是个“斜坡”，所以要慢慢爬。","联想：stee（音似“死提”）+p（联想“爬”)→爬这座“陡峭的”山峰时，他快吓死了，一直提心吊胆的。","构词：at-（朝，向；一再地）+tract（拖，拉,拽)→吸引","","","","构词：dis-（分开；表否定）+tract（拖穿过墙壁的噪音。（浙江2023)拉，拽)→分散；使分心；搭配：beabsorbedin全神贯注于...distractsbfromsth使某人从某事物上分心","谐音：单词发音类似“帅死你她”→他很帅，把你和她都“迷住”了。","联想：ob-（表方向）+se(联想“色\"）+ss；联想：“两个美女”)→人们都看向那两个出色的女性，她们让人着迷→使痴迷","","构词：ab-（一再地）+sorb（吸收）→吸收","对照：他用吸管（straw）喝草莓(strawberry）奶昔。","联想：oc-（表方向）+cup(水杯）+y（音似“哎”)→哎！水杯无论朝哪个方向放，都要“占用”我一定的桌面空间。路虽远行则可至，事虽难做则可成。/217","构词：abs-（从·..…·离开）+tract（拖，拉,拽)→提取","","构词：con-（一起）+tract(拖，拉，拽）一把双方拉到一起一合同","谐音：单词发音类似“拽个”→拖，拉，拽","构词：sub-（往下）+tract（拖，拉，拽）一往下拖，拉，拽→减去，扣除","联想：in（里面）+fer（音似“废”）+-ior（形容词后缀）→一个人内在是颓废的话，那他的精神状态一般是“差的”。","对照：）他的晚餐（supper）特别（super）丰盛。","构词：super(超级的）+market（市场）→超级市场；超市","构词：）super（在·…...上→超越）+-ior（后缀）→更高级的；上级PART01","联想：）supre(联想super）+me（我）→我取得了极好的成绩，总分是全班最高分→最高的","构词：super(在上面）+vise(看)→监督监督他的员工。扩","","构词：monit（监视，警告）+-or（后缀）→班长；监督员；监视器→监视正在跟班长谈话。","","","联想：super（在上面）+fici（音似“费心\"）+-al(形容词后缀)→所费心思浮于表面，没有深入→肤浅的，表面的","构词：)vis（看）+-ible（形容词后缀）→可见的；明显的","构词：in-（否定前缀）+visible（可见的）→看不见的；无形的","构词：)vis（看）+-ion（名词后缀）→视力；视野","","联想：de-(往下）+vise（看→眼睛)→他低头，眼晴一转圈，就“想出”一个主意。","构词：Dre-（再）+vise（看）→再看一遍→修改；复习","","构词：)re-（再，往回）+view（看）→往回看→回顾；检查","","构词：）sur-（上面）+round（围绕）→包围;环绕","","联想：circum（联想circle）+stance（联想stand)→周围站立的事物等→环境","","对照：circlen.圆；圈子","联想：c（形似半圆）+li（联想“立\"）+mate(朋友)→朋友们围着我站立成了半圆，营造出节日的“氛围”。","联想：atmo（联想“阿童木\"）+sphere（领域)→阿童木的领域是“大气”，他总在天上飞。","","","谐音：单词发音类似“破路它”→这条破路被它“污染”了。每一天的拼搏,都是给人生最好的答复。/221学丞·晓艳英语|专升本英语你还在背单词吗","构词：pollut（e）（污染）+-ion（名词后级)→污染；污染物","","联想：re-（再，重复）+cycle（音似circle)→让事物再次循环转起来→回收；再循环","","构词：re-（重新）+viv（活）+-e(动词后缀)→复活;恢复222／你只有足够努力，才会足够幸运。扩foggy/fpgi/adj.有雾的；构词：cigar（雪茄）+-ette（名词后缀，小的东西)一小的雪茄一香烟","联想：a（一）+1（形似1）+cohol（音似“口喝”)→“感情深，一口闷（喝)”是他劝“酒”时常说的话。","谐音：单词发音类似“酒客”→喝了酒的客人喜欢“开玩笑”。措playajoke（onsb）开(某人的)玩笑","","","","","","","","对照：breathn.呼吸→breathey.","","","","","对照：有些人生活（live）的另一面就是邪恶的(evil)魔鬼。","","","","","","联想：di（联想“弟”）+lemma（音似“来吗”)→弟弟来了吗？来了的话，赶紧把我从“困境”里救出来呀。","对照：我和他比赛（race)追踪（trace）丢失钱包的下落。；谐音：单词发音类似“嘹我”→它对着我叫，让我产生了“恐惧”。","","","","谐音：单词发音类似“喊他”→我们在“搜寻”走丢的人的时候总是先呼喊他的名字。","联想：see（看见）+k→你看见小k了吗？我们都在“寻找”他。","","构词：rail(轨道）+way(路)-→铁道track.这个国家有数千英里的轨道。","联想：r（形似花）+out（出去）+e（字母音似“一”)→他每次把花扔出去，都是沿着","","联想：la（联想“拉”）+ne（联想“呢”）→牛在农村的“小路”上拉车呢。最快的脚步不是冲刺,而是坚持。/225学丞·晓艳英语|专升本英语你还在背单词吗","构词：norm（标准）+-al（后缀）→典型的；正常的；常态","","","","构词：ab-（表否定）+ol（生长）+-ish（动词后缀，“使···\"）→不让····生长了→废除","构词：ab-（表否定）+use（使用）→不正确地使用→滥用","","","构词：e-（超出）+norm（标准）+-ous（形容词后缀）→超出标准大小的→巨大的onthisproject.他们在这个项目上投入了巨额资金。","","联想：i（我）+mmense（音似“闷死\"）→这里就像一个“巨大的”火炉，都快把我闷死了。","谐音：单词发音类似“站他”→我们学习科学知识，是站在了“巨人”的肩膀上。","谐音：单词发音类似“垃圾”→那儿有“大量的”垃圾。","","联想：tre（联想tree）+mend（音似“门的\"）+-ous(形容词后缀)→树都长到门的两边了，说明这棵树是“巨大的”。","谐音：单词发音类似“骇闻”→某人去了“天堂”，这样的消息骇人听闻。PART01）词以群记·抓核心","联想：victor（联想人名Victoria）+y；联想：“赢”)→维多利亚女王赢得了这场战3争，取得了“胜利”。","","联想：tri-（三）+um（联想mum）+ph；联想：phone)→他在三场比赛中都“战胜”了对手，赶紧给妈妈打电话分享这一“喜悦”。","谐音：单词发音类似“问”→经常问问题的人容易“赢”得考试胜利。","构词：win（赢）+-(n)er（表示人的名词后缀)→获胜者；赢家","构词：alter（改变）+n+-ate（后缀）→(使)交替","对照：通过努力学习，你的改变（vary)非常（very)大。；搭配：varyfrom...to........到.....情况不等","","","","联想：al(联想all)+ter(音似“特”)→他所有的一切都很特别，只有一点需要“改变”。","","谐音：单词发音类似“洗福特”→洗那辆福特车要“挪动”下位置。","谐音：单词发音类似“惹皮特”→我们惹恼了皮特后迅速离开→迅速的","","","对照：老鼠（rat)看到四周无人后，逃窜出去的速度(rate)很快。Theschoolhasa90%passrate，该校学生的及格率为90%。","联想：ac-（一再地，表加强）+cele（音似“赛了\"）+rate（速度）→要到比赛终点了，我们得要“加速”。","构词：e-（出去）+volve（旋转，卷）→旋转出去就是螺旋式上升→进化；(使)发展","","","联想：pe(音似“拍\"）+net（网络）+rate(速度)一拍打电脑并不能加快“进入”网络的速度。","联想：ex-（向外）+agg(e)（联想egg）+rate(速度)→这只鸡向外下蛋的速度被“夸大”了。","构词：re-(重复）+volve(旋转)→重复地旋转→旋转；环绕","对照：revolvev.旋转-→revolutionn.","","构词：in-（入）+volvc(旋转，卷）→卷入一涉及；包含","","","构词：uni-(统一)+verse(转)→万物运转的统一整体→宇宙","","谐音：单词发音类似“四百四”→他家房子的面积是440平方米，“空间”很大。230／无人做你的光芒，就自己照亮远方。","谐音：单词发音类似“看我三婶”一看，我三婶整个上午都在和别人“谈话”。；搭配：havea/beinconversationwith和.....谈话convert/kan'v3:t/v.（使）转变，转换；（使）改变信仰/'konva:t/n.改变信仰者","","","","谐音：单词发音类似“赛他莱特”→赛过莱特兄弟发明的飞机的，就是“人造卫星”了。","","谐音：单词发音类似“开伦布”>开伦布在环游“世界”时发现了新大陆。","谐音：单词发音类似“饿死”→如果“地球”上没有足够的粮食，很多人可能会饿死。；搭配：onearth究竟；到底；在世界上","联想：earth（地球）+quake（音似quick)→“地震”是地球的快速震动。","联想：di-（联想bi-,两个）+verse（转）→转向两个不同的方向→多种多样的PART01词以群记·抓核心","构词：re-(往回）+verse(转)-→逆转3","","联想：an（一）+ni（联想“年\"）+vers（转）+-ary(名词后缀)→一年转一次→周年纪念日","谐音：单词发音类似“俺牛了”→希望“每年的”年终复盘我都能自豪地说：“俺牛了。”","联想：我们通常说的“C位”就是指中心位置，其中的C就是指centre。","","谐音：单词发音类似“靠”→我们依靠的东西一定是家里的“核心”。","联想：de(联想“弟”）+cor(联想core）+-ate(动词后缀）→弟弟想买一套核心地段的房子，然后亲自“装修”。","","联想：in（里面）+cent（分）+-ive（名词后缀)→他口袋里面只剩一分钱了，生活压力“刺激”着他去挣钱。","联想：de（音似“弟\"）+cent（分）→弟弟捡到一分钱，把它交到了警察叔叔手里面，这是多么“得体的”行为！","联想：ac-（一再地）+cent(分)→他一再地把一分钱硬币含在嘴里，是为了练习一种特殊的“口音”。","对照：这个女孩说话的语气（tone)像石头(stone)一样冰冷、生硬。","对照：他用温和的语气（tone）同我们说话，宛如在哼唱一首动听的曲子(tune)。","联想：re(字母音似“阿姨\"）+cent（分）→阿姨“近来的”日子不好过，余额只剩一分钱了。","","","联想：con-（所有）+centr（联想centre）+-ate(动词后缀)→所有人都以某物为中心→集中(注意力)，专心concentrateon（doing）sth集中精力于","","联想：他的福克斯（Focus，福特的一款4车)是大家的焦点（focus)。；搭配：focuson集中于；关注于","联想：at（在）+ten（十）+tion（音似“神”)→他在课堂上“专心”听课不晃神，用尽十足“注意力”。措payattentionto注意，关注于口attract","联想：em-（=en-，使）+pha（音似“佛\"）+size(尺寸)→他“强调”要使佛像的尺寸合适。","","","","对照：要保证产品质量（quality）合格(qualify)。","","","对照：我们不仅要强调数量（quantity），更要强调质量(quality)。","","","联想：a（一）+mount(山)-一座座山连绵起伏，数不清具体的“数量”。","对照：这个商店（store）有很多库存(stock）商品。instock有存货，库存outofstock无货","对照：这个商店（store）出售很多故事(story)书。","联想：re-（再）+store（贮存）→“修复”完宝物后，他把它再次贮存起来。restoreorder恢复秩序","","","联想：blank（空白）+et（联想ET“外星人”)→这个外星人身上披了一个隐形的“毛毯”，远看一片空白。","联想：）car（汽车）+-（e)er（表示人的后缀）→这个开汽车的人的“职业”是司机。","","","联想：ap-（一再地）+pet(宠物）+ite-他一再地提到家里的宠物，表达对它的“喜爱”。","谐音：单词发音类似“拍它”→轻拍；联想：s（音似“死\"）+car（车）+ce（联想“侧\")→那辆因缺油而熄火(死）的车子被拉到了马路一侧→缺乏的","","联想：car（车）+bon（联想born)→小轿车会产生“碳”排放。","联想：r(形似花）+are(是)→这种花是很“稀少的”。","","","","谐音：单词发音类似“违要扣”→无论谁驾驶“车辆”，违章都要被扣分。","","","谐音：单词发音类似“引擎”。","","","联想：gar（联想“尬\"）+a（一）+ge（联想“哥”)→一位大哥忘记了停车的位置，尴尬地站在“车库”里。","联想：she(她）+lf(联想left)→她把鞋子放在左边的“架”子上。","","","","","","联想：fea（音似“肥\"）+ture（联想true）一“肥”真的是我家小仓鼠的一个“特点”。","","","","","谐音：单词发音类似“打他”→即使“怀疑”他有问题，也不能打他。","","构词：doubt(怀疑)+-ful(形容词后缀)→不确定的；怀疑的","谐音：单词发音类似“撕开破提考”→他撕开一块破布，提着·去考试了，这个举动令人怀疑→表示怀疑的","","构词：cert(确定）+-ain(后缀)一→确定的I'mnotcertainwhowasthere.我无法确定谁当时在场。；搭配：becertaintodosth一定会做某事becertainof对......有把握","","","对照：他需要一个证书（certificate）来证明（certify）他的专业能力。","谐音：单词发音类似“来审视”一驾驶“执照”需要定期接受审查。","联想：）su（联想“苏\"）+re（字母音似“阿姨\")-苏阿姨当然姓苏→当然的/地","构词：in-（使）+sure（确信的）→使确信、确保安全，引申为“投保”。","","构词：as-（一再地，表加强）+sure（确信的)→使确信本单元已学习：16个词群","构词：Den-（使）+sure（确信的）一保证，确保4","","","","","","谐音：单词发音类似“靠死它”→靠山吃山，靠“海岸”吃海。","","对照：他扬帆（sail)在海（sea）上航行（sail）。","","","","联想：sca（大海）+1(形似拉链）→在这","联想：con-（所有）+ceal（联想seal）→","联想：phy（音似“肥\"）+si（联想“死\"）+-cal(形容词后缀)→过度肥胖对“身体的”危害非常大，甚至会增加死亡风险。","","","联想：w（联想“我”）+re（字母音似“阿姨\")+ck（联想CK品牌)-我阿姨的CK手表因“交通事故”而被“毁坏”。","对照：他坐在沙滩（beach）上吃桃子(peach)。weigh","联想：fa（联想“发\")+t(联想“他\")→他发福了→肥胖的","联想：obe（联想obey）+sity（联想city)→城市中不遵守饮食规律的人容易“肥胖”。","","","联想：s（联想“美女”）+lice（音似“辣死”→美女吃了一“小块”辣椒，就被辣到了。","对照：他学习（learn）学得都瘦（lean）了Thetowerisleaningdangerously.那座塔倾斜了，很危险。","对照：他废寝忘食地思考（think）、学习，因此瘦（thin）了一大圈。","谐音：单词发音类似“喂他”一他的父母不停地喂他吃东西，导致他的“体重”日渐增加。","","","联想：vo（音似“我”）+Iu（联想“路”）+m（联想“妹”）+e（字母音似“姨\")一我一路上都听见妹妹在用很大的“音量”和阿姨说话。","谐音：单词发音类似“歪艘”→那艘“船”被风吹歪了。","","","","","联想：men（人）+tal(音似“头\")→人的头脑就是“精神的”载体。","联想：fund（资金）+a（一）+mental（精神的)→除了资金需求以外，一个人精神的满足也是他“基础的”需要。","","谐音：单词发音类似“头头”→一头头地数，最后得出“总数”是多少。1","","联想：who（音似“糊\"）+le（联想“了”)→粥是不是“全部”糊了？","谐音：单词发音类似“仁木”→这个房间总共有三道木门→总数","谐音：单词发音类似“低着头”一上课时不要总低着头看数码产品→数字的；数码的努力前行,做自己的太阳。/243","谐音：单词发音类似“肥头”→肥头（大头)病是很“严重的”病。","联想：ta（联想“他\"）+lent(lend的过去式)→他凭借“天赋”迅速成功。","联想：ge（联想“哥\"）+nius（音似“牛死”)→哥哥是个非常厉害的牛人，人称“天才”。；联想：）gi（音似“给\"）+ft（联想人名“福特”)→我们给福特挑了一个“礼物”。","","联想：pre-(提前）+sent（send的过去式)→提前“出席的”人收到了举办方邮寄来的“礼物”。","","联想：peas(联想pea的复数）+ant（蚂蚁)→“农民”种了很多豌豆，引来了蚂蚁。","联想：ab-（否定前缀）+sent(send的过去式）→因为我的短信通知没发送成功，所以他缺席了→缺席的","","","构词：re-（重复）+present（展示）→重2:复展示→代表","","","联想：be(是）+half（一半)→我是一半群体的“代表”。词以群记“重要的”相关","联想：im-（进入）+port（港口）+-ant(形容词后缀)→对进入港口的东西进行检查是件“重要的”事。；搭配：beof（great）importance（非常）重要的","对照：importantadj.重要的一importancen.PART01词以群记·抓核心onbehalfofsb/onone'sbehalf代表某人；联想：dele（联想delete）+gate（门）→我删除了录入的指纹，想开门锁需要重新“授权”。LESsu","","联想：ne（音似“奶\"）+ce（联想“策”）+ss（联想“蛇\"）+-ary（形容词后缀）→奶奶认为想出一个对付蛇的策略是有“必要的”。","","","构词：un-（否定前缀）+necessary（必需的；必要的)→不需要的；不必要的","联想：vi（联想罗马数字VI）+tal（音似“头”→这六个人很有头脑，他们的作用都是“至关重要的”。","联想：in-（不）+dis-（不→没有）+pens(钢笔）+able(能够)→不能够没有钢笔的→必不可少的；不可或缺的","联想：in-（不）+evi（音似“俺为\"）+table(桌子)→俺为了买桌子转遍了商场，劳累是“不可避免的”。","联想：e（字母音似“姨”）+（s）sen（联想“森”）+tial（音似“手”)→阿姨在森林徒步时，手里拿着生存用的“必需品”。","","联想：）cr（联想“超人\"）+i（字母音似“爱”）+tic（音似“提个”)→超人爱提个棍到处批评人→批评家","","","","联想：primaryschool小学→primaryadj.","","对照：）一个人最主要的（primary）奋斗时期就是他的盛年（prime）。","联想：pre-（提前）+limin（联想limit）+-ary(形容词后缀)→提前限制孩子看电视，是为让他好好学习而做的“初步的”准备。","","构词：second（第二）+-ary（形容词后缀)→次要的","","联想：sig(联想“四个\"）+n（形似门)→这四个门上都有“标志”。","","对照：signv.签（名）；签字→signaturen.","联想：sig（联想sign）+nifi（音似“你非\"）+cant（联想can't)→你非得签字不可，因为这是“重要的”文件，不能小。","","联想：as-（一再地）+sign(签名)→他一再地在文件上签名，批准“分配”物资方案。","","对照：）他用马克笔（marker）做记号(mark)。","","构词：re-（重复）+mark（标记）+-able（形容词后缀）→重复标记的一显著的","联想：）com-（所有的）+men（人）+t（联想“他”)→所有的人都“评论”了他。","联想：sym(音似same）+bol(联想ball)→他用相同的球做“记号”。)Thedoveisasymbolofpeace.鸽子是和平","","","谐音：单词发音类似“不让的”→“商标”是不能任意转让的。","","联想：sym（音似same）+p（联想“泡\"）+tom（音似“童木”)→他和阿童木出现了同样的“症状”，身上起了水泡。PART01","联想：sym(音似same）+path(道路）+-y（名词后缀)一同道中人最能相互“同情”。","联想：me(我）+rcy(联想cry)→她是一个“仁慈”的人，因同情我的遭遇而落泪。","谐音：单词发音类似“呸他”→很多人都呸他，因此我很“同情”他。","联想：）re（字母音似“阿姨\"）+gr（联想“官人\"）+et(联想ET,外星人)→阿姨对官人说，很“遗憾”没有见过外星人。","联想：ap-（一再地）+（p)olo（音似“抛了\"）+gisc(音似jazz，爵士乐）一他因为一再地抛弃爵士乐课而向老师“道歉”。","","联想：for(因为）+give(给)→因为他给2了我礼物，所以我“原谅”他了。词以群记","联想：re(字母音似“阿姨\"）+a（一个）+son（儿子)→阿姨只有一个儿子，这就是阿姨特别宠爱他的“原因”。","","对照：他一直在寻找（seek）是何缘故(sake)。","","联想：for(为了）+get（得到)-为了得到，先要学会“遗忘”。","","","","","","","","联想：in（里面）+cr（联想“超人\"）+ease(舒适）→下雨天，超人躲在舒适的小窝里，幸福感进一步“增加”了。","","","","","","联想：sh（音似“洗\"）+r(形似花）+ink（墨水)→我的花毛衣弄上了墨水，洗过一次就缩水了→(使)收缩","","","","","联想：pr(联想“仆人\")+i（我）+v(联想罗马数字V）+ate(eat的过去式)→仆人私下吃了我五个苹果→私下的；构词：priv(私人,单个）+-ate(形容词后缀）→私人的;个体的","","联想：dome(联想home）+-(s)tic(形容词后缀)→中国是我们共同的家→家庭的；国内的","","","谐音：单词发音类似“内心”谁的内心不爱自己的“国家”呢？","","","","","","","","联想：ur（音似“鹅\"）+ban（禁止）→该市区禁止养鹅→城市的；市内的","","","","谐音：单词发音类似“孺弱”→现在“农村的”年轻人都去城里打工了，留守在村里的主要是老弱妇孺。","联想：sub-（下面）+urb（联想urban）一→在市区的下面→郊区","联想：pro-（向前）+vince（音似“问死\"）一他第一次去“省”城，一边往前走，一边死命(拼命)问路。","谐音：单词发音类似“爱尔兰”→爱尔兰“岛”是一座美丽的“岛”屿。2","谐音：单词发音类似“懒得劳的”→这个“房东”说自己懒得劳动，收租就够了。","联想：）con-（所有）+tin（音似“听\"）+ent(联想enter）→所有听装罐头都运进“大陆”。","谐音：单词发音类似“按他”→他妈妈按着他的头，硬让他“进去”。","","","联想：per（每一）+man（人）+ent（联想enter)→每一个人都想进入时间“永恒的”世界。","联想：pot（坛子）+ent（联想enter）+-ial(后缀)→他一进入像坛子一样封闭的环境，“潜能”就会被激发出来。","联想：s(联想“美女\"）+pot（坛子)→美女打翻了泡菜坛子，身上溅了很多“污溃”。","谐音：单词发音类似“扑捞它”→包掉到河里了，不要直接扑进去捞它，而是要“策划”一下打捞方案。","对照：这污渍（stain）怎么也洗不掉，就沾在(stay)衣服上。；联想：flu（联想fly）+ent（联想enter）→燕子飞进来的动作是“流畅的”。","","","联想：s（联想“蛇\"）+moo（联想moon）+th（音似“嘶\")→一条“光滑的”蛇在月光下发出“嘶嘶”的声音。","联想：a（一）+gent(联想gentleman)→有一个绅士是我们的“代理人”。","","构词：in-（在内）+clude（=close）→exclusiveuse.这间浴室是供总统专用的。把····关闭在内→包括","","","构词：ex-（向外）+clude（=close）→","联想：）au（音似“傲\"）+thor（音似sir）一","","","构词：con-（所有的）+clude（=close）→全部关闭→结束","","对照：作家（author）就是自已作品的创造者，也是权威（authority）。","联想：authen（联想author）+-tic（形容词后缀)→作者阐释的才是作品“真正的”内涵。星光不负赶路人,时光不负有心人。/255学丞·晓艳英语|专升本英语你还在背单词吗","","","","","","联想：pleas(联想please）+-ure(名词后缀）→常说“请”字懂礼貌，心情“愉快”没烦恼。","对照：officen.办公室→officialadj./n.","构词：office（办公室）+-(e)r（表示人的后缀)→政府办公室里的人→官员Myuncleworksasapoliceofficer.我的叔叔是一名警察。","","","","","","","","联想：la(联想“拉\"）+te（音似“他”)→我拉着他跑，因为我们快迟到了→迟到的","","","","","构词：）pre-（前面）+vi（=way）+-ous（形容词后缀）→前面的路→先前的，以往的","","","联想：ac-（表加强）+cumu（音似“可莫\")+late(晚)→考试可莫准备晚了，要早“积累”词汇。","","联想：ab-（一再地）+so（如此）+lute；联想：late)→他一再地如此晚到，是个“绝对的”迟到大王。","","联想：cx-（向外，出）+tre（音似“捶”）+mc(我）→他说要出来捶我，这种行为是“极端的”。","","谐音：单词发音类似“仁肉”→他们仁把盘子里的肉全吃完了→彻底的；完全的","","谐音：）单词发音类似“四百手”→这个神兽有四百（只)手，很特别→特别的Shehasaspecialwayofsmiling.她微笑的","","","谐音：单词发音类似“可绕死”→这里的路可太绕了，要穿过好几个路口一穿越","构词：through（穿过）+out（出来）→遍及,到处","","构词：）special（特别的；专门的）+-ist（表示人的后缀）一从事专门领域的人一专家","联想：sing（唱歌）+le（联想“了\")→那个“单身的”人唱了首歌。道很奇怪。","联想：sing(唱歌）+u（字母音似you）+lar(音似“乐\")→唱歌时的你是“非凡的”","联想：u（音同you）+ni（联想“你\"）+que(音似“可\")→你们每个人可都是“唯一的”且“独特的”存在。purpose.这笔钱是为一个特定用途而收的。","谐音：单词发音类似“怕他可乐”→可乐这个人没什么“特别的”，不用怕他。","","","联想：pccu(音似“皮裤\"）+liar(说谎者）一那个穿皮裤的说谎者是个很“奇怪的”人。列","谐音：单词发音类似“熬的”→我熬的粥里加了很多配菜，有种“奇怪的”味道。","联想：）speci（联想special）+fic（音似“非可”)→他非把“特定的”内容做特殊处理不可。","","构词：de-(表加强）+tail(切)→切成很小的份→细节DIcan'tremembereverylittledetail.我记不","","","对照：tosumup总而言之，概括地说一summaryn.","","构词：dai(=day)+-ly(后缀)→每日（的)3","","联想：per（每）+i（形似人）+od（联想“熬的”)→每个人都可能经历一个难熬的“时期”，之后才会迎来人生的转折。","","构词：al-（=all）+one（一，一个人）→完全一个人→单独的(地)；独自的(地)260／你所见到的惊艳，都曾被平凡历练。","构词：week（周）+day(天)→工作日","构词：week（周）+end（末尾)一→周末Haveagoodweekend！周末愉快！","","","","","","联想：i（我）+so（如此）+late（晚)→我来得如此晚，是因为我被“隔离”了。","","联想：）pro-（往前）+bab（联想baby）+le(联想“了\")→那个婴儿自已往前走了，摔跤是“很可能发生的”事情。","","谐音：单词发音类似“抛沙包”→抛沙包我是可能接住的→可能的PART01词以群记·抓核心；对照：我们对家人（family）很熟悉(familiar).befamiliarwith...无悉...…；通晓....befamiliarto为....所熟知","","联想：ac-（一再地）+quai（音似“怪\"）+nt→一再地怪→“见怪不怪”，即见得多了就不奇怪了，就熟悉了→使熟悉，使了解","","","","构词：con-（一起，共同）+tribute（给）→共同给→贡献；联想：contri（联想country）+bute（音似built)→国家建设需要人人参与“贡献”。","构词：at-（一再地）+tribut（给）+e→→给出原因→把···归因于","联想：）s（联想“美女\"）+pon（音似4“帮\"）+sor(音似sir)→美女帮助了一位先","联想：de（音似“弟”）+vote（选票，投票)→弟弟在此次评选中获得了很多选票，是因为他长期“致力于”公益事业。","","","构词：dis-（分开）+tribute（给）→分发，分配","谐音：）单词发音类似“雷达”。","对照：雷达（radar）工作的时候会放射(radiate）电磁波。","","联想：di（联想“弟\"）+ffi（音似“非”）+cult(音似“抠它”)→每当弟弟碰到一个“困难的”问题，他从不退缩，非要把它抠（解决)出来。","","联想：）pu（音似“趴\"）+zz（联想“睡觉的符号\")+le(联想“了\")→我被这个“智力游戏”困住，趴着睡着了。","构词：a-(处于...·状态)+sleep(睡眠)一睡着的；搭配：fallasleep人睡；睡着","联想：my（我的）+st（联想street）+-ery(名词后缀)→我家附近的街上发生的那件事至今是个“谜”。","","谐音：单词发音类似“该死”→该死，答案又“猜测”错了。","联想：be（是）+t（联想“他\")→我“打赌”是他偷了我的钱包。","","","","联想：ac-（一再地）+knowledge(知识）一我一再地“承认”他有知识，是个博学多才的人。","","","谐音：单词发音类似“费老师费”→费老师花费时间教他“哲学”。","","","","","","","","","联想：his（他的）+tory（联想story）→","","","","","","","","对照：手机（cellphone）的应用程序就像一个个的小房间(cell)。medical近义drug","","构词：art(艺术）+-ist(表示人的后缀）→艺术家Shecontinuestogrowasanartist.她作为Init10.","","联想：me（我）+di（音似“的\"）+cine（音似“心”)→她的话如一味良“药”，解我心头忧。；搭配：takemedicine吃药；服药","谐音：单词发音类似“抓个”→警察抓了个贩“毒品”的，那人辩称那是自已抓的“药”。","","谐音：单词发音类似“片”→“药片”是片剂。266/慢慢走，沿途自有风景。","","","","","谐音：单词发音类似“赛恩斯（一个人名)”→赛恩斯热爱“科学”。","","","联想：theo（音似“谁饿”）+-ry（名词后缀)→“理论”上，现在没人挨饿了。","联想：che(音似“开\"）+mi（音似“煤\"）+s；联想：“事”）+try（尝试）→他尝试结合“化学”方法开启采煤之事。","","","","","","","","谐音：单词发音类似“抠”一他抠了一块“煤”近义yet","","","","","","","","构词：further(进一步）+more(更多)一此外;而且","搭配：evenif/though即使evenso即便如此","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","搭配：excusefor（doing）sth为（做）某事找借口","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","搭配：findout查明；弄清（情况）","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","搭配：handin上交；提交口handover交出；移交handout分发口handinhand手拉手地；联合","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","搭配：meetup（with）（按照安排）见面，会面meetwith会见，会唔；遭遇；经历","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","搭配：thePalaceMuseun故宫博物院","","","","","搭配：benamedafter根据.……命名by（the）nameof...名......的inthenameof以....的名义，代表name...after以...….给....…命名","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","搭配：SummerPalace颐和园","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","搭配：inrags衣衫槛楼","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","搭配：therestof其余的；剩下的have/takearest休息一下","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","",""];
-function builtinBook(){ return {id:"builtin-zsb",name:"专升本英语 你还在背单词吗",source:"builtin",words:BUILTIN_VOCAB.map(function(a,i){var e=BUILTIN_EX[i]||["",""];return {w:a[0],p:a[1],m:a[2],u:a[3],l:a[4],ex:e[0],exZh:e[1],mn:BUILTIN_MNEMONIC[i]||""};})}; }
+var _builtinBookCache=null;
+function builtinBook(){
+  /* 懒构建 + 缓存：4344 词只在第一次进背单词/首页词卡时拼装一次，
+     之后复用同一对象，避免每次渲染重复 map 全词表。 */
+  if(_builtinBookCache) return _builtinBookCache;
+  _builtinBookCache={id:"builtin-zsb",name:"专升本英语 你还在背单词吗",source:"builtin",words:BUILTIN_VOCAB.map(function(a,i){var e=BUILTIN_EX[i]||["",""];return {w:a[0],p:a[1],m:a[2],u:a[3],l:a[4],ex:e[0],exZh:e[1],mn:BUILTIN_MNEMONIC[i]||""};})};
+  return _builtinBookCache;
+}
 function bookById(id){ ensureVocab(); if(id==="builtin-zsb")return builtinBook(); return state.vocabBooks.filter(function(b){return b.id===id;})[0]||null; }
 function progKey(bookId,word){ return bookId+":"+String(word).toLowerCase(); }
 function bookStats(book){
@@ -8810,22 +8991,11 @@ function renderVocabList(){
   input.oninput=function(){ view.query=input.value; var pos=input.selectionStart; renderVocabList();
     var n=document.getElementById("q"); n.focus(); n.setSelectionRange(pos,pos); };
 }
-var _render2=render;
-render=function(){
-  ensureVocab();
-  if(currentAccount()&&!pendingCred){
-    var extra={vocab:renderVocab,vocabStudy:renderVocabStudy,vocabList:renderVocabList};
-    if(extra[view.name]){
-      if(timer){clearInterval(timer);timer=null;}
-      try{ extra[view.name](); }catch(e){
-        app.innerHTML='<section class="card"><h1>页面加载出错</h1><p class="dim">进度不会丢失。</p><p><button class="btn btn-p" id="recover3">回首页</button></p></section>';
-        document.getElementById("recover3").onclick=function(){view={name:"home"};render();};
-      }
-      renderBottomNav(); window.scrollTo(0,0); return;
-    }
-  }
-  _render2();
-  try{
+registerBeforeRender("vocab",ensureVocab);
+["vocab","vocabStudy","vocabList"].forEach(function(name){
+  registerViewRenderer(name,{vocab:renderVocab,vocabStudy:renderVocabStudy,vocabList:renderVocabList}[name]);
+});
+registerAfterRender("vocab-home",function(){
     if(currentAccount()&&!pendingCred&&view.name==="home"){
       var quick=app.querySelector(".card.quick");
       if(quick&&!document.getElementById("quick-vocab")){
@@ -8856,8 +9026,7 @@ render=function(){
         if(vr)vr.onclick=function(){startReview(null);};
       }
     }
-  }catch(e){}
-};
+});
 window.__zsbVocab={parseWordText:parseWordText,importBook:importBook,bookStats:bookStats,studyQueue:studyQueue,reviewItems:reviewItems,allReviewItems:allReviewItems,spellItems:spellItems,bookById:bookById};
 })();
 
@@ -8876,10 +9045,26 @@ function loadSessions(){
   try{ raw=localStorage.getItem(k); var o=JSON.parse(raw); return (o&&typeof o==="object"&&!Array.isArray(o))?o:{}; }
   catch(e){ if(raw) quarantineRaw(k,raw); return {}; }
 }
+var _sessionWrites=0,_sessionSkips=0,_lastSessionRaw=null;
+function sessionCanonical(o){
+  var c={};
+  Object.keys(o||{}).sort().forEach(function(slot){
+    var v=Object.assign({},o[slot]); delete v.savedAt; c[slot]=v;
+  });
+  return JSON.stringify(c);
+}
 function storeSessions(o){
-  var k=sessKey(); if(!k) return;
-  if(o&&Object.keys(o).length) safeSetItem(k,JSON.stringify(o),"进行中练习进度");
-  else{ try{ localStorage.removeItem(k); }catch(e){} }
+  var k=sessKey(); if(!k) return false;
+  var raw=(o&&Object.keys(o).length)?JSON.stringify(o):null;
+  var prev=null; try{ prev=localStorage.getItem(k); }catch(e){}
+  /* 脏检查：与已存内容（忽略 savedAt）相同就不重复写 localStorage，
+     定时快照/点击快照在无变化时零写入。 */
+  var prevObj=null; try{ prevObj=prev?JSON.parse(prev):null; }catch(e){}
+  if(sessionCanonical(o||{})===sessionCanonical(prevObj||{})){ _sessionSkips++; return false; }
+  if(raw){ if(safeSetItem(k,raw,"进行中练习进度")) _sessionWrites++; }
+  else{ try{ localStorage.removeItem(k); _sessionWrites++; }catch(e){} }
+  _lastSessionRaw=raw;
+  return true;
 }
 function qById(key,id){
   var bank=DATA.questionBank[key]||[];
@@ -8890,6 +9075,7 @@ function cleanChoice(v){ return (typeof v==="number"&&isFinite(v)&&v>=0&&v<=3)?M
 function snapshot(){
   if(!currentAccount()||pendingCred) return;
   var sessions=loadSessions(), changed=false;
+  var before=sessionCanonical(sessions);
   if(view.name==="quiz"&&view.questions&&view.questions.length&&!view.submitted){
     sessions.quiz={type:"quiz",key:view.key,mode:view.mode,count:view.count,
       qids:view.questions.map(function(q){return q.id;}),
@@ -8905,7 +9091,9 @@ function snapshot(){
     changed=true;
   }else if(view.name==="result"&&sessions.quiz){ delete sessions.quiz; changed=true; }
   else if(view.name==="mockResult"&&sessions.mock){ delete sessions.mock; changed=true; }
-  if(changed) storeSessions(sessions);
+  if(!changed) return;
+  if(sessionCanonical(sessions)===before){ _sessionSkips++; return; }
+  storeSessions(sessions);
 }
 function validQuiz(s){
   if(!s||s.type!=="quiz"||!DATA.questionBank[s.key]||!Array.isArray(s.qids)||!s.qids.length) return null;
@@ -9272,25 +9460,23 @@ document.addEventListener("visibilitychange",function(){
 setInterval(function(){
   if(view.name==="quiz"||view.name==="mock") snapshot();
 },5000);
-var _render3=render;
-render=function(){
-  _render3();
-  try{
-    if(currentAccount()&&!pendingCred){
-      snapshot(); injectResume(); injectKeyNodes(); rebindQuit();
-    }
-  }catch(e){}
-};
-window.__zsbSession={snapshot:snapshot,loadSessions:loadSessions,
+registerAfterRender("session",function(){
+  if(currentAccount()&&!pendingCred){
+    snapshot(); injectResume(); injectKeyNodes(); rebindQuit();
+  }
+});
+window.__zsbSession={snapshot:snapshot,loadSessions:loadSessions,storeSessions:storeSessions,
+  stats:function(){ return {writes:_sessionWrites,skips:_sessionSkips}; },
   validQuiz:validQuiz,validMock:validMock,keyNodes:keyNodes,resumeEntries:resumeEntries};
 })();
 
 
-/* ===== 第三批：逐条来源 / 日期 / 有效状态 / 过期标注 =====
-   内容依据《江西省2027年普通高等学校专升本考试各科目考试说明》与
-   2027年实施方案（2026-12-22 公布/核对）；题目、必背、主观题为自编
-   练习/整理，不是官方真题或原文。考试年份不是 2027 时标为参考、
-   待当年说明公布；考试日已过标为已过期。 */
+/* ===== 来源数据层（1.10.1 结构化）=====
+   来源标注由 SOURCE_CATALOG（条目：来源/依据日期/有效状态）+
+   SOURCE_RULES（视图→选择器→条目）数据驱动，injectMeta 只按规则
+   渲染，不再散写字符串。内容依据《江西省2027年普通高等学校专升本
+   考试各科目考试说明》与 2027 年实施方案（2026-12-22 公布/核对）；
+   题目、必背、主观题为自编练习/整理，不是官方真题或原文。 */
 (function(){
 "use strict";
 var BASIS_DATE="2026-12-22", LABEL_DATE="2026-12-26";
@@ -9301,103 +9487,110 @@ function validity(){
     return {label:"有效（2027 年考试说明）",color:"#34d399"};
   return {label:"参考（待 "+examYear()+" 年说明公布，可能过期）",color:"#fbbf24"};
 }
-function metaHtml(source,basis,valid){
-  var v=valid||validity();
-  return '<p class="dim small info-meta" style="line-height:1.7;margin:10px 0 0;border-top:1px dashed var(--border);padding-top:8px">'
-    +'来源：'+esc(source)+' · 依据日期：'+esc(basis||BASIS_DATE)
-    +' · 标注更新：'+LABEL_DATE
-    +' · 有效状态：<b style="color:'+v.color+'">'+esc(v.label)+'</b></p>';
+var VALID_ESTIMATE={label:"预估提醒，官方公布后更新",color:"#fbbf24"};
+var SOURCE_CATALOG={
+  syllabus:{source:"《江西省2027年专升本考试各科目考试说明》整理",basis:BASIS_DATE},
+  quiz:{source:"自编练习题（非官方真题），按2027年考试说明范围与题型",basis:BASIS_DATE},
+  points:{source:"自编整理（非官方原文），按2027年考试说明章节顺序",basis:BASIS_DATE},
+  subjective:{source:"自编主观题与参考答案（非官方真题），按2027年考试说明题型",basis:BASIS_DATE},
+  mockSetup:{source:"组卷结构按2027年实施方案与考试说明（合卷300分/专业150分），题目为自编练习非真题",basis:BASIS_DATE},
+  vocab:{source:"《专升本英语 你还在背单词吗》原书完整导入（OCR，个别释义/音标可能有误）",
+    basis:"2026-12-24",valid:{label:"有效（原书词表）",color:"#34d399"}},
+  countdownOfficial:{source:"官方公布的考试日期"},
+  countdownManual:{source:"手动设置的考试日期"},
+  countdownEstimate:{source:"按往年 3 月底前考试节奏推算的预估日期"},
+  "node-plan":{source:"江西省教育厅实施方案（公布后核对）",basis:LABEL_DATE,valid:VALID_ESTIMATE},
+  "node-register":{source:"往年报名节奏推算，报名入口为江西省教育考试院官网",basis:LABEL_DATE,valid:VALID_ESTIMATE},
+  "node-ticket":{source:"往年考前节奏推算",basis:LABEL_DATE,valid:VALID_ESTIMATE},
+  "node-exam":{source:"考试日期（见倒计时状态）",basis:LABEL_DATE,valid:VALID_ESTIMATE},
+  "node-result":{source:"往年考后节奏推算",basis:LABEL_DATE,valid:VALID_ESTIMATE},
+  "node-volunteer":{source:"往年志愿填报节奏推算，入口为江西省教育考试院官网",basis:LABEL_DATE,valid:VALID_ESTIMATE},
+  "node-admit":{source:"往年录取节奏推算",basis:LABEL_DATE,valid:VALID_ESTIMATE},
+  "node-default":{source:"往年节奏推算",basis:LABEL_DATE,valid:VALID_ESTIMATE}
+};
+function resolveEntry(entry){
+  if(typeof entry==="string") entry=SOURCE_CATALOG[entry]||{};
+  var v=entry.valid||validity();
+  return {source:entry.source||"",basis:entry.basis||BASIS_DATE,
+    labelDate:LABEL_DATE,valid:v};
 }
-function addMeta(el,source,basis,valid){
+function metaHtml(entry){
+  var e=resolveEntry(entry);
+  return '<p class="dim small info-meta" style="line-height:1.7;margin:10px 0 0;border-top:1px dashed var(--border);padding-top:8px">'
+    +'来源：'+esc(e.source)+' · 依据日期：'+esc(e.basis)
+    +' · 标注更新：'+esc(e.labelDate)
+    +' · 有效状态：<b style="color:'+e.valid.color+'">'+esc(e.valid.label)+'</b></p>';
+}
+function addMeta(el,entry){
   if(!el||el.querySelector(":scope > .info-meta")) return;
   var div=document.createElement("div");
-  div.innerHTML=metaHtml(source,basis,valid);
+  div.innerHTML=metaHtml(entry);
   el.appendChild(div.firstChild);
 }
-var SRC_SYLLABUS="《江西省2027年专升本考试各科目考试说明》整理";
-var SRC_QUIZ="自编练习题（非官方真题），按2027年考试说明范围与题型";
-var SRC_POINTS="自编整理（非官方原文），按2027年考试说明章节顺序";
+/* 规则表：views 命中时，对 selector 选中的元素按 mode 标注。
+   mode: first=只标第一个，each=逐个标，outline=考试范围小节逐段标。 */
+var SOURCE_RULES=[
+  {views:["points"],selector:"section.card",entry:"points",mode:"first"},
+  {views:["points"],selector:".point",entry:"points",mode:"each"},
+  {views:["pointStudy","dictation","cloze"],selector:"section.card",entry:"points",mode:"first"},
+  {views:["quiz","mock","wrongQuiz","variant"],selector:".qcard",entry:"quiz",mode:"first"},
+  {views:["result","mockResult"],selector:"section.card",entry:"quiz",mode:"each"},
+  {views:["mockSetup"],selector:"section.card",entry:"mockSetup",mode:"each"},
+  {views:["subjective"],selector:"section.card",entry:"subjective",mode:"first"},
+  {views:["vocab","vocabStudy","vocabList"],selector:"section.card",entry:"vocab",mode:"first"},
+  {views:["subject"],selector:"section.card",entry:"syllabus",mode:"outline"}
+];
+function injectCountdownMeta(){
+  var entry=state.status==="official"?"countdownOfficial"
+    :state.status==="manual"?"countdownManual":"countdownEstimate";
+  var e=Object.assign({},SOURCE_CATALOG[entry],{basis:state.targetDate});
+  if(state.status==="official"&&todayStr()<=state.targetDate)
+    e.valid={label:"有效（官方日期）",color:"#34d399"};
+  addMeta(app.querySelector(".card.count"),e);
+}
+function injectKeyNodeMeta(){
+  var card=document.getElementById("key-nodes-card");
+  if(!card) return;
+  card.querySelectorAll("[data-node-toggle]").forEach(function(b){
+    var row=b.closest("div"); if(!row) return;
+    addMeta(row,SOURCE_CATALOG["node-"+b.getAttribute("data-node-toggle")]
+      ||SOURCE_CATALOG["node-default"]);
+  });
+}
+function injectOutlineMeta(rule){
+  app.querySelectorAll(rule.selector).forEach(function(sec){
+    var h=sec.querySelector("h2");
+    if(!h||h.textContent.indexOf("考试范围")<0) return;
+    var e=resolveEntry(rule.entry);
+    sec.querySelectorAll("p.small").forEach(function(par){
+      if(par.querySelector(".info-meta")) return;
+      var span=document.createElement("span");
+      span.className="info-meta dim";
+      span.style.display="block"; span.style.marginTop="4px";
+      span.innerHTML="来源："+esc(e.source)+" · 依据日期："+esc(e.basis)
+        +" · 有效状态：<b style=\"color:"+e.valid.color+"\">"+esc(e.valid.label)+"</b>";
+      par.appendChild(span);
+    });
+    addMeta(sec,rule.entry);
+  });
+}
 function injectMeta(){
   if(!currentAccount()||pendingCred) return;
-  var name=view.name;
-  if(name==="home"){
-    var count=app.querySelector(".card.count");
-    addMeta(count,
-      state.status==="official"?"官方公布的考试日期":state.status==="manual"?"手动设置的考试日期":"按往年 3 月底前考试节奏推算的预估日期",
-      state.targetDate,
-      state.status==="official"&&todayStr()<=state.targetDate
-        ?{label:"有效（官方日期）",color:"#34d399"}:validity());
-  }
-  if(name==="home"||name==="plan"){
-    var card=document.getElementById("key-nodes-card");
-    if(card){
-      var srcById={plan:"江西省教育厅实施方案（公布后核对）",
-        register:"往年报名节奏推算，报名入口为江西省教育考试院官网",
-        ticket:"往年考前节奏推算",exam:"考试日期（见倒计时状态）",
-        result:"往年考后节奏推算"};
-      card.querySelectorAll("[data-node-toggle]").forEach(function(b){
-        var row=b.closest("div"); if(!row) return;
-        addMeta(row,srcById[b.getAttribute("data-node-toggle")]||"往年节奏推算",
-          LABEL_DATE,
-          {label:"预估提醒，官方公布后更新",color:"#fbbf24"});
-      });
-    }
-  }
-  if(name==="subject"){
-    app.querySelectorAll("section.card").forEach(function(sec){
-      var h=sec.querySelector("h2");
-      if(h&&h.textContent.indexOf("考试范围")>=0){
-        sec.querySelectorAll("p.small").forEach(function(p){
-          if(p.querySelector(".info-meta")) return;
-          var v=validity();
-          var span=document.createElement("span");
-          span.className="info-meta dim";
-          span.style.display="block"; span.style.marginTop="4px";
-          span.innerHTML="来源："+esc(SRC_SYLLABUS)+" · 依据日期："+BASIS_DATE
-            +" · 有效状态：<b style=\"color:"+v.color+"\">"+esc(v.label)+"</b>";
-          p.appendChild(span);
-        });
-        addMeta(sec,SRC_SYLLABUS);
-      }
-    });
-  }
-  if(name==="points"){
-    addMeta(app.querySelector("section.card"),SRC_POINTS);
-    app.querySelectorAll(".point").forEach(function(el){ addMeta(el,SRC_POINTS); });
-  }
-  if(name==="pointStudy"||name==="dictation"||name==="cloze"){
-    addMeta(app.querySelector("section.card"),SRC_POINTS);
-  }
-  if(name==="quiz"||name==="mock"||name==="wrongQuiz"||name==="variant"){
-    addMeta(app.querySelector(".qcard"),SRC_QUIZ);
-  }
-  if(name==="result"||name==="mockResult"){
-    app.querySelectorAll("section.card").forEach(function(sec){ addMeta(sec,SRC_QUIZ); });
-  }
-  if(name==="mockSetup"){
-    app.querySelectorAll("section.card").forEach(function(sec){
-      addMeta(sec,"组卷结构按2027年实施方案与考试说明（合卷300分/专业150分），题目为自编练习非真题");
-    });
-  }
-  if(name==="subjective"){
-    addMeta(app.querySelector("section.card"),
-      "自编主观题与参考答案（非官方真题），按2027年考试说明题型");
-  }
-  if(name==="vocab"||name==="vocabStudy"||name==="vocabList"){
-    addMeta(app.querySelector("section.card"),
-      "《专升本英语 你还在背单词吗》原书完整导入（OCR，个别释义/音标可能有误）",
-      "2026-12-24",
-      {label:"有效（原书词表）",color:"#34d399"});
-  }
+  if(view.name==="home") injectCountdownMeta();
+  if(view.name==="home"||view.name==="plan") injectKeyNodeMeta();
+  SOURCE_RULES.forEach(function(rule){
+    if(rule.views.indexOf(view.name)<0) return;
+    if(rule.mode==="outline"){ injectOutlineMeta(rule); return; }
+    if(rule.mode==="first"){ addMeta(app.querySelector(rule.selector),rule.entry); return; }
+    app.querySelectorAll(rule.selector).forEach(function(el){ addMeta(el,rule.entry); });
+  });
 }
 document.addEventListener("click",function(){ setTimeout(injectMeta,0); });
-var _render4=render;
-render=function(){
-  _render4();
-  try{ injectMeta(); }catch(e){}
-};
-window.__zsbMeta={injectMeta:injectMeta,validity:validity};
+registerAfterRender("source-meta",injectMeta);
+window.__zsbMeta={injectMeta:injectMeta,validity:validity,
+  catalog:SOURCE_CATALOG,rules:SOURCE_RULES,resolveEntry:resolveEntry};
 })();
+
 
 if(currentAccount()) save();
 render();

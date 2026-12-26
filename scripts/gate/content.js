@@ -1,0 +1,55 @@
+"use strict";
+// Stage: content rules, size budgets, feature markers (incl. 1.10.1 list 4-13).
+const zlib = require("zlib");
+module.exports = function (ctx) {
+  const { ok, index, read, exists } = ctx;
+  ok(!/\balert\s*\(/.test(index), "无原生 alert");
+  ok(!/\bconfirm\s*\(/.test(index.replace(/appConfirm/g, "")), "无原生 confirm");
+  ok(!/\bprompt\s*\(/.test(index.replace(/appPasswordPrompt/g, "")), "无原生 prompt");
+  ok(!/<select[\s>]/.test(index), "无原生 select");
+  ok(!/type="date"/.test(index), "无原生 date 输入");
+  ok(!/[A-Za-z0-9._%+-]+@(qq|gmail|163|126|outlook)\.com/.test(index), "index.html 无个人邮箱残留");
+  ok(!/KEYSTORE|release\.keystore/.test(index), "index.html 无签名密钥引用");
+
+  const size = Buffer.byteLength(index, "utf8");
+  const gz = zlib.gzipSync(Buffer.from(index, "utf8"), { level: 9 }).length;
+  console.log("INFO index.html 大小 " + size + " 字节，gzip " + gz + " 字节");
+  ok(size < 3.6 * 1024 * 1024, "index.html 体积在预算内 (<3.6MB)");
+  ok(gz < 1.25 * 1024 * 1024, "index.html gzip 体积在预算内 (<1.25MB，离线单文件)");
+
+  const iconMain = read("android/res/drawable/ic_launcher.xml");
+  ok(iconMain.length < 2000 && iconMain.includes("ic_launcher_background"), "主图标为引用式 layer-list（无重复大图）");
+  ok(!exists("android/res/mipmap-anydpi-v26/ic_launcher.xml"), "无重复的 mipmap 自适应图标定义");
+  console.log("INFO 图标 background 大小 " +
+    require("fs").statSync(require("path").join(ctx.root, "android/res/drawable/ic_launcher_background.xml")).size + " 字节");
+
+  ok(exists("LICENSE"), "LICENSE 存在");
+  ok(exists("NOTICE.md"), "NOTICE.md 版权说明存在");
+  const notice = exists("NOTICE.md") ? read("NOTICE.md") : "";
+  ok(notice.includes("不在") && notice.includes("MIT"), "NOTICE.md 明确内容不属于 MIT 范围");
+  ok(ctx.readme.includes("NOTICE.md"), "README 链接 NOTICE.md");
+
+  ["pbkdf2-sha256", "zsb-backup-encrypted", "quarantineRaw", "storageWarn",
+   "undoLastImport", "backupDue", "signerSha256", "自设备份口令（至少 10 位）",
+   "新密码至少 10 位"].forEach((marker) => {
+    ok(index.includes(marker), "包含安全/数据保护逻辑: " + marker);
+  });
+
+  // 1.10.1 清单 4-13 标记检查
+  const features = [
+    ["4 掌握度估算", ["effectiveSample", "confidenceLabel", "估算掌握度", "误差带约", "近期加权正确率"]],
+    ["5 会话脏检查", ["sessionCanonical", "_sessionSkips", "脏检查"]],
+    ["6 懒加载/缓存", ["_builtinBookCache", "_allPointsCache", "懒构建"]],
+    ["7 render 收拢", ["registerViewRenderer", "registerAfterRender", "registerBeforeRender", "_renderQueued"]],
+    ["8 来源数据层", ["SOURCE_CATALOG", "SOURCE_RULES", "resolveEntry"]],
+    ["9 esc 单引号", ["&#39;"]],
+    ["11 加密凭证", ["zsb-credential", "exportEncryptedCredential", "importEncryptedCredentialFile", "导出加密凭证", "导入加密凭证登录"]],
+    ["12 首次朗读告知", ["ensureFreeTtsNotice", "首次朗读告知", "fanyi.baidu.com", "dict.youdao.com", "zsb-free-tts-notice-v1"]],
+    ["13 系统TTS入口", ["tts-open-settings", "打开手机文字转语音设置", "openPhoneTtsSettings"]],
+  ];
+  features.forEach(([label, markers]) => {
+    markers.forEach((m) => ok(index.includes(m), label + " 标记: " + m));
+  });
+  ok(!/var _render\d*\s*=\s*render/.test(index), "7 无 render 层层包装残留");
+  ok(!/render\s*=\s*function/.test(index), "7 render 只有统一入口定义");
+};
