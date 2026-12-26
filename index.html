@@ -7541,7 +7541,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 46, APP_VERSION_NAME="1.10.5";
+var APP_VERSION_CODE = 47, APP_VERSION_NAME="1.10.6";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -7849,6 +7849,10 @@ function renderMine(){
       }).join('')
     +'<p class="row" style="margin-top:12px"><button type="button" class="btn btn-p" id="copy-device-check">复制验证结果</button></p></section>'
 
+    +'<section class="card" id="mine-star-card" style="background:linear-gradient(135deg,#ffa53c,#ff7a2f 55%,#ff5f2e);border:none;color:#fff;border-radius:28px;padding:28px 26px;box-shadow:0 18px 40px rgba(255,122,47,.35)">'
+    +'<h2 style="color:#fff;font-size:26px;margin:0;display:flex;align-items:center;gap:12px"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="#fff" d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.4l-5.8 3-1.1-6.4L.4 9.4l6.5-.9Z"/></svg>觉得好用？</h2>'
+    +'<p style="line-height:1.8;margin:16px 0 22px;font-size:16px;color:rgba(255,255,255,.95)">去 GitHub 给仓库点个 Star，就是对开发者最大的支持，也能让更多江西考生找到它。</p>'
+    +'<p style="margin:0"><button type="button" id="mine-star-go" style="background:#fff;color:#e85d1f;border:none;border-radius:18px;padding:16px 34px;font-size:19px;font-weight:700;cursor:pointer">去点 Star</button></p></section>'
     +'<section class="card"><h2>隐私与数据说明</h2><p class="dim small" style="line-height:1.8">账号、进度、错题、必背和 API 配置默认只存在本机，不上传作者服务器。以下情况会联网并把相应内容发给第三方：① 检查更新时向 GitHub/镜像请求版本号；② 免费在线朗读把要读的单词/句子发给百度翻译语音服务（fanyi.baidu.com），百度不可用时英文短词改发有道词典语音服务（dict.youdao.com），首次朗读前会弹窗告知；③ API 朗读把文本发给你配置的服务商；④ AI 评价把答题照片、题目和参考答案发给你配置的 API 服务商；⑤ 点外链（如 Star、下载语音引擎）会打开对应网站/商店。账号凭证图片含明文密码，请勿分享；加密凭证与加密备份用你自设口令加密，口令只在本机使用、不保存，忘了无法恢复。内容版权说明见仓库 NOTICE.md：代码为 MIT，单词书等第三方内容权利归原作者/出版方。</p></section>';
   app.innerHTML=html;
   bindYearPicker(); bindAiCfg();
@@ -7890,6 +7894,7 @@ function renderMine(){
     render();
   };
   document.getElementById("check-update").onclick=function(){checkUpdate(true);};
+  var starBtn=document.getElementById("mine-star-go"); if(starBtn) starBtn.onclick=function(){ if(state.starPrompt){state.starPrompt.starred=true; save();} if(window.AndroidBridge && AndroidBridge.openUrl){ AndroidBridge.openUrl(STAR_URL); } else window.open(STAR_URL,"_blank"); };
   document.getElementById("export-cred-enc").onclick=function(){
     var a2=currentAccount(); if(!a2) return;
     appPasswordPrompt("验证当前密码","导出加密凭证前，请先输入当前账号密码确认是你本人。","","验证",function(pw){
