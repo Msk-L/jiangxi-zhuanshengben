@@ -93,7 +93,7 @@ jobs:
       - name: Build unsigned APK
         env:
           VERSION_CODE: ${{ steps.ver.outputs.code }}
-          VERSION_NAME: ${{ needs.build.outputs.version_name }}
+          VERSION_NAME: ${{ steps.ver.outputs.name }}
         run: |
           set -euo pipefail
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
