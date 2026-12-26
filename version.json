@@ -1,15 +1,15 @@
 {
-  "versionCode": 48,
-  "versionName": "1.10.7",
+  "versionCode": 49,
+  "versionName": "1.10.8",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
   "mirrors": [
     "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
     "https://gh-proxy.com/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
     "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk"
   ],
-  "size": 1172905,
-  "sha256": "c2308d439a05802c847c892e9ddb7b497dab31a1b29d5e66efc37ba6516a3c1a",
-  "notes": "我的页加空间同款橙色Star卡；去除真机验证清单",
+  "size": 1177001,
+  "sha256": "59a0210fa5b32a3e75206411a36315dd0565f93b48b8d7b038ce63351f7ddb34",
+  "notes": "修复Xme清单10项bug与UI快改：主题按钮入流、底部安全区、刷题稳定、朗读告知、凭证卡、数据口径、网页通知禁用、计划校验",
   "signerSha256": "40bd6d8583418d218707979fc5c22fb431161e652db6fbb9c0d6b058a630cf2f",
-  "signature": "MEUCIFRV+B4s1/c3WSonpWvfB3l8DZiMe0r+ctdZqswzU/PXAiEAqKquhOtWsqmTKGf2y7k2Mahpvv/VZJ41uM0wUdgmgSI="
+  "signature": "MEUCIFYqs1gx8V2uTUf6S8otfg+B0PSRip0jWo23ustNgEdKAiEAh0FA2MXnFgHB1f2pRNVlApcPUP2Wim1KehhmNoRlXYs="
 }
