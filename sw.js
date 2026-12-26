@@ -1,5 +1,5 @@
 "use strict";
-var CACHE = "zsb-pwa-v1.10.15";
+var CACHE = "zsb-pwa-v1.10.16";
 var ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 self.addEventListener("install", function (event) {
   event.waitUntil(
