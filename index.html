@@ -769,6 +769,14 @@ main:has(.point-bottom){padding-bottom:196px;padding-bottom:calc(196px + env(saf
 .quiz-actions{bottom:calc(96px + env(safe-area-inset-bottom))}
 .answer-card{margin-bottom:132px;margin-bottom:calc(132px + env(safe-area-inset-bottom))}
 .answer-card .legend{scroll-margin-bottom:calc(190px + env(safe-area-inset-bottom))}
+/* 1.10.15 Xme复测剩余4项：浅色倒计时对比度（布局数值不动） */
+:root[data-theme=light] .card.count{background:linear-gradient(125deg,#2b56d6,#5443d8 55%,#7e35c9);color:#fff}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .card.count{background:linear-gradient(125deg,#2b56d6,#5443d8 55%,#7e35c9);color:#fff}}
+.card.count .lbl,.card.count .meta,.card.count .date{color:#fff;opacity:1;font-weight:700;text-shadow:0 1px 3px rgba(24,16,90,.55),0 1px 10px rgba(24,16,90,.45)}
+.card.count .num,.card.count .unit{color:#fff;-webkit-text-fill-color:#fff;font-weight:800;text-shadow:0 2px 4px rgba(24,16,90,.45),0 2px 16px rgba(24,16,90,.5)}
+/* 1.10.15 必背填空底栏与学习页同一 fixed 锚定（含旧挖空页），底部留白防遮挡 */
+.point-bottom{position:fixed;left:50%;transform:translateX(-50%);width:min(488px,calc(100% - 32px));bottom:calc(96px + env(safe-area-inset-bottom));z-index:55;margin:0;display:flex;gap:10px}
+main:has(.point-bottom){padding-bottom:196px;padding-bottom:calc(196px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -5648,7 +5656,9 @@ function fmtMath(s){
     if(lo)lims+="<sub>"+lo+"</sub>";
     return '<span class="intg"><span class="intg-sym">'+sym+'</span>'+(lims?'<span class="intg-lim">'+lims+"</span>":"")+"</span>";
   }
-  h=h.replace(/([∫∬∮])\s*([₀₁₂₃₄₅₆₇₈₉₋₊]+)\^(\{[^}]+\}|\([^()]*\)|-?[A-Za-z0-9π∞]+)/g,function(m,sym,lo,hi){return intg(sym,unSub(lo),lim(hi));});
+  h=h.replace(/([∫∬∮])\s*([₀₁₂₃₄₅₆₇₈₉₋₊]+[0-9]*)\^(\{[^}]+\}|\([^()]*\)|-?[A-Za-z0-9π∞]+)/g,function(m,sym,lo,hi){return intg(sym,unSub(lo),lim(hi));});
+  h=h.replace(/([∫∬∮])\s*_([A-Za-z0-9]+)([⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+)/g,function(m,sym,lo,hi){return intg(sym,lo,unSup(hi));});
+  h=h.replace(/([∫∬∮])\s*\^(\{[^}]+\}|\([^()]*\)|-?[A-Za-z0-9π∞]+)/g,function(m,sym,hi){return intg(sym,"",lim(hi));});
   h=h.replace(/([∫∬∮])\s*_\{([^}]+)\}\^(\{[^}]+\}|\([^()]*\)|-?[A-Za-z0-9π∞]+)/g,function(m,sym,lo,hi){return intg(sym,lo,lim(hi));});
   h=h.replace(/([∫∬∮])\s*_([A-Za-z0-9]+)\^(\{[^}]+\}|\([^()]*\)|-?[A-Za-z0-9π∞]+)/g,function(m,sym,lo,hi){return intg(sym,lo,lim(hi));});
   h=h.replace(/([∫∬∮])\s*([₀₁₂₃₄₅₆₇₈₉₋₊]+)([⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+)/g,function(m,sym,lo,hi){return intg(sym,unSub(lo),unSup(hi));});
@@ -5662,6 +5672,10 @@ function fmtMath(s){
   h=h.replace(/([A-Za-z0-9\)\]])\^(-?[A-Za-z])/g,"$1<sup>$2</sup>");
   h=h.replace(/([A-Za-z0-9\)\]])_\{([^}]+)\}/g,"$1<sub>$2</sub>");
   h=h.replace(/([A-Za-z])_([A-Za-z0-9])/g,"$1<sub>$2</sub>");
+  /* 1.10.15：选项/解析里的 Unicode 上下标（x²、C₁、]₀¹ 等）统一转 sup/sub，
+     与题干同一排版，不再残留未排版公式字符。 */
+  h=h.replace(/[₀₁₂₃₄₅₆₇₈₉₋₊]+/g,function(t){return "<sub>"+unSub(t)+"</sub>";});
+  h=h.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/g,function(t){return "<sup>"+unSup(t)+"</sup>";});
   return h;
 }
 function todayStr(){ return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()); }
@@ -6254,7 +6268,7 @@ function renderSubject(){
       + '<p class="dim small">按《江西省 2027 年普通高等学校专升本考试各科目考试说明》整理，'+examYear()+' 年以当年官方说明为准。'
       + (s.examForm?'考试形式：'+esc(s.examForm)+'。':'') + (s.questionTypes?'题型：'+esc(s.questionTypes)+'。':'') + '</p>';
     s.outline.forEach(function(item){
-      html += '<p class="small" style="line-height:1.7"><b>'+esc(item.title)+'</b><br><span class="dim">'+esc(item.detail)+'</span></p>';
+      html += '<p class="small" style="line-height:1.7"><b>'+esc(item.title)+'</b><br><span class="dim">'+fmtMath(item.detail)+'</span></p>';
     });
     if(s.referenceBooks) html += '<p class="dim small" style="line-height:1.7;border-top:1px solid var(--border);padding-top:12px"><b style="color:var(--text)">参考书目：</b>'+esc(s.referenceBooks)+'</p>';
     html += '</section>';
@@ -6302,7 +6316,7 @@ function renderQuiz(){
   });
   var instant=!!state.instantGrade;
   if(instant&&view.answers[q.id]!==undefined){
-    html+='<div class="explain show'+(view.answers[q.id]===q.answer?'':' bad')+'" role="status">'+(view.answers[q.id]===q.answer?'答对了。':'答错了，正确答案 '+letters[q.answer]+'。')+esc(q.explanation||"")+'</div>';
+    html+='<div class="explain show'+(view.answers[q.id]===q.answer?'':' bad')+'" role="status">'+(view.answers[q.id]===q.answer?'答对了。':'答错了，正确答案 '+letters[q.answer]+'。')+fmtMath(q.explanation||"")+'</div>';
   }
   html += '</div></div><div class="quiz-actions q-nav">'
     + '<button type="button" class="btn btn-soft" id="prev"'+(view.current===0?" disabled":"")+'>上一题</button>'
@@ -6673,7 +6687,7 @@ function renderPointStudy(){
     app.innerHTML=head+'<section class="card" style="margin-top:16px">'
       +'<p class="dim small" style="margin:0">'+esc(subjectName(view.key))+'必背 · '+esc(view.chapterTitle||"")+'</p>'
       +'<h1 class="point-study-title">'+esc(item.title)+'</h1>'
-      +'<p class="point-study-detail">'+esc(item.detail)+'</p>'
+      +'<p class="point-study-detail">'+fmtMath(item.detail)+'</p>'
        +'<div class="point-extra"><h3>易错点</h3><p class="dim small" style="line-height:1.7;margin:0">默写时逐字对照标题与要点，数字、限定词和顺序最容易漏（自编助记，非官方原文）。</p></div>'
        +'<div class="point-extra"><h3>例子</h3><p class="dim small" style="line-height:1.7;margin:0">先遮住要点，用自己的话复述「'+esc(item.title)+'」，再对照原文检查（自编助记，非官方原文）。</p></div></section>'
        +'<div class="point-bottom"><button class="btn side" id="ps-prev"'+(view.index===0?' disabled':'')+'>上一条</button><button class="btn btn-p" id="ps-remembered">已经记住了</button><button class="btn side" id="ps-next"'+(view.index>=items.length-1?' disabled':'')+'>下一条</button></div>';
@@ -6696,7 +6710,7 @@ function renderPointStudy(){
   parts.segs.forEach(function(seg,i){
     if(parts.blanks[i]!==undefined){ bi++;
       body+=' <input class="cloze-in'+(view.checked&&view.clozeRight?' '+(view.clozeRight[i]?"right":"wrong"):"")+'" data-blank="'+i+'" placeholder="空'+bi+'" autocomplete="off" style="width:'+(parts.blanks[i].length>14?'100%':Math.min(340,Math.max(120,parts.blanks[i].length*19))+'px')+';max-width:100%" '+(view.checked?"disabled":"")+'> ';
-    } else body+=esc(seg);
+    } else body+=fmtMath(seg);
   });
   app.innerHTML=head+'<section class="card" style="margin-top:16px">'
     +'<p class="dim small" style="margin:0">填空自测 · 把挖掉的关键词/核心要点填回来</p>'
@@ -6735,7 +6749,7 @@ function renderPointStudy(){
     var fb=document.getElementById("ps-fb");
     if(fb) fb.innerHTML='<p style="margin-top:16px"><b>'+(allRight?"✓ 全部填对，已计入已背进度和今日必背":"✗ 有空填错，对照下面订正（没填全对，暂不计入已背和今日必背；进入默写并默对后会计入）")+'</b></p>'
       +detail.map(function(x){return '<p class="small" style="margin:5px 0">'+esc(x)+'</p>';}).join("")
-      +'<p class="dim small" style="line-height:1.8">完整要点：'+esc(item.detail)+'</p>';
+      +'<p class="dim small" style="line-height:1.8">完整要点：'+fmtMath(item.detail)+'</p>';
     app.querySelectorAll(".cloze-in").forEach(function(inp,idx){
       var keys=Object.keys(parts.blanks); inp.value=parts.blanks[keys[idx]]||"";
     });
@@ -6811,7 +6825,7 @@ function renderDictation(){
       + (correct?"":'<span class="chip gold">漏写 '+missing+' 字</span><span class="chip gold">多写/写错 '+extra+' 字</span>')
       + '<span class="chip acc">下次复习：'+dueLabel(due)+(correct?"（第 "+stage+" 轮，间隔 "+interval+" 天）":"（已回到起点）")+'</span></p>';
     if(correct){
-      fb+='<p class="dim small">标准要点</p><p style="line-height:1.8">'+esc(item.detail)+'</p>';
+      fb+='<p class="dim small">标准要点</p><p style="line-height:1.8">'+fmtMath(item.detail)+'</p>';
     } else {
       fb+='<p class="dim small">标准要点（高亮处是你漏写的字）</p><p style="line-height:1.8">'
         + segs.filter(function(s){return s.t!=="extra";}).map(function(s){return s.t==="miss"?'<mark class="miss">'+esc(s.s)+'</mark>':esc(s.s);}).join("")+'</p>'
@@ -7843,7 +7857,7 @@ function renderSubjective(){
    +'<button class="btn" id="subj-ref">'+(view.showRef?'收起参考答案':'查看参考答案自评')+'</button>'
    +(hasApi?'':'<button class="btn" id="subj-gocfg">去「我的」配置 API</button>')+'</p>'
    +(view.aiResult?'<div class="card" style="margin-top:12px"><h2>AI 评价分析</h2><p style="white-space:pre-line;line-height:1.8">'+esc(view.aiResult)+'</p></div>':'')
-   +(view.showRef?'<div class="card" style="margin-top:12px"><h2>参考解法</h2><p style="white-space:pre-line;line-height:1.8">'+esc(q.reference)+'</p><h2>评分要点</h2><p style="white-space:pre-line;line-height:1.8">'+esc(q.rubric)+'</p></div>':'')
+   +(view.showRef?'<div class="card" style="margin-top:12px"><h2>参考解法</h2><p style="white-space:pre-line;line-height:1.8">'+fmtMath(q.reference)+'</p><h2>评分要点</h2><p style="white-space:pre-line;line-height:1.8">'+fmtMath(q.rubric)+'</p></div>':'')
    +'</section>';
   app.innerHTML=html;
   document.getElementById("subj-back").onclick=function(){ view={name:"subject",key:view.key,mode:"random",count:10}; render(); };
@@ -7893,7 +7907,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 55, APP_VERSION_NAME="1.10.14";
+var APP_VERSION_CODE = 56, APP_VERSION_NAME="1.10.15";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -8578,15 +8592,15 @@ function renderCloze(){
   parts.segs.forEach(function(seg,i){
     if(parts.blanks[i]!==undefined){ bi++;
       body+=' <input class="cloze-in" data-blank="'+i+'" placeholder="空'+bi+'" style="width:'+(parts.blanks[i].length>14?'100%':Math.min(340,Math.max(120,parts.blanks[i].length*19))+'px')+';max-width:100%" '+(view.checked?"disabled":"")+'> ';
-    } else body+=esc(seg);
+    } else body+=fmtMath(seg);
   });
   var html='<p class="row" style="margin:0"><span class="chip gold">挖空填空 · '+esc(subjectName(view.key))+'</span><span class="chip">第 '+(view.index+1)+' / '+view.items.length+' 条</span>'
     +'<button class="btn" id="exit" style="margin-left:auto">退出</button></p>'
     +'<section class="card"><h1 style="font-size:24px;margin-top:4px">'+esc(item.title)+'</h1>'
-    +'<p style="line-height:2.1">'+body+'</p><div id="fb"></div>'
-    +'<p class="row" style="margin-top:14px"><button class="btn" id="speak">朗读这一条</button>'
+    +'<p style="line-height:2.1">'+body+'</p><div id="fb"></div></section>'
+    +'<div class="point-bottom"><button class="btn" id="speak">朗读这一条</button>'
     +(view.checked?'<button class="btn btn-p" id="next" style="margin-left:auto">'+(view.index+1>=view.items.length?"完成本轮":"下一条")+'</button>'
-      :'<button class="btn btn-p" id="check" style="margin-left:auto">检查</button>')+'</p></section>';
+      :'<button class="btn btn-p" id="check" style="margin-left:auto">检查填空</button>')+'</div>';
   app.innerHTML=html;
   document.getElementById("exit").onclick=function(){stopSpeak();view={name:"points",key:view.key,query:"",onlyUn:false};render();};
   document.getElementById("speak").onclick=function(){speakText(item.title+"。"+item.detail);};
@@ -8606,8 +8620,8 @@ function renderCloze(){
     var fb=document.getElementById("fb");
     fb.innerHTML='<p style="margin-top:14px"><b>'+(allRight?"✓ 全部填对，已计入已背进度和今日必背":"✗ 有空填错，对照下面订正（没填全对，暂不计入已背和今日必背）")+'</b></p>'
       +detail.map(function(d){return '<p class="small" style="margin:5px 0">'+esc(d)+'</p>';}).join("")
-      +'<p class="dim small" style="line-height:1.7">完整要点：'+esc(item.detail)+'</p>';
-    check.outerHTML='<button class="btn btn-p" id="next" style="margin-left:auto">'+(view.index+1>=view.items.length?"完成本轮":"下一条")+'</button>';
+      +'<p class="dim small" style="line-height:1.7">完整要点：'+fmtMath(item.detail)+'</p>';
+    check.outerHTML='<button class="btn btn-p" id="next" style="margin-left:auto">'+(view.index+1>=view.items.length?"完成本轮":"下一个知识点")+'</button>';
     app.querySelectorAll(".cloze-in").forEach(function(inp){inp.disabled=true;});
     document.getElementById("next").onclick=function(){view.index++;view.checked=false;view.currentCloze=null;renderCloze();window.scrollTo(0,0);};
   };
@@ -8629,7 +8643,7 @@ function renderVariant(){
     +'<span class="pill">变式</span></div>';
   html+='<div class="qprog"><span class="bar"><i style="width:'+((view.current+(view.confirmed?1:0))/view.items.length*100)+'%"></i></span><span>第 '+(view.current+1)+' / '+view.items.length+' 题</span></div>';
   html+='<div class="card qcard"><span class="q-tag">'+esc(q.topic)+' · '+diffName(q.difficulty)+'</span>'
-    +'<p class="dim small">原错题考点同款变式，原题：'+esc(String(item.from.stem).slice(0,60))+'…</p>'
+    +'<p class="dim small">原错题考点同款变式，原题：'+fmtMath(String(item.from.stem).slice(0,60))+'…</p>'
     +'<p class="q-text">'+fmtMath(q.stem)+'</p>'+questionSourceHtml(q)+'</div><div class="opts">';
   q.options.forEach(function(opt,i){
     var cls=!view.confirmed?(view.choice===i?" sel":""):i===q.answer?" right":i===view.choice?" wrong":" dim";
@@ -9215,22 +9229,41 @@ function vocabCollocations(word,ex){
   return out.slice(0,4);
 }
 function cleanMeaning(m){
-  return String(m||"").trim()
-    .replace(/^[^\u4e00-\u9fff]*?\/(?=(?:adj|adv|vt|vi|prep|conj|pron|num|n|v)\.)/,"")
-    .replace(/^[^\u4e00-\u9fff]*?\/(?=[\u4e00-\u9fff])/,"")
-    .replace(/\s*\/\d{3}[^\u4e00-\u9fff]*$/,"")
-    .replace(/([\u4e00-\u9fff）】])((?:adj|adv|vt|vi|prep|conj|pron|num|n|v)\.)/g,"$1 $2")
-    .replace(/^((?:adj|adv|vt|vi|prep|conj|pron|num|n|v)\.)\s*/,"$1 ")
-    .replace(/[，,；;。]+$/,"");
+  var t=String(m||"").trim();
+  /* 1.10.15：剥掉音标/斜杠碎片与页码，只留释义本身（词书数据不改）。
+     例：/'separert/v.(使)分开 -> v. (使)分开；W15n.火车 -> n. 火车；
+     看不清…。/031 -> 仍是页脚句，由 isCleanMeaning 过滤出干扰项池。 */
+  t=t.replace(/\s*\/\d{2,}[^\u4e00-\u9fff]*$/,"");
+  t=t.replace(/^[^\u4e00-\u9fff]*?\/(?=(?:adj|adv|vt|vi|prep|conj|pron|num|aux|art|int|n|v)\.)/,"");
+  t=t.replace(/^[^\u4e00-\u9fff]*?\/(?=[\u4e00-\u9fff])/,"");
+  t=t.replace(/^[^一-鿿]{1,8}?((?:adj|adv|vt|vi|prep|conj|pron|num|aux|art|int|n|v)\.)/,"$1");
+  t=t.replace(/^((?:adj|adv|vt|vi|prep|conj|pron|num|aux|art|int|n|v))[、，](?=[\u4e00-\u9fff])/,"$1. ");
+  t=t.replace(/^((?:adj|adv|vt|vi|prep|conj|pron|num|aux|art|int|n|v))(?=[\u4e00-\u9fff])/,"$1. ");
+  t=t.replace(/([\u4e00-\u9fff）】])((?:adj|adv|vt|vi|prep|conj|pron|num|aux|art|int|n|v)\.)/g,"$1 $2");
+  t=t.replace(/^((?:adj|adv|vt|vi|prep|conj|pron|num|aux|art|int|n|v)\.)\s*/,"$1 ");
+  t=t.replace(/(^|[\s；;])pl\.\)/g,"$1(pl.)");
+  t=t.replace(/[，,；;。]+$/,"");
+  return t.trim();
 }
 function isCleanMeaning(m){
+  /* 干扰项池严格过滤：音标碎片、斜杠碎片、拉丁串、页码/数字、
+     无中文、单字碎片、页脚句、超长一律不进池。 */
   var t=cleanMeaning(m);
   if(!t||t.length>36)return false;
-  if(!/[\u4e00-\u9fff]/.test(t))return false;
-  if(/\/\d/.test(t))return false;
-  var rest=t.replace(/\b(?:adj|adv|vt|vi|prep|conj|pron|num|n|v)\./g,"");
-  if(/[A-Za-z]{4,}/.test(rest))return false;
-  if(/^[\s/'"`△]/.test(t))return false;
+  var zh=(t.match(/[\u4e00-\u9fff]/g)||[]).length;
+  if(!zh)return false;
+  if(zh<2&&!/^(?:adj|adv|vt|vi|prep|conj|pron|num|aux|art|int|n|v)\./.test(t))return false;
+  if(/[0-9]/.test(t))return false;
+  if(/[\/\\△�￥°″→=+*<>#@~^_`|·]/.test(t))return false;
+  if(/^(?:心+|凡心|小心)$/.test(t))return false;
+  if(/[\u4e00-\u9fff）)]对照$/.test(t)&&!/[，；]对照$/.test(t))return false;
+  if(/[\u4e00-\u9fff）)]例$/.test(t))return false;
+  if(/[。！？“”‘’]/.test(t))return false;
+  if(/\.{2,}|…/.test(t))return false;
+  var rest=t.replace(/\b(?:adj|adv|vt|vi|prep|conj|pron|num|aux|art|int|pl|n|v)\./g,"");
+  if(/[A-Za-z]/.test(rest))return false;
+  if(/[ˈˌəɪʊæɑɔʌθðʃʒŋ∫α]/.test(t))return false;
+  if(!/^[\u4e00-\u9fff（(]/.test(t)&&!/^(?:adj|adv|vt|vi|prep|conj|pron|num|aux|art|int|n|v)\./.test(t))return false;
   return true;
 }
 function renderVocabStudy(){
@@ -9308,7 +9341,7 @@ function renderVocabStudy(){
     }
   } else {
     if(!view.choiceOpts||view.choiceFor!==word.w){
-      var pool=book.words.filter(function(w){return w.w!==word.w&&w.m!==word.m&&isCleanMeaning(w.m);});if(pool.length<3)pool=book.words.filter(function(w){return w.w!==word.w&&w.m!==word.m&&cleanMeaning(w.m);});var others=shuffled(pool).slice(0,3);
+      var pool=book.words.filter(function(w){return w.w!==word.w&&w.m!==word.m&&isCleanMeaning(w.m);});if(pool.length<3)pool=book.words.filter(function(w){return w.w!==word.w&&w.m!==word.m&&isCleanMeaning(w.m);});var others=shuffled(pool).slice(0,3);
       view.choiceOpts=shuffled(others.concat([word])); view.choiceFor=word.w; view.choicePicked=null;
     }
     html+=head();
