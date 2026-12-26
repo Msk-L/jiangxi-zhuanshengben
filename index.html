@@ -5090,9 +5090,143 @@ function randStr(len,chars){
   for(var i=0;i<len;i++){ var n=arr?arr[i]:Math.floor(Math.random()*4294967296); out+=chars[n%chars.length]; }
   return out;
 }
+
+var PW_PBKDF2_ITER=50000, BACKUP_PBKDF2_ITER=80000;
+var SHA256_K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+function utf8Bytes(str){
+  var out=[],i,c;
+  str=String(str);
+  for(i=0;i<str.length;i++){
+    c=str.charCodeAt(i);
+    if(c<0x80) out.push(c);
+    else if(c<0x800){ out.push(0xc0|(c>>6),0x80|(c&0x3f)); }
+    else if(c>=0xd800&&c<=0xdbff&&i+1<str.length){
+      var c2=str.charCodeAt(++i),cp=0x10000+((c-0xd800)<<10)+(c2-0xdc00);
+      out.push(0xf0|(cp>>18),0x80|((cp>>12)&0x3f),0x80|((cp>>6)&0x3f),0x80|(cp&0x3f));
+    }else out.push(0xe0|(c>>12),0x80|((c>>6)&0x3f),0x80|(c&0x3f));
+  }
+  return new Uint8Array(out);
+}
+function utf8Decode(bytes){
+  var out="",i=0;
+  while(i<bytes.length){
+    var c=bytes[i++];
+    if(c<0x80) out+=String.fromCharCode(c);
+    else if(c>=0xc2&&c<0xe0) out+=String.fromCharCode(((c&0x1f)<<6)|(bytes[i++]&0x3f));
+    else if(c>=0xe0&&c<0xf0) out+=String.fromCharCode(((c&0x0f)<<12)|((bytes[i++]&0x3f)<<6)|(bytes[i++]&0x3f));
+    else{ var cp=((c&0x07)<<18)|((bytes[i++]&0x3f)<<12)|((bytes[i++]&0x3f)<<6)|(bytes[i++]&0x3f); cp-=0x10000; out+=String.fromCharCode(0xd800+(cp>>10),0xdc00+(cp&0x3ff)); }
+  }
+  return out;
+}
+function bytesToHex(b){ var o=""; for(var i=0;i<b.length;i++) o+=("0"+b[i].toString(16)).slice(-2); return o; }
+function hexToBytes(h){ h=String(h||""); var o=new Uint8Array(Math.floor(h.length/2)); for(var i=0;i<o.length;i++) o[i]=parseInt(h.substr(i*2,2),16); return o; }
+function bytesToB64(b){ var bin=""; for(var i=0;i<b.length;i+=8192) bin+=String.fromCharCode.apply(null,b.subarray(i,i+8192)); return btoa(bin); }
+function b64ToBytes(t){ var bin=atob(String(t||"")),o=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) o[i]=bin.charCodeAt(i); return o; }
+function randomBytes(n){ var o=new Uint8Array(n); try{ (window.crypto||window.msCrypto).getRandomValues(o); }catch(e){ for(var i=0;i<n;i++) o[i]=Math.floor(Math.random()*256); } return o; }
+function timingSafeEqual(a,b){
+  a=String(a); b=String(b); var diff=a.length^b.length,n=Math.max(a.length,b.length);
+  for(var i=0;i<n;i++) diff|=(a.charCodeAt(i%a.length)||0)^(b.charCodeAt(i%b.length)||0);
+  return diff===0;
+}
+function sha256Compress(H,buf,off){
+  var dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength),w=new Int32Array(64),i;
+  for(i=0;i<16;i++) w[i]=dv.getInt32(off+i*4);
+  for(i=16;i<64;i++){ var x=w[i-15],y=w[i-2]; var s0=((x>>>7)|(x<<25))^((x>>>18)|(x<<14))^(x>>>3); var s1=((y>>>17)|(y<<15))^((y>>>19)|(y<<13))^(y>>>10); w[i]=(w[i-16]+s0+w[i-7]+s1)|0; }
+  var a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+  for(i=0;i<64;i++){
+    var S1=((e>>>6)|(e<<26))^((e>>>11)|(e<<21))^((e>>>25)|(e<<7));
+    var ch=(e&f)^(~e&g),t1=(h+S1+ch+SHA256_K[i]+w[i])|0;
+    var S0=((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10));
+    var maj=(a&b)^(a&c)^(b&c),t2=(S0+maj)|0;
+    h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;
+  }
+  return [(H[0]+a)|0,(H[1]+b)|0,(H[2]+c)|0,(H[3]+d)|0,(H[4]+e)|0,(H[5]+f)|0,(H[6]+g)|0,(H[7]+h)|0];
+}
+var SHA256_INIT=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+function sha256Bytes(msg,initState,initLen){
+  var H=initState?initState.slice():SHA256_INIT.slice();
+  var totalLen=(initLen||0)+msg.length;
+  var paddedLen=Math.ceil((msg.length+9)/64)*64;
+  var buf=new Uint8Array(paddedLen); buf.set(msg); buf[msg.length]=0x80;
+  var dv=new DataView(buf.buffer);
+  dv.setUint32(paddedLen-8,Math.floor(totalLen/536870912));
+  dv.setUint32(paddedLen-4,(totalLen*8)>>>0);
+  for(var off=0;off<paddedLen;off+=64) H=sha256Compress(H,buf,off);
+  var out=new Uint8Array(32),odv=new DataView(out.buffer);
+  for(var j=0;j<8;j++) odv.setUint32(j*4,H[j]>>>0);
+  return out;
+}
+function hmacSha256States(key){
+  if(key.length>64) key=sha256Bytes(key);
+  var ipad=new Uint8Array(64),opad=new Uint8Array(64);
+  for(var i=0;i<64;i++){ var k=i<key.length?key[i]:0; ipad[i]=k^0x36; opad[i]=k^0x5c; }
+  return {inner:sha256Compress(SHA256_INIT,ipad,0),outer:sha256Compress(SHA256_INIT,opad,0)};
+}
+function hmacSha256(st,msg){ return sha256Bytes(sha256Bytes(msg,st.inner,64),st.outer,64); }
+function pbkdf2Sha256(password,salt,iter,dkLen){
+  var st=hmacSha256States(password),out=new Uint8Array(dkLen),done=0,block=1;
+  while(done<dkLen){
+    var msg=new Uint8Array(salt.length+4); msg.set(salt);
+    new DataView(msg.buffer).setUint32(salt.length,block);
+    var u=hmacSha256(st,msg),t=u.slice();
+    for(var i=1;i<iter;i++){ u=hmacSha256(st,u); for(var j=0;j<32;j++) t[j]^=u[j]; }
+    var take=Math.min(32,dkLen-done); out.set(t.subarray(0,take),done); done+=take; block++;
+  }
+  return out;
+}
+function setPasswordHash(a,password){
+  a.salt=bytesToHex(randomBytes(16));
+  a.hashAlg="pbkdf2-sha256"; a.hashIter=PW_PBKDF2_ITER;
+  a.hash=bytesToHex(pbkdf2Sha256(utf8Bytes(String(password)),hexToBytes(a.salt),PW_PBKDF2_ITER,32));
+}
+function verifyPasswordHash(a,password){
+  if(!a||typeof a.salt!=="string"||typeof a.hash!=="string") return {ok:false};
+  if(a.hashAlg==="pbkdf2-sha256"){
+    var iter=(typeof a.hashIter==="number"&&a.hashIter>=1000&&a.hashIter<=300000)?Math.floor(a.hashIter):PW_PBKDF2_ITER;
+    var calc=bytesToHex(pbkdf2Sha256(utf8Bytes(String(password||"")),hexToBytes(a.salt),iter,32));
+    return {ok:timingSafeEqual(calc,a.hash),legacy:false};
+  }
+  return {ok:timingSafeEqual(hashPw(a.salt,String(password||"")),a.hash),legacy:true};
+}
+var _storageWarnAt=0,_storageWarnQueue=[];
+function storageWarn(msg){
+  var now=Date.now();
+  if(now-_storageWarnAt<10000){ if(_storageWarnQueue.indexOf(msg)<0) _storageWarnQueue.push(msg); return; }
+  _storageWarnAt=now;
+  function show(){
+    if(!document.body){ setTimeout(show,300); return; }
+    var old=document.getElementById("zsb-storage-warn"); if(old) old.remove();
+    var el=document.createElement("div"); el.id="zsb-storage-warn"; el.setAttribute("role","alert");
+    el.style.cssText="position:fixed;left:16px;right:16px;bottom:96px;z-index:9999;background:#7f1d1d;color:#fff;padding:14px 16px;border-radius:16px;font-size:14px;line-height:1.6;box-shadow:0 12px 32px rgba(0,0,0,.35)";
+    el.textContent=msg+"（点这里关闭）";
+    el.onclick=function(){ el.remove(); };
+    document.body.appendChild(el);
+    setTimeout(function(){ if(el.parentNode) el.remove(); },12000);
+  }
+  show();
+}
+function safeSetItem(key,value,label){
+  try{ localStorage.setItem(key,value); return true; }
+  catch(e){
+    storageWarn("保存失败："+(label||"数据")+"没能写进本机存储（可能是存储空间不足）。请先到「我的」导出备份，再清理手机空间后重试；本次修改可能在关闭应用后丢失。");
+    return false;
+  }
+}
+function quarantineRaw(key,raw){
+  if(!raw) return;
+  try{
+    var qk="zsb-quarantine-"+key+"-"+Date.now();
+    localStorage.setItem(qk,String(raw).slice(0,2000000));
+    var idx=[]; try{ idx=JSON.parse(localStorage.getItem("zsb-quarantine-index")||"[]"); }catch(e){}
+    if(!Array.isArray(idx)) idx=[];
+    idx.push({key:key,quarantineKey:qk,at:new Date().toISOString(),bytes:String(raw).length});
+    localStorage.setItem("zsb-quarantine-index",JSON.stringify(idx.slice(-10)));
+  }catch(e){}
+  storageWarn("检测到一份本机数据损坏，已把损坏原文隔离保存（没有直接覆盖删除），并用干净数据继续。如果进度不见了，请到「我的」导入之前导出的备份恢复。");
+}
 function loadAccounts(){
-  var store=null;
-  try{ store=JSON.parse(localStorage.getItem(ACCOUNTS_KEY)); }catch(e){ store=null; }
+  var store=null,rawAccounts=null;
+  try{ rawAccounts=localStorage.getItem(ACCOUNTS_KEY); store=JSON.parse(rawAccounts); }catch(e){ store=null; if(rawAccounts) quarantineRaw(ACCOUNTS_KEY,rawAccounts); }
   if(!store||typeof store!=="object"||Array.isArray(store)) store={accounts:{},session:null,legacyMigrated:false};
   if(!store.accounts||typeof store.accounts!=="object"||Array.isArray(store.accounts)) store.accounts={};
   Object.keys(store.accounts).forEach(function(id){ var a=store.accounts[id]; if(!a||typeof a!=="object"||typeof a.username!=="string"||typeof a.salt!=="string"||typeof a.hash!=="string") delete store.accounts[id]; });
@@ -5101,7 +5235,7 @@ function loadAccounts(){
   return store;
 }
 var accountsStore = loadAccounts();
-function saveAccounts(){ try{ localStorage.setItem(ACCOUNTS_KEY,JSON.stringify(accountsStore)); }catch(e){} }
+function saveAccounts(){ return safeSetItem(ACCOUNTS_KEY,JSON.stringify(accountsStore),"账号数据"); }
 function currentAccount(){ return accountsStore.session?accountsStore.accounts[accountsStore.session]||null:null; }
 function dataKey(id){ return "zsb-data-"+id; }
 function seedState(){
@@ -5164,36 +5298,49 @@ function normalizeStateObj(state){
       w.mastered = !!w.mastered;
     });
   }
+  if(typeof state.lastBackupAt!=='number' || !isFinite(state.lastBackupAt) || state.lastBackupAt<=0) state.lastBackupAt=null;
+  if(typeof state.backupSnoozeUntil!=='number' || !isFinite(state.backupSnoozeUntil) || state.backupSnoozeUntil<=0) state.backupSnoozeUntil=null;
   if(!Array.isArray(state.subjRecords)) state.subjRecords = [];
   state.subjRecords = state.subjRecords.filter(function(r){ return r && typeof r==='object' && typeof r.qid==='string'; }).slice(0,20);
   return state;
 }
-function loadStateFor(id){
-  var raw=null;
+function loadStateFor(id,opts){
+  var raw=null,migratedLegacy=false;
   try{ raw=localStorage.getItem(dataKey(id)); }catch(e){}
-  if(!raw&&!accountsStore.legacyMigrated){
+  if(!raw&&opts&&opts.allowLegacy&&!accountsStore.legacyMigrated){
     var legacy=null;
     try{ legacy=localStorage.getItem(LEGACY_KEY); }catch(e){}
-    if(legacy){ raw=legacy; accountsStore.legacyMigrated=true; saveAccounts(); }
+    if(legacy){ raw=legacy; migratedLegacy=true; accountsStore.legacyMigrated=true; saveAccounts(); }
   }
   var st=null;
-  try{ st=raw?JSON.parse(raw):null; }catch(e){ st=null; }
-  if(!st||typeof st!=="object"||Array.isArray(st)) st=seedState();
-  return normalizeStateObj(st);
+  try{ st=raw?JSON.parse(raw):null; }catch(e){ st=null; if(raw) quarantineRaw(dataKey(id),raw); }
+  if(!st||typeof st!=="object"||Array.isArray(st)){
+    if(raw&&st!==null) quarantineRaw(dataKey(id),raw);
+    st=seedState();
+  }
+  st=normalizeStateObj(st);
+  if(migratedLegacy){
+    if(safeSetItem(dataKey(id),JSON.stringify(st),"迁移的旧进度")){
+      try{ localStorage.removeItem(LEGACY_KEY); }catch(e){}
+    }
+  }
+  return st;
 }
 var state = currentAccount()?loadStateFor(accountsStore.session):seedState();
-function save(){ if(!accountsStore.session) return; try{ localStorage.setItem(dataKey(accountsStore.session),JSON.stringify(state)); }catch(e){} }
+function save(){ if(!accountsStore.session) return false; return safeSetItem(dataKey(accountsStore.session),JSON.stringify(state),"学习进度"); }
 function registerAccount(){
   var username;
   do{ username="ZSB"+randStr(6,"23456789ABCDEFGHJKMNPQRSTUVWXYZ"); }
   while(Object.keys(accountsStore.accounts).some(function(id){return accountsStore.accounts[id].username===username;}));
   var password=randStr(10,"23456789ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz");
-  var salt=randStr(16,"0123456789abcdef");
   var id="u"+Date.now().toString(36)+randStr(6,"0123456789abcdefghijklmnopqrstuvwxyz");
-  accountsStore.accounts[id]={id:id,username:username,salt:salt,hash:hashPw(salt,password),createdAt:new Date().toISOString()};
+  var firstAccount=Object.keys(accountsStore.accounts).length===0;
+  var acct={id:id,username:username,createdAt:new Date().toISOString()};
+  setPasswordHash(acct,password);
+  accountsStore.accounts[id]=acct;
   accountsStore.session=id;
   saveAccounts();
-  state=loadStateFor(id);
+  state=loadStateFor(id,{allowLegacy:firstAccount});
   save();
   return {username:username,password:password};
 }
@@ -5201,7 +5348,9 @@ function loginAccount(username,password){
   var found=null;
   Object.keys(accountsStore.accounts).forEach(function(id){ if(accountsStore.accounts[id].username===String(username||"").trim().toUpperCase()) found=accountsStore.accounts[id]; });
   if(!found) return {ok:false,error:"账号不存在，请检查账号，或先注册一个新账号。"};
-  if(hashPw(found.salt,String(password||""))!==found.hash) return {ok:false,error:"密码不正确，请重新输入。"};
+  var vr=verifyPasswordHash(found,password);
+  if(!vr.ok) return {ok:false,error:"密码不正确，请重新输入。"};
+  if(vr.legacy){ setPasswordHash(found,String(password||"")); }
   accountsStore.session=found.id;
   saveAccounts();
   state=loadStateFor(found.id);
@@ -5211,10 +5360,9 @@ function loginAccount(username,password){
 function logoutAccount(){ accountsStore.session=null; saveAccounts(); state=seedState(); }
 function changePassword(oldPw,newPw){
   var a=currentAccount(); if(!a) return {ok:false,error:"尚未登录。"};
-  if(hashPw(a.salt,String(oldPw||""))!==a.hash) return {ok:false,error:"原密码不正确。"};
+  if(!verifyPasswordHash(a,oldPw).ok) return {ok:false,error:"原密码不正确。"};
   if(String(newPw||"").length<6) return {ok:false,error:"新密码至少 6 位。"};
-  a.salt=randStr(16,"0123456789abcdef");
-  a.hash=hashPw(a.salt,String(newPw));
+  setPasswordHash(a,String(newPw));
   saveAccounts();
   return {ok:true,username:a.username,password:String(newPw)};
 }
@@ -5542,6 +5690,11 @@ function renderHome(){
   var trackPct = Math.max(2,Math.min(100,Math.round((365-Math.min(r.days,365))/365*100)));
   var html = '<div class="p-head"><div><p class="eyebrow">江西专升本 · 适用江西</p><h2>备考概览</h2></div>'
     + '<button type="button" class="avatar" id="avatar-mine" aria-label="我的">升</button></div>';
+  if(backupDue()){
+    html += '<section class="card" style="border:1px solid rgba(251,113,133,.55)"><h2>该导出备份了</h2>'
+      + '<p class="dim small" style="line-height:1.7">'+backupStatusText()+'账号和进度只存在本机，删应用、清数据或换手机都会丢失。建议现在导出一份加密备份并保存好。</p>'
+      + '<p class="row"><button class="btn btn-p" id="home-backup">去导出备份</button><button class="btn" id="home-backup-snooze">7 天后再提醒</button></p></section>';
+  }
   html += '<div class="bento">'
     + '<div class="card count span2"><div class="row"><span class="label">'+uiIcon('cal')+'距离 '+examYear()+' 年考试</span><span class="pill">'+statusText+'</span></div>'
     + '<div class="days"><span class="num" id="cd-days">'+r.days+'</span><span class="unit">天</span></div>'
@@ -5597,6 +5750,10 @@ function renderHome(){
   timer = setInterval(function(){ var rr=remaining(); var d=document.getElementById("cd-days"); var h=document.getElementById("cd-hms"); if(d)d.textContent=rr.days; if(h)h.textContent=pad(rr.hours)+":"+pad(rr.minutes)+":"+pad(rr.seconds); },1000);
   bindYearPicker();
   document.getElementById("avatar-mine").onclick=function(){ view={name:"mine"}; render(); };
+  var hb=document.getElementById("home-backup");
+  if(hb) hb.onclick=function(){ view={name:"mine"}; render(); };
+  var hbs=document.getElementById("home-backup-snooze");
+  if(hbs) hbs.onclick=function(){ state.backupSnoozeUntil=Date.now()+7*24*3600*1000; save(); render(); };
   document.getElementById("change-pro").onclick=function(){ view={name:"picker"}; render(); };
   app.querySelectorAll("[data-act]").forEach(function(b){ b.onclick=function(){
     var key=b.getAttribute("data-key"), act=b.getAttribute("data-act");
@@ -6304,9 +6461,10 @@ function importCredentialAccount(username,password){
   var existing=null;
   Object.keys(accountsStore.accounts).forEach(function(id){ if(accountsStore.accounts[id].username===username) existing=accountsStore.accounts[id]; });
   if(existing) return loginAccount(username,password);
-  var salt=randStr(16,"0123456789abcdef");
   var id="u"+Date.now().toString(36)+randStr(6,"0123456789abcdefghijklmnopqrstuvwxyz");
-  accountsStore.accounts[id]={id:id,username:username,salt:salt,hash:hashPw(salt,password),createdAt:new Date().toISOString(),imported:true};
+  var acct={id:id,username:username,createdAt:new Date().toISOString(),imported:true};
+  setPasswordHash(acct,password);
+  accountsStore.accounts[id]=acct;
   accountsStore.session=id;
   saveAccounts();
   state=loadStateFor(id);
@@ -6338,7 +6496,7 @@ function credCanvas(username,password){
   x.fillText("登录时上传这张图片，",64,540);
   x.fillText("可自动识别账号密码登录；",64,584);
   x.fillText("也可以照左边文字手动输入。",64,628);
-  x.fillStyle="#fb7185"; x.font="700 30px sans-serif"; x.fillText("请保存好你的账号和密码，丢失后无法找回！",64,724);
+  x.fillStyle="#fb7185"; x.font="700 30px sans-serif"; x.fillText("图片含明文密码，勿发给任何人！丢失无法找回",64,724);
   return c;
 }
 function downloadBlob(blob,filename){
@@ -6369,7 +6527,7 @@ function renderCredential(){
     +(img?'<img class="cred-img" src="'+img+'" alt="账号密码卡片">':'')
     +'<p class="cred-line"><span class="dim">账号</span><b>'+esc(p.username)+'</b></p>'
     +'<p class="cred-line"><span class="dim">密码</span><b>'+esc(p.password)+'</b></p>'
-    +'<p class="red-warn">请保存好你的账号和密码！必须先点下面按钮把账号图片保存到相册，才能进入应用。删掉应用或清理数据后，账号和进度都会丢失，只能靠「我的」里导出的备份恢复。</p>'
+    +'<p class="red-warn">请保存好你的账号和密码！这张图片印有明文密码，拿到图片的人就能登录你的账号，不要发到群聊、朋友圈或给陌生人，建议存进手机私密相册。必须先点下面按钮把账号图片保存到相册，才能进入应用。删掉应用或清理数据后，账号和进度都会丢失，只能靠「我的」里导出的备份恢复。</p>'
     +'<p id="cred-msg" class="small" style="min-height:20px">'+esc(p.msg||"")+'</p>'
     +'<p class="row"><button class="btn btn-p" id="cred-save" style="flex:1">'+(p.saved?"再次保存账号图片":"保存账号图片到相册")+'</button></p>'
     +'<p class="row"><button class="btn" id="cred-enter" style="flex:1" '+(p.saved?"":"disabled")+'>'+(p.saved?"已保存，进入应用":"先保存图片，才能进入")+'</button></p>'
@@ -6461,45 +6619,254 @@ function renderAuth(){
     if(credFile) credFile.onchange=function(){ if(this.files&&this.files[0]) loginByCredentialImage(this.files[0]); this.value=""; };
   }
 }
-function exportBackup(){
+function backupDue(){
+  if(!currentAccount()) return false;
+  var answered=Object.keys(state.history||{}).reduce(function(n,k){return n+(state.history[k]||[]).length;},0);
+  var progress=answered+(state.memorized||[]).length+Object.keys(state.wrong||{}).length;
+  if(progress<=0) return false;
+  if(state.backupSnoozeUntil&&Date.now()<state.backupSnoozeUntil) return false;
+  if(!state.lastBackupAt) return true;
+  return Date.now()-state.lastBackupAt>14*24*3600*1000;
+}
+function backupStatusText(){
+  if(!state.lastBackupAt) return "还没有导出过备份。";
+  var days=Math.floor((Date.now()-state.lastBackupAt)/86400000);
+  return "上次导出备份："+(days<=0?"今天":days+" 天前")+"。";
+}
+function markBackupDone(){
+  state.lastBackupAt=Date.now(); state.backupSnoozeUntil=null; save();
+}
+function appPasswordPrompt(title,msg,needConfirm,okText,onOk){
+  var old=document.getElementById("app-notice"); if(old) old.remove();
+  var ov=document.createElement("div"); ov.className="modal-overlay"; ov.id="app-notice";
+  ov.innerHTML='<section class="card warn-modal" role="dialog" aria-modal="true" style="max-width:520px;margin:14vh auto 0">'
+   +'<h2 style="margin-top:0">'+esc(title)+'</h2>'
+   +'<p class="dim small" style="line-height:1.8;white-space:pre-line">'+esc(msg)+'</p>'
+   +'<label class="field"><span>备份密码（至少 8 位）</span><input id="bk-pw" type="password" autocomplete="new-password"></label>'
+   +(needConfirm?'<label class="field"><span>再输一次</span><input id="bk-pw2" type="password" autocomplete="new-password"></label>':'')
+   +'<p id="bk-err" class="red-warn" style="min-height:22px"></p>'
+   +'<p class="row"><button class="btn" id="bk-cancel" style="flex:1">取消</button><button class="btn btn-p" id="bk-ok" style="flex:1">'+esc(okText||"确定")+'</button></p></section>';
+  document.body.appendChild(ov);
+  var settled=false;
+  function settle(v){ if(settled) return; settled=true; ov.remove(); if(v!==null&&onOk) onOk(v); }
+  ov.querySelector("#bk-cancel").onclick=function(){ settle(null); };
+  ov.onclick=function(e){ if(e.target===ov) settle(null); };
+  ov.querySelector("#bk-ok").onclick=function(){
+    var pw=ov.querySelector("#bk-pw").value,err=ov.querySelector("#bk-err");
+    if(pw.length<8){ err.textContent="备份密码至少 8 位。"; return; }
+    if(needConfirm&&pw!==ov.querySelector("#bk-pw2").value){ err.textContent="两次输入的备份密码不一致。"; return; }
+    settle(pw);
+  };
+  setTimeout(function(){ var el=ov.querySelector("#bk-pw"); if(el) el.focus(); },50);
+}
+function backupHeaderTag(macKey,payload,dataBytes){
+  var header=[payload.type,payload.version,payload.kdf,payload.iterations,payload.salt,payload.nonce,payload.cipher].join("|");
+  var hb=utf8Bytes(header),msg=new Uint8Array(hb.length+dataBytes.length);
+  msg.set(hb); msg.set(dataBytes,hb.length);
+  return hmacSha256(hmacSha256States(macKey),msg);
+}
+function xorKeystream(encKey,nonce,data){
+  var st=hmacSha256States(encKey),out=new Uint8Array(data.length);
+  for(var off=0,block=0;off<data.length;off+=32,block++){
+    var msg=new Uint8Array(nonce.length+4); msg.set(nonce);
+    new DataView(msg.buffer).setUint32(nonce.length,block);
+    var ks=hmacSha256(st,msg);
+    for(var i=0;i<32&&off+i<data.length;i++) out[off+i]=data[off+i]^ks[i];
+  }
+  return out;
+}
+function encryptBackupPayload(payload,password){
+  var salt=randomBytes(16),nonce=randomBytes(16);
+  var keys=pbkdf2Sha256(utf8Bytes(password),salt,BACKUP_PBKDF2_ITER,64);
+  var plain=utf8Bytes(JSON.stringify(payload));
+  var cipher=xorKeystream(keys.subarray(0,32),nonce,plain);
+  var out={type:"zsb-backup-encrypted",version:3,app:"专升本（适用江西）",username:payload.username,exportedAt:payload.exportedAt,
+    kdf:"PBKDF2-HMAC-SHA256",iterations:BACKUP_PBKDF2_ITER,cipher:"HMAC-SHA256-CTR",
+    salt:bytesToB64(salt),nonce:bytesToB64(nonce),data:bytesToB64(cipher)};
+  out.tag=bytesToB64(backupHeaderTag(keys.subarray(32,64),out,cipher));
+  return out;
+}
+function decryptBackupPayload(payload,password){
+  if(!payload||payload.type!=="zsb-backup-encrypted") throw new Error("不是加密备份文件。");
+  if(payload.kdf!=="PBKDF2-HMAC-SHA256"||payload.cipher!=="HMAC-SHA256-CTR") throw new Error("不支持的加密备份格式。");
+  var iter=Number(payload.iterations);
+  if(!isFinite(iter)||iter<10000||iter>300000) throw new Error("加密参数异常，已拒绝导入。");
+  var salt=b64ToBytes(payload.salt),nonce=b64ToBytes(payload.nonce),cipher=b64ToBytes(payload.data),tag=b64ToBytes(payload.tag);
+  if(salt.length!==16||nonce.length!==16||tag.length!==32||cipher.length===0||cipher.length>30000000) throw new Error("加密备份数据异常，已拒绝导入。");
+  var keys=pbkdf2Sha256(utf8Bytes(password),salt,Math.floor(iter),64);
+  var expect=backupHeaderTag(keys.subarray(32,64),payload,cipher);
+  if(!timingSafeEqual(bytesToHex(expect),bytesToHex(tag))) throw new Error("备份密码不正确，或文件已被修改。");
+  var plain=xorKeystream(keys.subarray(0,32),nonce,cipher);
+  return JSON.parse(utf8Decode(plain));
+}
+function saveBackupText(text,filename,encrypted){
+  if(window.AndroidBridge&&window.AndroidBridge.saveFile){
+    var b64=btoa(unescape(encodeURIComponent(text)));
+    var res=window.AndroidBridge.saveFile(b64,filename,"application/json");
+    if(res&&String(res).indexOf("ok")===0){
+      markBackupDone();
+      appNotice("数据备份","备份已保存到手机 Download/专升本 文件夹"+(encrypted?"（已用备份密码加密，导入时需要输入同一密码，忘了无法恢复）":"")+"，请妥善保管这个文件。");
+      return true;
+    }
+    appNotice("数据备份","备份保存失败："+String(res||"未知错误")+"。请确认存储权限和剩余空间后重试。");
+    return false;
+  }
+  downloadBlob(new Blob([text],{type:"application/json"}),filename);
+  markBackupDone();
+  appNotice("数据备份","备份已导出"+(encrypted?"（已用备份密码加密，导入时需要输入同一密码，忘了无法恢复）":"")+"，请妥善保管这个文件。");
+  return true;
+}
+function exportBackup(encrypted){
   var a=currentAccount(); if(!a) return;
   var ai=loadAiCfg(); var hasKey=!!(ai&&ai.key);
+  var payload={type:"zsb-backup",version:2,app:"专升本（适用江西）",username:a.username,exportedAt:new Date().toISOString(),state:state,aiApi:ai||{}};
+  if(encrypted){
+    appPasswordPrompt("导出加密备份","备份会用这个密码加密（含选科、进度和 API 配置"+(hasKey?"，包括 API Key":"")+"）。导入时必须输入同一密码，忘了无法恢复，应用里也不保存这个密码。","1","加密并导出",function(pw){
+      appNotice("数据备份","正在加密备份，请稍候…");
+      setTimeout(function(){
+        try{
+          var enc=encryptBackupPayload(payload,pw);
+          saveBackupText(JSON.stringify(enc,null,2),"专升本加密备份-"+a.username+"-"+todayStr()+".json",true);
+          if(view.name==="mine") render();
+        }catch(e){ appNotice("数据备份","加密备份失败："+e.message); }
+      },60);
+    });
+    return;
+  }
   var doExport=function(){
-    var payload={type:"zsb-backup",version:2,app:"专升本（适用江西）",username:a.username,exportedAt:new Date().toISOString(),state:state,aiApi:ai||{}};
     var text=JSON.stringify(payload,null,2);
     var filename="专升本备份-"+a.username+"-"+todayStr()+".json";
-    var warn=hasKey?"\n\n注意：这个备份文件包含你的 API Key，请妥善保管，不要发给别人。":"";
-    if(window.AndroidBridge&&window.AndroidBridge.saveFile){
-      var b64=btoa(unescape(encodeURIComponent(text)));
-      var res=window.AndroidBridge.saveFile(b64,filename,"application/json");
-      appNotice("数据备份",(res&&String(res).indexOf("ok")===0?"备份已保存到手机 Download/专升本 文件夹（含选科、进度和 API 配置），请妥善保管这个文件。":"备份保存失败："+String(res||"未知错误"))+warn);
-      return;
+    var warn=hasKey?"\n\n注意：这个明文备份文件包含你的 API Key，拿到文件的人也能用你的 Key，请妥善保管、不要外发。更安全的做法是使用「导出加密备份」。":"";
+    if(saveBackupText(text,filename,false)&&warn){
+      var el=document.querySelector("#app-notice .dim");
+      if(el) el.textContent+=warn;
     }
-    downloadBlob(new Blob([text],{type:"application/json"}),filename);
-    appNotice("数据备份","备份已导出（含选科、进度和 API 配置），请妥善保管这个文件。"+warn);
+    if(view.name==="mine") render();
   };
-  if(hasKey) appConfirm("导出备份","备份将包含你的 API 配置和 API Key。API Key 创建后通常只显示一次，靠这个备份可在重装后恢复；但拿到备份文件的人也能用你的 Key，请妥善保管、不要外发。确定导出吗？","确定导出",doExport);
+  if(hasKey) appConfirm("导出明文备份","备份将以明文包含你的 API 配置和 API Key。API Key 创建后通常只显示一次，靠这个备份可在重装后恢复；但拿到备份文件的人也能用你的 Key。建议改用「导出加密备份」。确定导出明文吗？","确定导出明文",doExport);
   else doExport();
 }
+function hasDangerousKeys(obj,depth){
+  if(!obj||typeof obj!=="object"||depth>12) return depth>12;
+  var keys=Object.keys(obj);
+  for(var i=0;i<keys.length;i++){
+    if(keys[i]==="__proto__"||keys[i]==="constructor"||keys[i]==="prototype") return true;
+    if(hasDangerousKeys(obj[keys[i]],depth+1)) return true;
+  }
+  return false;
+}
+function validateBackupPayload(payload){
+  if(!payload||typeof payload!=="object"||Array.isArray(payload)) throw new Error("文件内容不是备份对象。");
+  if(hasDangerousKeys(payload,0)) throw new Error("备份里有异常字段，已拒绝导入。");
+  var isWrapped=payload.type==="zsb-backup";
+  if(payload.type&&!isWrapped) throw new Error("不是专升本备份文件。");
+  if(isWrapped&&Number(payload.version)>3) throw new Error("备份版本太新，请先更新应用再导入。");
+  var imported=isWrapped?payload.state:payload;
+  if(!imported||typeof imported!=="object"||Array.isArray(imported)) throw new Error("备份里没有学习进度数据。");
+  var objFields=["history","attempts","dictation","wrong","plan","activity","clozeStats"];
+  for(var i=0;i<objFields.length;i++){
+    var f=objFields[i];
+    if(imported[f]!==undefined&&(!imported[f]||typeof imported[f]!=="object"||Array.isArray(imported[f]))) throw new Error("备份字段「"+f+"」格式不正确，已拒绝导入。");
+  }
+  var arrFields=["memorized","subjRecords","mockRecords"];
+  for(i=0;i<arrFields.length;i++){
+    f=arrFields[i];
+    if(imported[f]!==undefined&&!Array.isArray(imported[f])) throw new Error("备份字段「"+f+"」格式不正确，已拒绝导入。");
+  }
+  if(imported.history){
+    var hk=Object.keys(imported.history);
+    for(i=0;i<hk.length;i++) if(!Array.isArray(imported.history[hk[i]])) throw new Error("备份刷题记录格式不正确，已拒绝导入。");
+  }
+  if(imported.examYear!==undefined&&typeof imported.examYear!=="number") throw new Error("备份考试年份格式不正确，已拒绝导入。");
+  if(imported.targetDate!==undefined&&typeof imported.targetDate!=="string") throw new Error("备份目标日期格式不正确，已拒绝导入。");
+  var aiImported=isWrapped?payload.aiApi:null;
+  var hasAi=false;
+  if(aiImported!==undefined&&aiImported!==null){
+    if(typeof aiImported!=="object"||Array.isArray(aiImported)) throw new Error("备份 API 配置格式不正确，已拒绝导入。");
+    ["preset","base","model","key","ttsMode","ttsModel","ttsVoice"].forEach(function(k){
+      if(aiImported[k]!==undefined&&typeof aiImported[k]!=="string") throw new Error("备份 API 配置字段格式不正确，已拒绝导入。");
+    });
+    if(aiImported.base&&!/^https:\/\//i.test(aiImported.base)) throw new Error("备份 API 地址不是 https，已拒绝导入。");
+    if(aiImported.key&&aiImported.key.length>500) throw new Error("备份 API Key 异常，已拒绝导入。");
+    hasAi=!!(aiImported.key||aiImported.base||aiImported.model);
+  }
+  var answered=0;
+  if(imported.history) Object.keys(imported.history).forEach(function(k){ answered+=imported.history[k].length; });
+  return {state:imported,aiApi:hasAi?aiImported:null,hasAi:hasAi,username:isWrapped?payload.username:null,
+    exportedAt:isWrapped?payload.exportedAt:null,answered:answered,
+    memorized:Array.isArray(imported.memorized)?imported.memorized.length:0,
+    wrong:imported.wrong?Object.keys(imported.wrong).length:0};
+}
+function importRollbackKey(){ return accountsStore.session?("zsb-import-rollback-"+accountsStore.session):null; }
+function readImportRollback(){
+  var k=importRollbackKey(); if(!k) return null;
+  try{ var o=JSON.parse(localStorage.getItem(k)); return (o&&typeof o==="object"&&o.state)?o:null; }catch(e){ return null; }
+}
+function applyImportedBackup(valid){
+  var a=currentAccount(); if(!a) return;
+  var prevState=state,prevAi=loadAiCfg();
+  var rollback={at:new Date().toISOString(),state:prevState,aiApi:prevAi};
+  var rk=importRollbackKey();
+  if(rk) safeSetItem(rk,JSON.stringify(rollback),"导入回滚快照");
+  state=normalizeStateObj(valid.state);
+  var okSave=save();
+  var okAi=true;
+  if(valid.hasAi) okAi=saveAiCfg(valid.aiApi);
+  if(!okSave||!okAi){
+    state=prevState; save();
+    if(valid.hasAi) saveAiCfg(prevAi);
+    appNotice("导入备份","导入时保存失败，已回滚到导入前的进度。请清理存储空间后重试。");
+    render(); return;
+  }
+  view={name:state.professional?"home":"picker"}; render();
+  appNotice("导入备份","备份导入成功，选科和进度已恢复。"+(valid.hasAi?"API 配置（含 API Key）也已恢复，可在「我的」里查看。":"这个备份里没有 API 配置，当前 API 配置保持不变。")+"\n如果导错了文件，可到「我的」点「撤销上次导入」恢复导入前进度。");
+}
+function confirmImportBackup(payload){
+  var valid;
+  try{ valid=validateBackupPayload(payload); }
+  catch(e){ appNotice("导入备份","导入被拒绝："+e.message+" 当前进度没有被改动。"); return; }
+  var a=currentAccount();
+  var mismatch=valid.username&&a&&valid.username!==a.username;
+  var summary="备份内容：刷题记录 "+valid.answered+" 条、已背 "+valid.memorized+" 条、错题 "+valid.wrong+" 道"
+    +(valid.exportedAt?"，导出于 "+String(valid.exportedAt).slice(0,10):"")
+    +(valid.username?"，原账号 "+valid.username:"")+"。";
+  appConfirm("导入备份",summary+"\n导入会覆盖当前账号的选科和全部进度"+(valid.hasAi?"，并恢复备份里的 API 配置（含 API Key）":"")
+    +(mismatch?"\n注意：这个备份属于另一个账号（"+valid.username+"），确定要导入到当前账号吗？":"")
+    +"\n导入前会自动保存回滚快照，导错了可在「我的」撤销。","确定导入",function(){ applyImportedBackup(valid); });
+}
 function importBackupFile(file){
+  if(file.size>20*1024*1024){ appNotice("导入备份","这个文件超过 20MB，不像专升本备份，已拒绝导入。当前进度没有被改动。"); return; }
   var reader=new FileReader();
+  reader.onerror=function(){ appNotice("导入备份","文件读取失败，请重新选择备份文件。当前进度没有被改动。"); };
   reader.onload=function(){
-    try{
-      var payload=JSON.parse(String(reader.result||""));
-      var imported=payload&&payload.type==="zsb-backup"?payload.state:payload;
-      if(!imported||typeof imported!=="object"||Array.isArray(imported)) throw new Error("bad");
-      var aiImported=payload&&payload.type==="zsb-backup"?payload.aiApi:null;
-      var hasAi=!!(aiImported&&typeof aiImported==="object"&&!Array.isArray(aiImported)&&(aiImported.key||aiImported.base||aiImported.model));
-      appConfirm("导入备份","导入备份会覆盖当前账号的选科和全部进度"+(hasAi?"，并恢复备份里的 API 配置（含 API Key）":"")+"，确定导入吗？","确定导入",function(){
-        state=normalizeStateObj(imported);
-        save();
-        if(hasAi) saveAiCfg(aiImported);
-        view={name:state.professional?"home":"picker"}; render();
-        appNotice("导入备份","备份导入成功，选科和进度已恢复。"+(hasAi?"API 配置（含 API Key）也已恢复，可在「我的」里查看。":"这个备份里没有 API 配置，当前 API 配置保持不变。"));
+    var payload;
+    try{ payload=JSON.parse(String(reader.result||"")); }
+    catch(e){ appNotice("导入备份","这个文件不是有效的专升本备份，请选择之前导出的 JSON 备份文件。当前进度没有被改动。"); return; }
+    if(payload&&payload.type==="zsb-backup-encrypted"){
+      appPasswordPrompt("导入加密备份","这个备份已加密，请输入导出时设置的备份密码。密码只在本机用来解密，不会上传。","","解密并导入",function(pw){
+        appNotice("导入备份","正在解密备份，请稍候…");
+        setTimeout(function(){
+          try{ confirmImportBackup(decryptBackupPayload(payload,pw)); }
+          catch(e){ appNotice("导入备份","解密失败："+e.message+" 当前进度没有被改动。"); }
+        },60);
       });
-    }catch(e){ appNotice("导入备份","这个文件不是有效的专升本备份，请选择之前导出的 JSON 备份文件。"); }
+      return;
+    }
+    confirmImportBackup(payload);
   };
   reader.readAsText(file);
+}
+function undoLastImport(){
+  var rb=readImportRollback();
+  if(!rb){ appNotice("撤销导入","没有可撤销的导入记录。"); return; }
+  appConfirm("撤销上次导入","将恢复到上次导入备份之前的进度和 API 配置（快照时间 "+String(rb.at||"").slice(0,16).replace("T"," ")+"）。确定撤销吗？","确定撤销",function(){
+    state=normalizeStateObj(rb.state);
+    var ok=save();
+    if(rb.aiApi) ok=saveAiCfg(rb.aiApi)&&ok;
+    if(ok){ try{ localStorage.removeItem(importRollbackKey()); }catch(e){} }
+    view={name:"mine"}; render();
+    appNotice("撤销导入",ok?"已恢复到导入前的进度。":"恢复时保存失败，请清理存储空间后重试。");
+  });
 }
 
 var AI_PRESETS={
@@ -6517,15 +6884,18 @@ function loadAiCfg(){
   var a=currentAccount();
   if(a){
     if(a.aiApi&&typeof a.aiApi==="object"){ a.aiApi=cleanAiCfg(a.aiApi); return a.aiApi; }
-    try{
-      var legacy=JSON.parse(localStorage.getItem("zsb-ai-api"));
-      if(legacy&&typeof legacy==="object"&&(legacy.key||legacy.base||legacy.model)){
-        a.aiApi=cleanAiCfg(legacy);
-        saveAccounts();
-        try{localStorage.removeItem("zsb-ai-api");}catch(e){}
-        return a.aiApi;
-      }
-    }catch(e){}
+    if(Object.keys(accountsStore.accounts).length===1&&!accountsStore.legacyAiMigrated){
+      try{
+        var legacy=JSON.parse(localStorage.getItem("zsb-ai-api"));
+        if(legacy&&typeof legacy==="object"&&(legacy.key||legacy.base||legacy.model)){
+          a.aiApi=cleanAiCfg(legacy);
+          accountsStore.legacyAiMigrated=true;
+          saveAccounts();
+          try{localStorage.removeItem("zsb-ai-api");}catch(e){}
+          return a.aiApi;
+        }
+      }catch(e){}
+    }
     return {};
   }
   try{return cleanAiCfg(JSON.parse(localStorage.getItem("zsb-ai-api")));}catch(e){return {};}
@@ -6533,14 +6903,14 @@ function loadAiCfg(){
 function saveAiCfg(c){
   var clean=cleanAiCfg(c);
   var a=currentAccount();
-  if(a){ a.aiApi=clean; saveAccounts(); try{localStorage.removeItem("zsb-ai-api");}catch(e){} }
-  else{ try{localStorage.setItem("zsb-ai-api",JSON.stringify(clean));}catch(e){} }
+  if(a){ a.aiApi=clean; var ok=saveAccounts(); try{localStorage.removeItem("zsb-ai-api");}catch(e){} return ok; }
+  return safeSetItem("zsb-ai-api",JSON.stringify(clean),"API 配置");
 }
 function aiCfgHtml(){
   var c=loadAiCfg(); var preset=AI_PRESETS[c.preset]?c.preset:"deepseek";
 
   return '<section class="card"><h2>AI 评价 API 配置</h2>'
-   +'<p class="dim small" style="line-height:1.7">主观题上传答题图片后，调用你自己配置的大模型 API 评价分析（步骤正确性、错误点、参考解法、得分估计）。<b>API 配置绑定当前账号</b>（只存本机该账号下，不上传我们的服务器）：退出后重新登录这个账号，配置自动恢复；不同账号互不影响。也会随「导出备份」一起备份（含 Key，导出时会提醒妥善保管），删应用重装后导入备份即可恢复；调用费用由你自己的 API 账户承担。离线时无法调用，可对照参考答案自评。DeepSeek 官方文本模型不支持图片时，请选用支持视觉的模型（如 DeepSeek V4.1 Flash 视觉版、通义千问 VL、智谱 GLM-4V）。</p>'
+   +'<p class="dim small" style="line-height:1.7">主观题上传答题图片后，调用你自己配置的大模型 API 评价分析（步骤正确性、错误点、参考解法、得分估计）。<b>API 配置绑定当前账号</b>（只存本机该账号下，不上传我们的服务器）：退出后重新登录这个账号，配置自动恢复；不同账号互不影响。也会随「导出备份」一起备份（含 Key，导出时会提醒妥善保管），删应用重装后导入备份即可恢复；调用费用由你自己的 API 账户承担。<b>点「AI 评价」时，你上传的答题照片、题目和参考答案会发送到你配置的第三方 API 服务商</b>（不是发给本应用作者），请勿在照片里拍到身份证、准考证号、手机号等个人信息；API Key 只存本机、随请求发给该服务商。离线时无法调用，可对照参考答案自评。DeepSeek 官方文本模型不支持图片时，请选用支持视觉的模型（如 DeepSeek V4.1 Flash 视觉版、通义千问 VL、智谱 GLM-4V）。</p>'
    +'<div class="field"><span>服务商预设</span><button type="button" class="preset-btn" id="ai-preset" data-value="'+preset+'" aria-haspopup="dialog"><span class="preset-ava" id="ai-preset-ava" style="background:'+AI_PRESETS[preset].grad+'">'+AI_PRESETS[preset].ava+'</span><span class="preset-name" id="ai-preset-name">'+esc(AI_PRESETS[preset].name)+'</span><span class="preset-chev"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></button></div>'
    +'<p class="dim small" id="ai-note">'+esc(AI_PRESETS[preset].note)+'</p>'
    +'<label class="field"><span>Base URL</span><input id="ai-base" value="'+esc(c.base||AI_PRESETS[preset].base)+'" placeholder="https://api.deepseek.com"></label>'
@@ -6606,17 +6976,24 @@ function bindAiCfg(){
   var tms=document.getElementById("tts-mode-system"); if(tms)tms.onclick=function(){requestTtsMode("system");};
   var tma=document.getElementById("tts-mode-api"); if(tma)tma.onclick=function(){requestTtsMode("api");};
   var tt=document.getElementById("tts-test"); if(tt)tt.onclick=function(){requestTtsMode(ttsMode);};
-  document.getElementById("ai-save").onclick=function(){ saveAiCfg(collect()); document.getElementById("ai-msg").textContent="已保存并绑定当前账号，重新登录该账号会自动恢复。"; };
+  document.getElementById("ai-save").onclick=function(){
+    var c=collect(),msg=document.getElementById("ai-msg");
+    if(c.base&&!/^https:\/\//i.test(c.base)){ msg.textContent="Base URL 必须以 https:// 开头（明文 http 会泄露 API Key，应用已禁止）。"; return; }
+    msg.textContent=saveAiCfg(c)?"已保存并绑定当前账号，重新登录该账号会自动恢复。":"保存失败，请清理存储空间后重试。";
+  };
   document.getElementById("ai-clear").onclick=function(){ var c=collect(); c.key=""; saveAiCfg(c); document.getElementById("ai-key").value=""; document.getElementById("ai-msg").textContent="Key 已清除。"; };
   document.getElementById("ai-test").onclick=function(){
     var c=collect(); saveAiCfg(c); var msg=document.getElementById("ai-msg");
     if(!c.base||!c.model||!c.key){ msg.textContent="请先填 Base URL、模型名和 API Key。"; return; }
+    if(!/^https:\/\//i.test(c.base)){ msg.textContent="Base URL 必须以 https:// 开头。"; return; }
     msg.textContent="正在测试连接…";
-    fetch(c.base+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+c.key},
+    var ctrl=("AbortController" in window)?new AbortController():null;
+    var timer=ctrl?setTimeout(function(){ctrl.abort();},15000):null;
+    fetch(c.base+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+c.key},signal:ctrl?ctrl.signal:undefined,
       body:JSON.stringify({model:c.model,messages:[{role:"user",content:"回复：连接成功"}],max_tokens:20})})
     .then(function(r){ return r.text().then(function(t){ return {ok:r.ok,status:r.status,t:t}; }); })
-    .then(function(r){ msg.textContent=r.ok?"连接成功，模型可用。":"连接失败（HTTP "+r.status+"）："+r.t.slice(0,200); })
-    .catch(function(e){ msg.textContent="连接失败："+e.message+"（检查网络、Base URL，或该接口是否允许浏览器跨域调用）"; });
+    .then(function(r){ if(timer)clearTimeout(timer); msg.textContent=r.ok?"连接成功，模型可用。":"连接失败（HTTP "+r.status+"）："+r.t.slice(0,200); })
+    .catch(function(e){ if(timer)clearTimeout(timer); msg.textContent=(e&&e.name==="AbortError")?"连接超时（15 秒），请检查网络或 Base URL。":"连接失败："+e.message+"（检查网络、Base URL，或该接口是否允许浏览器跨域调用）"; });
   };
 }
 var _ttsAudio=null,_ttsCache={},_ttsSeq=0,_ttsApiFailUntil=0,_ttsSystemTimer=null,_ttsSystemStartedSeq=-1,_ttsSystemSeq=-1,_ttsStrictTest=null,_ttsToastAt=0;
@@ -6910,7 +7287,7 @@ function renderSubjective(){
    +'<h1 style="margin-top:18px">'+esc(subjectName(view.key))+' <span class="dim" style="font-size:16px;font-weight:400">主观题 · 上传答题图片评价</span></h1>'
    +'<section class="card"><p><span class="chip gold">'+esc(q.type)+'</span> <span class="chip">'+esc(q.topic)+'</span> <span class="chip">满分 '+q.score+' 分</span></p>'
    +'<p style="white-space:pre-line;line-height:1.8;font-size:17px">'+esc(q.stem)+'</p>'
-   +'<p class="dim small">在纸上写完答题步骤后拍照上传。'+(hasApi?'已配置 AI API，可调用视觉模型评价（费用由你的 API 账户承担）。':'尚未配置 AI API：可先保存图片对照参考答案自评，或到「我的」配置 DeepSeek/通义/智谱等 API 后再评价。离线版无服务器，无法离线 AI 批改。')+'</p>'
+   +'<p class="dim small">在纸上写完答题步骤后拍照上传。'+(hasApi?'已配置 AI API，可调用视觉模型评价（费用由你的 API 账户承担）。<b>点评价后照片会发送到你配置的第三方 API 服务商</b>，请勿拍到身份证、准考证号、手机号等个人信息。':'尚未配置 AI API：可先保存图片对照参考答案自评，或到「我的」配置 DeepSeek/通义/智谱等 API 后再评价。离线版无服务器，无法离线 AI 批改。')+'</p>'
    +'<p class="row"><label class="btn btn-p" for="subj-file" style="cursor:pointer">上传答题步骤图片</label>'
    +'<input type="file" id="subj-file" accept="image/*" style="display:none">'
    +'<button class="btn" id="subj-next">换一题</button></p>'
@@ -6947,23 +7324,29 @@ function renderSubjective(){
   };
   var aiBtn=document.getElementById("subj-ai");
   if(aiBtn) aiBtn.onclick=function(){
+    var host=c.base; try{ host=new URL(c.base).host; }catch(e){}
+    appConfirm("发送照片给 AI 服务商","这张答题照片连同题目、参考答案将发送到你配置的第三方 API 服务商（"+host+"）进行评价，费用由你的 API 账户承担。照片里不要有身份证、准考证号、手机号等个人信息。确定发送吗？","确定发送评价",function(){
     view.loading=true; renderSubjective();
     var prompt="你是江西专升本阅卷老师。科目："+subjectName(view.key)+"。题目（满分"+q.score+"分）："+q.stem+"\n参考解法："+q.reference+"\n评分要点："+q.rubric+"\n图片是考生手写答题步骤。请评价：1.步骤正确性（逐步指出对错）；2.错误点与原因；3.参考解法要点；4.得分估计（x/"+q.score+"分）与改进建议。看不清的地方明确说明，不要编造。";
-    fetch(c.base+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+c.key},
+    var ctrl=("AbortController" in window)?new AbortController():null;
+    var timer=ctrl?setTimeout(function(){ctrl.abort();},60000):null;
+    fetch(c.base+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+c.key},signal:ctrl?ctrl.signal:undefined,
       body:JSON.stringify({model:c.model,max_tokens:1800,messages:[{role:"user",content:[{type:"text",text:prompt},{type:"image_url",image_url:{url:view.img}}]}]})})
     .then(function(r){ return r.text().then(function(t){ return {ok:r.ok,status:r.status,t:t}; }); })
     .then(function(r){
+      if(timer)clearTimeout(timer);
       view.loading=false;
       if(!r.ok){ view.aiResult="调用失败（HTTP "+r.status+"）："+r.t.slice(0,400)+"\n若提示模型不支持图片，请在「我的」改用支持视觉的模型（DeepSeek V4.1 Flash 视觉版、通义千问 VL、智谱 GLM-4V）。"; }
       else{ try{ var j=JSON.parse(r.t); view.aiResult=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||r.t.slice(0,2000); }catch(e){ view.aiResult=r.t.slice(0,2000); } }
       renderSubjective();
     })
-    .catch(function(e){ view.loading=false; view.aiResult="调用失败："+e.message+"（检查网络，或接口是否允许浏览器跨域）。图片已保存，可对照参考答案自评。"; renderSubjective(); });
+    .catch(function(e){ if(timer)clearTimeout(timer); view.loading=false; view.aiResult=(e&&e.name==="AbortError")?"调用超时（60 秒），服务商没有及时返回。图片已保存，可稍后重试或对照参考答案自评。":"调用失败："+e.message+"（检查网络，或接口是否允许浏览器跨域）。图片已保存，可对照参考答案自评。"; renderSubjective(); });
+    });
   };
 }
 
 
-var APP_VERSION_CODE = 38, APP_VERSION_NAME="1.9.7";
+var APP_VERSION_CODE = 39, APP_VERSION_NAME="1.9.8";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -7175,9 +7558,10 @@ function renderMine(){
     +'<p class="row"><button class="btn" id="mine-home">回首页</button><button class="btn" id="mine-picker">更换专业科目</button></p></section>'
     +'<section class="card" style="margin-top:0"><h2>数据备份（重要）</h2>'
     +'<p class="red-warn" style="line-height:1.7">账号和进度只存在这台手机本地，没有云端。删掉应用、清理数据或换手机都会丢失，必须靠备份文件恢复。</p>'
-    +'<p class="dim small" style="line-height:1.7">建议定期导出备份并保存好文件；重装后先注册/登录，再在这里导入备份即可恢复选科、进度和 API 配置（含 API Key）。备份不含账号密码，但含 API Key，请妥善保管、不要外发。覆盖安装（不删旧版）则账号、进度和 API 配置都会保留。</p>'
-    +'<p class="row"><button class="btn btn-p" id="export-backup">导出备份</button>'
+    +'<p class="dim small" style="line-height:1.7">'+backupStatusText()+'建议每两周导出一次备份并保存好文件；重装后先注册/登录，再在这里导入备份即可恢复选科、进度和 API 配置（含 API Key）。备份不含账号密码。<b>加密备份</b>用你设置的密码加密（导入需同一密码，忘了无法恢复）；明文备份含 API Key 原文，拿到文件的人也能用你的 Key，不要外发。覆盖安装（不删旧版）则账号、进度和 API 配置都会保留。</p>'
+    +'<p class="row" style="flex-wrap:wrap"><button class="btn btn-p" id="export-backup-enc">导出加密备份</button><button class="btn" id="export-backup">导出明文备份</button>'
     +'<label class="btn" for="import-file" style="cursor:pointer">导入备份恢复</label>'
+    +(readImportRollback()?'<button class="btn" id="undo-import">撤销上次导入</button>':'')
     +'<input type="file" id="import-file" accept=".json,application/json" style="display:none"></p></section></div>'
     +aiCfgHtml()
     +'<section class="card"><h2>修改密码</h2>'
@@ -7188,12 +7572,16 @@ function renderMine(){
     +'<p><button class="btn" id="change-pw">修改密码并保存新账号图片</button></p></section>'
     +'<section class="card"><h2>账号</h2><p class="dim small" style="line-height:1.7">退出登录后需要输入账号密码才能再进入；进度仍保存在本机该账号下，不会被删除。不同账号的选科和进度互相隔离。</p>'
     +'<p><button class="btn" id="logout">退出登录</button></p>'
-    +'<p class="row"><button class="btn" id="check-update">检查更新（当前 '+APP_VERSION_NAME+'）</button></p><p class="dim small">专升本（适用江西）'+APP_VERSION_NAME+' · 离线可用 · 进度不上传任何服务器</p></section>';
+    +'<p class="row"><button class="btn" id="check-update">检查更新（当前 '+APP_VERSION_NAME+'）</button></p><p class="dim small">专升本（适用江西）'+APP_VERSION_NAME+' · 离线可用</p></section>'
+    +'<section class="card"><h2>隐私与数据说明</h2><p class="dim small" style="line-height:1.8">账号、进度、错题、必背和 API 配置默认只存在本机，不上传作者服务器。以下情况会联网并把相应内容发给第三方：① 检查更新时向 GitHub/镜像请求版本号；② 免费在线朗读把要读的单词/句子发给在线语音服务；③ API 朗读把文本发给你配置的服务商；④ AI 评价把答题照片、题目和参考答案发给你配置的 API 服务商；⑤ 点外链（如 Star、下载语音引擎）会打开对应网站/商店。账号凭证图片含明文密码，请勿分享；加密备份的密码只在本机使用、不保存。内容版权说明见仓库 NOTICE.md：代码为 MIT，单词书等第三方内容权利归原作者/出版方。</p></section>';
   app.innerHTML=html;
   bindYearPicker(); bindAiCfg();
   document.getElementById("mine-home").onclick=function(){ view={name:state.professional?"home":"picker"}; render(); };
   document.getElementById("mine-picker").onclick=function(){ view={name:"picker"}; render(); };
-  document.getElementById("export-backup").onclick=exportBackup;
+  document.getElementById("export-backup").onclick=function(){ exportBackup(false); };
+  document.getElementById("export-backup-enc").onclick=function(){ exportBackup(true); };
+  var undoBtn=document.getElementById("undo-import");
+  if(undoBtn) undoBtn.onclick=undoLastImport;
   document.getElementById("import-file").onchange=function(){ if(this.files&&this.files[0]) importBackupFile(this.files[0]); this.value=""; };
   document.getElementById("change-pw").onclick=function(){
     var err=document.getElementById("pw-error");
@@ -8426,14 +8814,14 @@ window.__zsbVocab={parseWordText:parseWordText,importBook:importBook,bookStats:b
 function sessKey(){ return accountsStore.session?("zsb-session-"+accountsStore.session):null; }
 function loadSessions(){
   var k=sessKey(); if(!k) return {};
-  try{ var o=JSON.parse(localStorage.getItem(k)); return (o&&typeof o==="object"&&!Array.isArray(o))?o:{}; }catch(e){ return {}; }
+  var raw=null;
+  try{ raw=localStorage.getItem(k); var o=JSON.parse(raw); return (o&&typeof o==="object"&&!Array.isArray(o))?o:{}; }
+  catch(e){ if(raw) quarantineRaw(k,raw); return {}; }
 }
 function storeSessions(o){
   var k=sessKey(); if(!k) return;
-  try{
-    if(o&&Object.keys(o).length) localStorage.setItem(k,JSON.stringify(o));
-    else localStorage.removeItem(k);
-  }catch(e){}
+  if(o&&Object.keys(o).length) safeSetItem(k,JSON.stringify(o),"进行中练习进度");
+  else{ try{ localStorage.removeItem(k); }catch(e){} }
 }
 function qById(key,id){
   var bank=DATA.questionBank[key]||[];

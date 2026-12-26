@@ -11,7 +11,7 @@
 
 [![GitHub stars](https://img.shields.io/github/stars/Msk-L/jiangxi-zhuanshengben?style=for-the-badge&logo=github&label=Star%20支持)](https://github.com/Msk-L/jiangxi-zhuanshengben/stargazers)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.9.7-6d7cff?style=for-the-badge)](version.json)
+[![Version](https://img.shields.io/badge/version-1.9.8-6d7cff?style=for-the-badge)](version.json)
 [![Platform](https://img.shields.io/badge/Android%20APK%20%7C%20iOS%20网页版-离线可用-22c55e?style=for-the-badge)](#下载与安装)
 
 ### [⬇️ 下载安卓 APK](https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk)　·　[⭐ 点个 Star 支持一下](https://github.com/Msk-L/jiangxi-zhuanshengben)　·　[📖 安装说明](#下载与安装)
@@ -36,7 +36,7 @@
 | 🎨 **全新界面** | 1.7.0 明亮浅蓝白底、蓝紫渐变倒计时主卡、大圆角卡片、悬浮毛玻璃底栏、微动效，深浅色可切换 |
 | 🤖 **AI 批主观题** | 180 道主观题，拍照上传答题步骤，配置自己的 API 后由视觉模型评价 |
 | 🔄 **应用内更新** | 有新版弹窗提示，覆盖安装保留账号与进度 |
-| 🆓 **免费开源** | MIT 协议，无广告、无付费墙，进度只存在本机 |
+| 🆓 **免费开源** | 代码 MIT 协议（内容版权见 NOTICE.md），无广告、无付费墙，进度只存在本机 |
 
 <div align="center">
 
@@ -68,7 +68,7 @@
 
 ### 安卓手机（APK，推荐）
 
-1. 点这里直接下载：[jiangxi-zhuanshengben.apk](https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk)（应用名「专升本」，版本 1.9.7）。
+1. 点这里直接下载：[jiangxi-zhuanshengben.apk](https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk)（应用名「专升本」，版本 1.9.8）。
 2. 下载后点开 APK 安装。安卓可能提示「未知来源」或自签名风险，这是因为 APK 未上架应用商店、由开发者自签名；确认文件来自本仓库后，允许本次安装即可。不放心的话用下面的网页版，功能完全一致。
 3. 装好后断网也能用：选科、刷题、错题本、必背默写、账号与备份都在本机，不加载任何外部资源。
 4. 升级时直接覆盖安装新版 APK，**不要先卸载旧版**（卸载会清掉账号和进度）；升级前建议先在「我的」里导出一份备份。1.4.0 起应用内会提示更新。
@@ -100,7 +100,7 @@ iOS 的 IPA 必须用苹果开发者账号签名，并用 Mac 上的 Xcode 构�
 - 注册后会弹窗显示账号密码，**必须点「保存账号图片到相册」才能进入**。图片上同时印有明文账号密码和二维码，请保存好，丢失后无法找回（应用里只存密码的加盐哈希）。
 - 登录时可以手动输入账号密码，也可以点「上传账号凭证图片自动登录」，离线识别二维码自动登录。
 - 账号和进度只存在这台手机本地，**没有云端**：删掉应用、清理数据或换手机都会丢失。凭证图片只能找回账号密码，找不回刷题进度。
-- 请定期到「我的」里**导出备份**（JSON 文件）；重装或换手机后导入备份恢复选科和进度。备份不含密码，不要把账号图片和备份发给陌生人。
+- 请定期到「我的」里**导出备份**：推荐**加密备份**（自设密码加密，导入需同一密码，忘了无法恢复）；明文备份含 API Key 原文。应用会在超过两周没备份时在首页提醒。导入前会自动保存回滚快照，导错了可在「我的」撤销上次导入。备份不含账号密码，不要把账号图片和备份发给陌生人（账号图片印有明文密码）。
 
 ## 科目说明（先选专业科目）
 
@@ -125,7 +125,7 @@ iOS 的 IPA 必须用苹果开发者账号签名，并用 Mac 上的 Xcode 构�
 - 错题本：答错自动收录；点科目直接随机刷该科错题，立即显示对错、正确答案与解析
 - 全部科目必背知识点共 2,460 条（政治 260 条，其余每科 200 条；按 2027 年考试说明各科范围/章节自编整理，非官方原文）：筛选、搜索、自测遮挡、已背打勾、逐字默写、记忆曲线复习
 - 本地账号与底部导航：首页 / 错题本 / 必背 / 我的；不同账号进度隔离，密码只存加盐哈希
-- 「我的」里可导出/导入备份、修改密码、退出登录、检查更新
+- 「我的」里可导出加密/明文备份、导入恢复（带校验与撤销回滚）、修改密码、退出登录、检查更新；密码以 PBKDF2-HMAC-SHA256 加盐哈希保存，保存失败与数据损坏都会明确提示并隔离损坏原文
 - 界面支持深色/浅色切换；使用一段时间后可能出现一次 GitHub Star 支持弹窗，可关闭、选「已点 Star」后永不再弹，完全自愿
 
 ## 内容说明
@@ -145,9 +145,12 @@ iOS 的 IPA 必须用苹果开发者账号签名，并用 Mac 上的 Xcode 构�
 
 Fork 本仓库后，在仓库 **Settings → Pages** 中选择 `main` 分支根目录发布，即可得到在线访问地址。进度同样只存在访问者自己的浏览器本地。
 
-## 开源协议
+## 开源协议与内容版权
 
-MIT License，见 [LICENSE](LICENSE)。作者：CN.Chen。
+应用**代码**为 MIT License，见 [LICENSE](LICENSE)。**内容不在 MIT 范围内**：
+单词书整理自《专升本英语 你还在背单词吗》，权利归原作者/出版方；
+考试说明整理、例句来源、第三方库许可等详见 [NOTICE.md](NOTICE.md)。
+作者：CN.Chen。
 
 ## 发版说明（维护者）
 
