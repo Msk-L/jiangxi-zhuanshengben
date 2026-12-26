@@ -7541,7 +7541,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 44, APP_VERSION_NAME="1.10.3";
+var APP_VERSION_CODE = 45, APP_VERSION_NAME="1.10.4";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -9351,23 +9351,23 @@ function bindNotifyToggle(){
     }
   };
 }
-function renderKeyNodesCard(){
-  if(view.name!=="home"&&view.name!=="plan") return;
-  if(document.getElementById("key-nodes-card")) return;
+function keyNodesWithStatus(){
   if(!state.keyNodesDone||typeof state.keyNodesDone!=="object"||Array.isArray(state.keyNodesDone)) state.keyNodesDone={};
-  var nodes=keyNodes().map(function(n){ n.st=nodeStatus(n); return n; });
+  return keyNodes().map(function(n){ n.st=nodeStatus(n); return n; });
+}
+function keyNodeBadgeCount(nodes){
+  return nodes.filter(function(n){return n.st.state==="open"||n.st.state==="soon";}).length;
+}
+function keyNodesHtml(nodes){
   var next=nodes.filter(function(n){return n.st.state==="open"||n.st.state==="soon"||n.st.state==="future";})[0]||null;
-  var urgent=nodes.some(function(n){return n.st.state==="open"||n.st.state==="soon";});
-  var sec=document.createElement("section"); sec.className="card"; sec.id="key-nodes-card";
-  if(urgent) sec.style.borderColor="rgba(251,191,36,.65)";
   var head=next
     ? ("下一个节点：<b>"+esc(next.label)+"</b> · "
       +(next.st.state==="open"?"时段已开始，请尽快确认官方通知":("还有 "+next.st.daysTo+" 天"))
       +"（"+esc(nodeDateLabel(next))+"）")
     : "本年度关键节点已全部过去或已标记完成。";
-  sec.innerHTML='<h2 style="margin-top:0">关键节点提醒</h2>'
+  return '<h2 style="margin-top:0">关键节点提醒</h2>'
     +'<p class="small" style="line-height:1.7">'+head+'</p>'
-    +'<p class="dim small" style="line-height:1.7">报名、缴费、准考证等时段为按往年节奏推算的预估提醒，不是官方日期；请以江西省教育厅、江西省教育考试院官方通知为准。临近 30 天内会在这里高亮提醒。</p>'
+    +'<p class="dim small" style="line-height:1.7">报名、缴费、准考证等时段为按往年节奏推算的预估提醒，不是官方日期；请以江西省教育厅、江西省教育考试院官方通知为准。30 天内未处理的节点会计入首页铃铛角标。</p>'
     +notifyHtml()
     +nodes.map(function(n){
       var badge=n.st.state==="done"?'<span class="chip">已完成</span>'
@@ -9385,33 +9385,21 @@ function renderKeyNodesCard(){
         +(n.custom?'<button type="button" class="btn" data-node-reset="'+n.id+'">恢复预估日期</button>':"")
         +'</p></div>';
     }).join("");
-  if(view.name==="home"){
-    var resume=document.getElementById("resume-card");
-    var today=document.getElementById("today-task-card");
-    var anchor=resume||today;
-    if(anchor&&anchor.nextSibling) app.insertBefore(sec,anchor.nextSibling);
-    else if(anchor) app.appendChild(sec);
-    else{
-      var head2=app.querySelector(".p-head");
-      if(head2&&head2.nextSibling) app.insertBefore(sec,head2.nextSibling);
-      else app.appendChild(sec);
-    }
-  }else{
-    app.appendChild(sec);
-  }
+}
+function bindKeyNodeActions(root,nodes,closeModal){
   bindNotifyToggle();
-  syncReminders();
-  sec.querySelectorAll("[data-node-url]").forEach(function(b){
+  root.querySelectorAll("[data-node-url]").forEach(function(b){
     b.onclick=function(){
       var url=b.getAttribute("data-node-url");
       if(window.AndroidBridge&&AndroidBridge.openUrl) AndroidBridge.openUrl(url);
       else window.open(url,"_blank");
     };
   });
-  sec.querySelectorAll("[data-node-edit]").forEach(function(b){
+  root.querySelectorAll("[data-node-edit]").forEach(function(b){
     b.onclick=function(){
       var id=b.getAttribute("data-node-edit");
       var n=nodes.filter(function(x){return x.id===id;})[0]; if(!n) return;
+      if(closeModal) closeModal();
       openDatePicker(n.date,function(ds){
         if(!state.keyNodeDates||typeof state.keyNodeDates!=="object") state.keyNodeDates={};
         var cur=state.keyNodeDates[examYear()+":"+id]||{};
@@ -9423,23 +9411,80 @@ function renderKeyNodesCard(){
       });
     };
   });
-  sec.querySelectorAll("[data-node-reset]").forEach(function(b){
+  root.querySelectorAll("[data-node-reset]").forEach(function(b){
     b.onclick=function(){
       var id=b.getAttribute("data-node-reset");
       if(state.keyNodeDates) delete state.keyNodeDates[examYear()+":"+id];
-      save(); syncReminders(); render();
+      save(); syncReminders(); if(closeModal) closeModal(); render();
     };
   });
-  sec.querySelectorAll("[data-node-toggle]").forEach(function(b){
+  root.querySelectorAll("[data-node-toggle]").forEach(function(b){
     b.onclick=function(){
       var id=b.getAttribute("data-node-toggle");
       var n=nodes.filter(function(x){return x.id===id;})[0]; if(!n) return;
       var k=nodeDoneKey(n);
       if(state.keyNodesDone[k]) delete state.keyNodesDone[k];
       else state.keyNodesDone[k]=true;
-      save(); render();
+      save(); syncReminders(); if(closeModal) closeModal(); render();
     };
   });
+}
+function openKeyNodesModal(){
+  var old=document.getElementById("key-nodes-modal"); if(old) old.remove();
+  var nodes=keyNodesWithStatus();
+  var ov=document.createElement("div"); ov.className="modal-overlay"; ov.id="key-nodes-modal";
+  ov.innerHTML='<section class="card warn-modal" role="dialog" aria-modal="true" aria-label="关键节点提醒" style="max-width:560px;margin:5vh auto 0;max-height:88vh;overflow:auto">'
+    +keyNodesHtml(nodes)
+    +'<p class="row" style="margin-top:14px"><button type="button" class="btn btn-p" id="key-nodes-close" style="flex:1">知道了</button></p></section>';
+  document.body.appendChild(ov);
+  function close(){ ov.remove(); }
+  ov.querySelector("#key-nodes-close").onclick=close;
+  ov.onclick=function(e){ if(e.target===ov) close(); };
+  bindKeyNodeActions(ov,nodes,close);
+}
+function renderKeyNodeBell(){
+  if(view.name!=="home") return;
+  if(document.getElementById("key-node-bell")) return;
+  var head=app.querySelector(".p-head"); if(!head) return;
+  var nodes=keyNodesWithStatus();
+  var count=keyNodeBadgeCount(nodes);
+  var btn=document.createElement("button");
+  btn.type="button"; btn.id="key-node-bell"; btn.className="avatar";
+  btn.setAttribute("aria-label","关键节点提醒"+(count?("，30 天内 "+count+" 个未处理"):""));
+  btn.style.cssText="position:relative;flex:none;background:var(--surface,rgba(127,140,170,.14));color:var(--text);border:1px solid var(--border)";
+  btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>'
+    +(count?'<span id="key-node-badge" style="position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#fb7185;color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center">'+count+'</span>':"");
+  btn.onclick=openKeyNodesModal;
+  var avatar=document.getElementById("avatar-mine");
+  if(avatar&&avatar.parentNode===head) head.insertBefore(btn,avatar);
+  else head.appendChild(btn);
+}
+function maybeKeyNodeUrgentPopup(){
+  if(document.getElementById("app-notice")||document.getElementById("key-nodes-modal")) return;
+  var today=todayStr();
+  if(state.keyNodePopupDate===today) return;
+  var urgent=keyNodesWithStatus().filter(function(n){
+    return !n.st.done&&n.st.state!=="past"&&(n.st.daysTo===7||n.st.daysTo===1||n.st.daysTo===0);
+  });
+  if(!urgent.length) return;
+  state.keyNodePopupDate=today; save();
+  var lines=urgent.map(function(n){
+    return "· "+n.label+"："+(n.st.daysTo===0?"今天开始":("还有 "+n.st.daysTo+" 天"))+"（"+nodeDateLabel(n)+"）";
+  }).join("\n");
+  appNotice("关键节点临近",lines+"\n\n点首页右上角铃铛可看完整列表、标记完成或按官方通知改日期。预估时段以江西省教育厅、江西省教育考试院官方通知为准。");
+}
+function renderKeyNodesCard(){
+  syncReminders();
+  if(view.name==="home"){ renderKeyNodeBell(); maybeKeyNodeUrgentPopup(); return; }
+  if(view.name!=="plan") return;
+  if(document.getElementById("key-nodes-card")) return;
+  var nodes=keyNodesWithStatus();
+  var urgent=nodes.some(function(n){return n.st.state==="open"||n.st.state==="soon";});
+  var sec=document.createElement("section"); sec.className="card"; sec.id="key-nodes-card";
+  if(urgent) sec.style.borderColor="rgba(251,191,36,.65)";
+  sec.innerHTML=keyNodesHtml(nodes);
+  app.appendChild(sec);
+  bindKeyNodeActions(sec,nodes,null);
 }
 function rebindQuit(){
   var quit=document.getElementById("quit"); if(!quit) return;

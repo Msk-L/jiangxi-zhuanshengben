@@ -56,4 +56,6 @@ module.exports = function (ctx) {
   ok(index.includes("未取得授权确认，仅供个人学习，不得抽取再分发"), "词书标注未授权");
   ok(index.includes("BUILTIN_EX_REF") && index.includes("BUILTIN_UL_RUNS"), "词表/例句紧凑编码");
   ok(index.includes("Object.assign({},QUESTION_SOURCE,{subject:k,topic:q.topic"), "每题自带来源字段（含科目/知识点）");
+  ok(index.includes("key-node-bell")&&index.includes("key-node-badge")&&index.includes("openKeyNodesModal"), "关键节点铃铛角标加弹窗（首页不展开长卡）");
+  ok(index.includes("keyNodePopupDate")&&index.includes("maybeKeyNodeUrgentPopup"), "关键节点临近7/1/当天弹窗每天一次");
 };
