@@ -1,0 +1,44 @@
+name: Align Root APK
+on:
+  push:
+    branches: [main]
+    paths:
+      - "version.json"
+      - ".github/workflows/align-root-apk.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: align-root-apk
+  cancel-in-progress: false
+jobs:
+  align:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Release APK and verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION=$(python3 -c "import json;print(json.load(open('version.json'))['versionName'])")
+          SIZE=$(python3 -c "import json;print(json.load(open('version.json'))['size'])")
+          SHA=$(python3 -c "import json;print(json.load(open('version.json'))['sha256'])")
+          gh release download "v$VERSION" --pattern jiangxi-zhuanshengben.apk --clobber
+          ACTUAL_SIZE=$(stat -c%s jiangxi-zhuanshengben.apk)
+          ACTUAL_SHA=$(sha256sum jiangxi-zhuanshengben.apk | cut -d' ' -f1)
+          [ "$ACTUAL_SIZE" = "$SIZE" ] || { echo "::error::大小不一致"; exit 1; }
+          [ "$ACTUAL_SHA" = "$SHA" ] || { echo "::error::SHA256 不一致"; exit 1; }
+      - name: Commit root APK if changed
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add jiangxi-zhuanshengben.apk
+          if git diff --cached --quiet; then
+            echo "Root APK already aligned"
+          else
+            VERSION=$(python3 -c "import json;print(json.load(open('version.json'))['versionName'])")
+            git commit -m "对齐根目录 APK 到 $VERSION [skip ci]"
+            git push origin HEAD:main
+          fi
