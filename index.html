@@ -365,6 +365,15 @@ h1{font-weight:780;letter-spacing:-.02em}h2{font-weight:750}
 .cloze-in.wrong{border-color:#f43f5e;background:color-mix(in srgb,#f43f5e 10%,var(--card2))}
 .cloze-in:disabled{opacity:.92;-webkit-text-fill-color:var(--text)}
 /* 背单词醒目入口大卡 */
+.today-card{margin:0 0 16px;padding:20px;border-radius:26px;background:linear-gradient(135deg,rgba(99,102,241,.14),rgba(168,85,247,.10) 55%,rgba(236,72,153,.08));border:1px solid rgba(129,140,248,.45);box-shadow:0 18px 40px -22px rgba(99,102,241,.55)}
+.today-card .tc-head{display:flex;align-items:center;gap:10px}
+.today-card h3{margin:0;font-size:21px;font-weight:820}
+.today-card .tc-badge{margin-left:auto;flex:none;background:linear-gradient(135deg,#6366f1,#a855f7);color:#fff;font-size:12px;font-weight:800;padding:6px 11px;border-radius:999px}
+.today-card .tc-badge.behind{background:linear-gradient(135deg,#f43f5e,#fb7185)}
+.today-card .tc-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.today-card .tc-item p{margin:0 0 7px;font-size:13.5px}
+.today-card .tc-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+@media(max-width:520px){.today-card .tc-grid{grid-template-columns:1fr}}
 .vocab-hero{position:relative;overflow:hidden;border:0;border-radius:26px;padding:22px 20px 18px;color:#fff;background:radial-gradient(340px 210px at 95% -25%,rgba(255,255,255,.34),transparent 60%),radial-gradient(300px 230px at -10% 120%,rgba(255,120,200,.30),transparent 62%),linear-gradient(135deg,#0ea5a4 0%,#2f7bff 48%,#8b4dff 100%);box-shadow:0 22px 44px -14px rgba(47,123,255,.55),inset 0 1px 0 rgba(255,255,255,.35);animation:rise .42s var(--ease) both;animation-delay:.07s}
 .vocab-hero::after{content:"Aa";position:absolute;right:6px;top:-28px;font-size:118px;font-weight:850;letter-spacing:-.06em;color:rgba(255,255,255,.13);pointer-events:none}
 .vocab-hero .vh-top{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
@@ -5745,6 +5754,8 @@ function renderQuiz(){
   var next=document.getElementById("next"); if(next) next.onclick=function(){ view.current++; renderQuizKeep(); };
   var submit=document.getElementById("submit");
   if(submit) submit.onclick=function(){
+    if(view.submitted) return;
+    view.submitted=true; submit.disabled=true; submit.textContent="交卷中…";
     var before = insight(view.key).predicted;
     var review = view.questions.map(function(x){
       var choice = view.answers[x.id]; var correct = recordAnswer(view.key,x,choice);
@@ -5892,9 +5903,10 @@ function renderWrongQuiz(){
   var cf=document.getElementById("confirm");
   if(cf) cf.onclick=function(){
     if(view.choice===null||view.confirmed) return;
+    view.confirmed=true;
     var ok=recordAnswer(item.w.key,q,view.choice);
     if(ok) view.correctCount++;
-    view.confirmed=true; save(); renderWrongQuiz();
+    save(); renderWrongQuiz();
   };
   var ms=document.getElementById("master");
   if(ms) ms.onclick=function(){ state.wrong[item.w.key+":"+q.id].mastered=true; save(); var y=window.scrollY; renderWrongQuiz(); window.scrollTo(0,y); };
@@ -6192,6 +6204,8 @@ function renderDictation(){
   app.innerHTML=html;
   document.getElementById("exit").onclick=function(){ if(view.study){ view={name:"pointStudy",key:view.study.key,chapterTitle:view.study.chapterTitle,items:view.study.items,index:view.study.index,stage:"cloze",checked:true,currentCloze:null}; render(); } else { view={name:"points",key:(view.key||(view.items&&view.items[0]&&view.items[0].subjectKey)||"zhengzhi"),query:"",onlyUn:false}; render(); } };
   function finish(gaveUp){
+    if(view._finishedIndex===view.index) return;
+    view._finishedIndex=view.index;
     var text=document.getElementById("text").value;
     var correct=!gaveUp && stripWs(text).length>0 && stripWs(text)===stripWs(item.detail);
     var prev=state.dictation[item.id];
@@ -6949,7 +6963,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 35, APP_VERSION_NAME="1.9.4";
+var APP_VERSION_CODE = 36, APP_VERSION_NAME="1.9.5";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -7026,7 +7040,7 @@ function speechNotice(msg){
   if(no)no.onclick=function(){ openTtsDownload(pending.pkg,pending.name); };
   ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
 }
-function appConfirm(title,msg,okText,onOk){
+function appConfirm(title,msg,okText,onOk,onCancel){
   var old=document.getElementById("app-notice"); if(old) old.remove();
   var ov=document.createElement("div"); ov.className="modal-overlay"; ov.id="app-notice";
   ov.innerHTML='<section class="card warn-modal" role="alertdialog" aria-modal="true" style="max-width:520px;margin:18vh auto 0">'
@@ -7034,9 +7048,15 @@ function appConfirm(title,msg,okText,onOk){
    +'<p class="dim small" style="line-height:1.8;white-space:pre-line">'+esc(msg)+'</p>'
    +'<p class="row"><button class="btn" id="confirm-cancel" style="flex:1">取消</button><button class="btn btn-p" id="confirm-ok" style="flex:1">'+esc(okText||"确定")+'</button></p></section>';
   document.body.appendChild(ov);
-  ov.querySelector("#confirm-cancel").onclick=function(){ov.remove();};
-  ov.querySelector("#confirm-ok").onclick=function(){ov.remove(); if(onOk) onOk();};
-  ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
+  var settled=false;
+  function settle(ok){
+    if(settled) return;
+    settled=true; ov.remove();
+    if(ok){ if(onOk) onOk(); } else if(onCancel) onCancel();
+  }
+  ov.querySelector("#confirm-cancel").onclick=function(){settle(false);};
+  ov.querySelector("#confirm-ok").onclick=function(){settle(true);};
+  ov.onclick=function(e){ if(e.target===ov) settle(false); };
 }
 function cmpVersionName(a,b){
   var pa=String(a||"0").split("."), pb=String(b||"0").split(".");
@@ -7322,7 +7342,12 @@ function renderMockSetup(){
   };});
 }
 function mockSubmit(auto){
-  var m=view.mock; var perSubject={}; var score=0,totalScore=0;
+  var m=view.mock;
+  if(!m||m.submitted) return;
+  m.submitted=true; m.submitPending=false;
+  if(timer){clearInterval(timer);timer=null;}
+  var stale=document.getElementById("app-notice"); if(stale) stale.remove();
+  var perSubject={}; var score=0,totalScore=0;
   var review=m.items.map(function(it,i){
     var choice=m.answers[i]; var correct=choice!==undefined&&choice===it.q.answer;
     if(choice!==undefined) recordAnswer(it.key,it.q,choice);
@@ -7385,8 +7410,12 @@ function renderMock(){
   var next=document.getElementById("next"); if(next)next.onclick=function(){m.current++;renderMock();window.scrollTo(0,0);};
   document.getElementById("flag").onclick=function(){ m.flags[m.current]=!m.flags[m.current]; var y=window.scrollY; renderMock(); window.scrollTo(0,y); };
   function doSubmit(){
+    if(m.submitted||m.submitPending) return;
+    m.submitPending=true;
     var un=m.items.length-Object.keys(m.answers).length;
-    appConfirm("交卷判分",un?("还有 "+un+" 题未答，未答按错计并进错题本。确定交卷吗？"):"全部已答，确定交卷判分吗？","确定交卷",function(){mockSubmit(false);});
+    appConfirm("交卷判分",un?("还有 "+un+" 题未答，未答按错计并进错题本。确定交卷吗？"):"全部已答，确定交卷判分吗？","确定交卷",
+      function(){mockSubmit(false);},
+      function(){m.submitPending=false;});
   }
   var s1=document.getElementById("submit"); if(s1)s1.onclick=doSubmit;
   document.getElementById("submit2").onclick=doSubmit;
@@ -7594,9 +7623,10 @@ function renderVariant(){
   document.getElementById("quit").onclick=function(){view={name:"wrong",showMastered:false,revealed:{}};render();};
   app.querySelectorAll("[data-opt]").forEach(function(b){ b.onclick=function(){ if(view.confirmed)return; view.choice=Number(b.getAttribute("data-opt")); var y=window.scrollY; renderVariant(); window.scrollTo(0,y); }; });
   var cf=document.getElementById("confirm");
-  if(cf)cf.onclick=function(){ if(view.choice===null)return;
+  if(cf)cf.onclick=function(){ if(view.choice===null||view.confirmed)return;
+    view.confirmed=true;
     var ok=recordAnswer(view.key,q,view.choice); if(ok)view.correctCount++;
-    view.confirmed=true; save(); renderVariant(); };
+    save(); renderVariant(); };
   var ms=document.getElementById("master");
   if(ms)ms.onclick=function(){ state.wrong[view.key+":"+item.fromId].mastered=true; save(); var y=window.scrollY; renderVariant(); window.scrollTo(0,y); };
   var nx=document.getElementById("next");
@@ -7609,6 +7639,31 @@ function renderVariant(){
 /* ---------- 入口注入与路由 ---------- */
 function injectHome(){
   var p=planCalc();
+  if(!document.getElementById("today-task-card")){
+    var qPct=Math.min(100,Math.round(p.todayQ/Math.max(1,p.dailyQ)*100));
+    var pPct=Math.min(100,Math.round(p.todayP/Math.max(1,p.dailyPoints)*100));
+    var dueN=0; try{ dueN=duePoints().length; }catch(e){}
+    var doneAll=p.todayQ>=p.dailyQ&&p.todayP>=p.dailyPoints;
+    var tc=document.createElement("section"); tc.className="card today-card"; tc.id="today-task-card";
+    tc.innerHTML='<div class="tc-head"><h3>今日任务</h3>'
+      +'<span class="tc-badge'+(p.behind>0?" behind":"")+'">'+(doneAll?"今日已完成 🎉":p.behind>0?"落后 "+p.behind+" 题":"按计划推进")+'</span></div>'
+      +'<div class="tc-grid">'
+      +'<div class="tc-item"><p>刷题 <b>'+p.todayQ+'/'+p.dailyQ+' 题</b></p><div class="bar"><i style="width:'+qPct+'%"></i></div></div>'
+      +'<div class="tc-item"><p>必背新背/默写 <b>'+p.todayP+'/'+p.dailyPoints+' 条</b>'+(dueN?' · 今日待复习 '+dueN+' 条':"")+'</p><div class="bar"><i style="width:'+pPct+'%"></i></div></div>'
+      +'</div>'
+      +'<div class="tc-actions"><button type="button" class="btn btn-p" id="today-go-quiz">去刷题</button>'
+      +'<button type="button" class="btn" id="today-go-points">去背必背</button>'
+      +'<button type="button" class="btn" id="today-go-plan">学习计划</button></div>';
+    var head=app.querySelector(".p-head");
+    if(head&&head.nextSibling) app.insertBefore(tc,head.nextSibling);
+    else if(app.firstChild) app.insertBefore(tc,app.firstChild);
+    else app.appendChild(tc);
+    document.getElementById("today-go-quiz").onclick=function(){
+      var subj=app.querySelector(".card.subj"); if(subj) subj.scrollIntoView({behavior:"smooth",block:"start"});
+    };
+    document.getElementById("today-go-points").onclick=function(){view={name:"points",key:"zhengzhi",query:"",onlyUn:false};render();};
+    document.getElementById("today-go-plan").onclick=function(){view={name:"plan"};render();};
+  }
   var quick=app.querySelector(".card.quick");
   if(quick&&!document.getElementById("quick-mock")){
     var rows=[
