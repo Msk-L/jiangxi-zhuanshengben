@@ -169,7 +169,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          cd build && sha256sum -c app-aligned.apk.sha256 && cd ..
+          sha256sum -c build/app-aligned.apk.sha256
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           BT="$SDK/build-tools/34.0.0"
           if [ ! -d "$BT" ]; then
