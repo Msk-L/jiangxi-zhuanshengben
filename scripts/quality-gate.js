@@ -37,6 +37,7 @@ if (releaseMode) {
   ok(String(v.versionCode) === String(versionCode), "version.json versionCode 与 index 一致");
   ok(v.versionName === versionName, "version.json versionName 与 index 一致");
   ok(/^[0-9a-f]{64}$/.test(v.sha256 || ""), "version.json sha256 为合法 64 位");
+  ok(/^[0-9a-f]{64}$/.test(v.signerSha256 || ""), "version.json signerSha256 为合法 64 位");
   ok(Number(v.size) > 0, "version.json size 大于 0");
   const apkPath = path.join(root, "jiangxi-zhuanshengben.apk");
   if (fs.existsSync(apkPath)) {
@@ -84,9 +85,14 @@ const notice = exists("NOTICE.md") ? read("NOTICE.md") : "";
 ok(notice.includes("不在") && notice.includes("MIT"), "NOTICE.md 明确内容不属于 MIT 范围");
 ok(readme.includes("NOTICE.md"), "README 链接 NOTICE.md");
 
-["pbkdf2-sha256", "zsb-backup-encrypted", "quarantineRaw", "storageWarn", "undoLastImport", "backupDue"].forEach((marker) => {
+["pbkdf2-sha256", "zsb-backup-encrypted", "quarantineRaw", "storageWarn", "undoLastImport", "backupDue", "signerSha256", "自设备份口令（至少 10 位）", "新密码至少 10 位"].forEach((marker) => {
   ok(index.includes(marker), "包含安全/数据保护逻辑: " + marker);
 });
+const mainJava = read("android/src/com/mskl/jiangxizsb/MainActivity.java");
+["verifyApkIdentity", "getPackageArchiveInfo", "certSha256Set", "包名不符", "签名与当前应用不一致"].forEach((marker) => {
+  ok(mainJava.includes(marker), "安装前身份校验逻辑: " + marker);
+});
+ok(notice.includes("限制分发"), "NOTICE.md 词书限制分发说明");
 ok(manifest.includes('android:allowBackup="false"'), "allowBackup 已关闭");
 ok(manifest.includes('android:usesCleartextTraffic="false"'), "明文流量已关闭");
 

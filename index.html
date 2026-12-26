@@ -5361,7 +5361,7 @@ function logoutAccount(){ accountsStore.session=null; saveAccounts(); state=seed
 function changePassword(oldPw,newPw){
   var a=currentAccount(); if(!a) return {ok:false,error:"尚未登录。"};
   if(!verifyPasswordHash(a,oldPw).ok) return {ok:false,error:"原密码不正确。"};
-  if(String(newPw||"").length<6) return {ok:false,error:"新密码至少 6 位。"};
+  if(String(newPw||"").length<10) return {ok:false,error:"新密码至少 10 位。"};
   setPasswordHash(a,String(newPw));
   saveAccounts();
   return {ok:true,username:a.username,password:String(newPw)};
@@ -6642,7 +6642,7 @@ function appPasswordPrompt(title,msg,needConfirm,okText,onOk){
   ov.innerHTML='<section class="card warn-modal" role="dialog" aria-modal="true" style="max-width:520px;margin:14vh auto 0">'
    +'<h2 style="margin-top:0">'+esc(title)+'</h2>'
    +'<p class="dim small" style="line-height:1.8;white-space:pre-line">'+esc(msg)+'</p>'
-   +'<label class="field"><span>备份密码（至少 8 位）</span><input id="bk-pw" type="password" autocomplete="new-password"></label>'
+   +'<label class="field"><span>自设备份口令（至少 10 位）</span><input id="bk-pw" type="password" autocomplete="new-password"></label>'
    +(needConfirm?'<label class="field"><span>再输一次</span><input id="bk-pw2" type="password" autocomplete="new-password"></label>':'')
    +'<p id="bk-err" class="red-warn" style="min-height:22px"></p>'
    +'<p class="row"><button class="btn" id="bk-cancel" style="flex:1">取消</button><button class="btn btn-p" id="bk-ok" style="flex:1">'+esc(okText||"确定")+'</button></p></section>';
@@ -6653,7 +6653,7 @@ function appPasswordPrompt(title,msg,needConfirm,okText,onOk){
   ov.onclick=function(e){ if(e.target===ov) settle(null); };
   ov.querySelector("#bk-ok").onclick=function(){
     var pw=ov.querySelector("#bk-pw").value,err=ov.querySelector("#bk-err");
-    if(pw.length<8){ err.textContent="备份密码至少 8 位。"; return; }
+    if(needConfirm&&pw.length<10){ err.textContent="自设备份口令至少 10 位。"; return; } if(!needConfirm&&!pw){ err.textContent="请输入备份口令。"; return; }
     if(needConfirm&&pw!==ov.querySelector("#bk-pw2").value){ err.textContent="两次输入的备份密码不一致。"; return; }
     settle(pw);
   };
@@ -6721,7 +6721,7 @@ function exportBackup(encrypted){
   var ai=loadAiCfg(); var hasKey=!!(ai&&ai.key);
   var payload={type:"zsb-backup",version:2,app:"专升本（适用江西）",username:a.username,exportedAt:new Date().toISOString(),state:state,aiApi:ai||{}};
   if(encrypted){
-    appPasswordPrompt("导出加密备份","备份会用这个密码加密（含选科、进度和 API 配置"+(hasKey?"，包括 API Key":"")+"）。导入时必须输入同一密码，忘了无法恢复，应用里也不保存这个密码。","1","加密并导出",function(pw){
+    appPasswordPrompt("导出加密备份","备份会用你自设的口令加密（至少 10 位，请勿与账号密码相同）（含选科、进度和 API 配置"+(hasKey?"，包括 API Key":"")+"）。导入时必须输入同一口令，忘了无法恢复，应用里也不保存这个口令。","1","加密并导出",function(pw){
       appNotice("数据备份","正在加密备份，请稍候…");
       setTimeout(function(){
         try{
@@ -6843,7 +6843,7 @@ function importBackupFile(file){
     try{ payload=JSON.parse(String(reader.result||"")); }
     catch(e){ appNotice("导入备份","这个文件不是有效的专升本备份，请选择之前导出的 JSON 备份文件。当前进度没有被改动。"); return; }
     if(payload&&payload.type==="zsb-backup-encrypted"){
-      appPasswordPrompt("导入加密备份","这个备份已加密，请输入导出时设置的备份密码。密码只在本机用来解密，不会上传。","","解密并导入",function(pw){
+      appPasswordPrompt("导入加密备份","这个备份已加密，请输入导出时自设的备份口令。密码只在本机用来解密，不会上传。","","解密并导入",function(pw){
         appNotice("导入备份","正在解密备份，请稍候…");
         setTimeout(function(){
           try{ confirmImportBackup(decryptBackupPayload(payload,pw)); }
@@ -7346,7 +7346,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 39, APP_VERSION_NAME="1.9.8";
+var APP_VERSION_CODE = 40, APP_VERSION_NAME="1.9.9";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -7513,9 +7513,9 @@ function checkUpdate(manual){
         }
       };
       function startDownload(){
-        if(!/^[0-9a-f]{64}$/i.test(v.sha256||"")||!(Number(v.size)>0)){
+        if(!/^[0-9a-f]{64}$/i.test(v.sha256||"")||!/^[0-9a-f]{64}$/i.test(v.signerSha256||"")||!(Number(v.size)>0)||!(Number(v.versionCode)>0)||!v.versionName){
           ov.querySelector("#upd-prog").style.display="block";
-          ov.querySelector("#upd-msg").textContent="更新信息缺少校验值（SHA256/大小），为安全起见已停止下载。请稍后再检查更新。";
+          ov.querySelector("#upd-msg").textContent="更新信息缺少校验值（SHA256/大小/版本/签名），为安全起见已停止下载。请稍后再检查更新。";
           return;
         }
         var url=v.apkUrl||"https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk";
@@ -7526,7 +7526,7 @@ function checkUpdate(manual){
           go.disabled=true; go.textContent="下载中…"; later.textContent="取消下载";
           ov.querySelector("#upd-prog").style.display="block";
           ov.querySelector("#upd-msg").textContent="正在连接下载源…";
-          var res=AndroidBridge.downloadUpdate(JSON.stringify({urls:urls,sha256:v.sha256||"",size:v.size||0,versionName:v.versionName||""}));
+          var res=AndroidBridge.downloadUpdate(JSON.stringify({urls:urls,sha256:v.sha256||"",signerSha256:v.signerSha256||"",size:v.size||0,versionCode:v.versionCode||0,versionName:v.versionName||""}));
           if(res!=="ok"){ downloading=false; go.disabled=false; go.textContent="重新下载";
             ov.querySelector("#upd-msg").textContent="下载启动失败，请再点一次。"; }
         }else if(window.AndroidBridge&&AndroidBridge.downloadAndInstall){
@@ -7566,7 +7566,7 @@ function renderMine(){
     +aiCfgHtml()
     +'<section class="card"><h2>修改密码</h2>'
     +'<label class="field"><span>原密码</span><input id="pw-old" type="password" autocomplete="current-password"></label>'
-    +'<label class="field"><span>新密码（至少 6 位）</span><input id="pw-new" type="password" autocomplete="new-password"></label>'
+    +'<label class="field"><span>新密码（至少 10 位）</span><input id="pw-new" type="password" autocomplete="new-password"></label>'
     +'<label class="field"><span>再输一次新密码</span><input id="pw-new2" type="password" autocomplete="new-password"></label>'
     +'<p id="pw-error" class="red-warn" style="min-height:22px"></p>'
     +'<p><button class="btn" id="change-pw">修改密码并保存新账号图片</button></p></section>'

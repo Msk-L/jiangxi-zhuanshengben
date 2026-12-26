@@ -18,7 +18,9 @@ import android.content.ContentValues;
 import android.database.Cursor;
 import android.os.ParcelFileDescriptor;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.graphics.Color;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
@@ -235,7 +237,10 @@ public class MainActivity extends Activity {
             if (updateRunning) return "ok"; // 已在下载，重复点击不重复下
             final List<String> urls = new ArrayList<>();
             String sha = "";
+            String signerSha = "";
+            String versionName = "";
             long size = 0;
+            long versionCode = 0;
             try {
                 JSONObject o = new JSONObject(json == null ? "{}" : json);
                 JSONArray a = o.optJSONArray("urls");
@@ -244,20 +249,27 @@ public class MainActivity extends Activity {
                     if (isAllowedUpdateUrl(u)) urls.add(u);
                 }
                 sha = o.optString("sha256", "").trim().toLowerCase(Locale.US);
+                signerSha = o.optString("signerSha256", "").trim().toLowerCase(Locale.US);
+                versionName = o.optString("versionName", "").trim();
+                versionCode = o.optLong("versionCode", 0);
                 size = o.optLong("size", 0);
             } catch (Exception ignored) {}
             // 强制校验：没有合法 SHA256 和大小一律不下载、不安装。
-            if (urls.isEmpty() || size <= 0 || !sha.matches("[0-9a-f]{64}")) {
+            if (urls.isEmpty() || size <= 0 || versionCode <= 0 || versionName.isEmpty()
+                    || !sha.matches("[0-9a-f]{64}") || !signerSha.matches("[0-9a-f]{64}")) {
                 updateProgress("error", -1, 0, size,
-                        "更新信息缺少校验值（SHA256/大小），为安全起见已停止下载。请稍后再检查更新。");
+                        "更新信息缺少校验值（SHA256/大小/版本/签名），为安全起见已停止下载。请稍后再检查更新。");
                 return "error";
             }
             final String expectSha = sha;
+            final String expectSignerSha = signerSha;
+            final String expectVersionName = versionName;
+            final long expectVersionCode = versionCode;
             final long expectSize = size;
             updateRunning = true;
             updateCancelled = false;
             new Thread(new Runnable() {
-                @Override public void run() { runUpdateDownload(urls, expectSha, expectSize); }
+                @Override public void run() { runUpdateDownload(urls, expectSha, expectSize, expectVersionCode, expectVersionName, expectSignerSha); }
             }, "zsb-update").start();
             return "ok";
         }
@@ -278,11 +290,12 @@ public class MainActivity extends Activity {
             // 安装前按下载时保存的校验值复核，防文件被替换；无校验记录不安装。
             String meta = readUpdateMeta();
             String[] parts = meta.split(":");
-            boolean okMeta = parts.length == 2 && parts[0].matches("[0-9a-f]{64}")
+            boolean okMeta = parts.length == 5 && parts[0].matches("[0-9a-f]{64}")
                     && apk.length() == parseLongSafe(parts[1])
-                    && parts[0].equalsIgnoreCase(sha256(apk));
+                    && parts[0].equalsIgnoreCase(sha256(apk))
+                    && verifyApkIdentity(apk, parseLongSafe(parts[2]), parts[3], parts[4]) == null;
             if (!okMeta) {
-                toast("安装包校验记录缺失或不符，请重新点更新下载");
+                toast("安装包校验记录缺失或包名/版本/签名不符，已拒绝安装，请重新点更新下载");
                 return "error";
             }
             launchInstall(apk);
@@ -402,7 +415,7 @@ public class MainActivity extends Activity {
         try {
             File f = new File(getFilesDir(), "update.meta");
             if (!f.exists()) return "";
-            byte[] buf = new byte[(int) Math.min(256, f.length())];
+            byte[] buf = new byte[(int) Math.min(512, f.length())];
             try (FileInputStream in = new FileInputStream(f)) {
                 int n = in.read(buf);
                 return n > 0 ? new String(buf, 0, n, "UTF-8").trim() : "";
@@ -412,10 +425,57 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void writeUpdateMeta(String sha, long size) {
+    private void writeUpdateMeta(String sha, long size, long versionCode, String versionName, String signerSha) {
         try (FileOutputStream out = new FileOutputStream(new File(getFilesDir(), "update.meta"))) {
-            out.write((sha + ":" + size).getBytes("UTF-8"));
+            out.write((sha + ":" + size + ":" + versionCode + ":" + versionName + ":" + signerSha).getBytes("UTF-8"));
         } catch (Exception ignored) {}
+    }
+
+    /** 安装前核对包名、版本（须高于当前版且与 version.json 一致）、签名证书指纹（须与当前应用及 version.json 一致）。返回 null 表示通过，否则为拒绝原因。 */
+    private String verifyApkIdentity(File apk, long expectVersionCode, String expectVersionName, String expectSignerSha) {
+        try {
+            PackageManager pm = getPackageManager();
+            int flags = Build.VERSION.SDK_INT >= 28
+                    ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+            PackageInfo info = pm.getPackageArchiveInfo(apk.getAbsolutePath(), flags);
+            if (info == null) return "无法解析安装包";
+            if (!getPackageName().equals(info.packageName)) return "包名不符";
+            long code = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+            if (code != expectVersionCode) return "版本号不符";
+            if (expectVersionName == null || !expectVersionName.equals(info.versionName)) return "版本名不符";
+            PackageInfo cur = pm.getPackageInfo(getPackageName(), flags);
+            long curCode = Build.VERSION.SDK_INT >= 28 ? cur.getLongVersionCode() : cur.versionCode;
+            if (code <= curCode) return "不是更新版本";
+            java.util.Set<String> archiveCerts = certSha256Set(info);
+            java.util.Set<String> currentCerts = certSha256Set(cur);
+            if (archiveCerts.isEmpty() || !archiveCerts.equals(currentCerts)) return "签名与当前应用不一致";
+            if (expectSignerSha == null || !archiveCerts.contains(expectSignerSha.toLowerCase(Locale.US)))
+                return "签名指纹与 version.json 不一致";
+            return null;
+        } catch (Exception e) {
+            return "校验异常";
+        }
+    }
+
+    private java.util.Set<String> certSha256Set(PackageInfo info) throws Exception {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        Signature[] sigs;
+        if (Build.VERSION.SDK_INT >= 28) {
+            if (info.signingInfo == null) return out;
+            sigs = info.signingInfo.hasMultipleSigners()
+                    ? info.signingInfo.getApkContentsSigners()
+                    : info.signingInfo.getSigningCertificateHistory();
+        } else {
+            sigs = info.signatures;
+        }
+        if (sigs == null) return out;
+        for (Signature sig : sigs) {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            StringBuilder sb = new StringBuilder();
+            for (byte b : md.digest(sig.toByteArray())) sb.append(String.format("%02x", b));
+            out.add(sb.toString());
+        }
+        return out;
     }
 
     static PendingIntent reminderPendingIntent(Context ctx, int id, String title, String body) {
@@ -518,14 +578,15 @@ public class MainActivity extends Activity {
         return "GitHub 直连";
     }
 
-    private void runUpdateDownload(List<String> urls, String expectSha, long expectSize) {
+    private void runUpdateDownload(List<String> urls, String expectSha, long expectSize, long expectVersionCode, String expectVersionName, String expectSignerSha) {
         File part = new File(getFilesDir(), "update.apk.part");
         File apk = new File(getFilesDir(), "update.apk");
         try {
             // 已下载完整且校验通过：直接安装，不重复下载。
             if (apk.exists() && apk.length() == expectSize
-                    && expectSha.equalsIgnoreCase(sha256(apk))) {
-                writeUpdateMeta(expectSha, expectSize);
+                    && expectSha.equalsIgnoreCase(sha256(apk))
+                    && verifyApkIdentity(apk, expectVersionCode, expectVersionName, expectSignerSha) == null) {
+                writeUpdateMeta(expectSha, expectSize, expectVersionCode, expectVersionName, expectSignerSha);
                 updateProgress("done", 100, apk.length(), apk.length(), "安装包已下载好，正在打开安装…");
                 launchInstall(apk);
                 return;
@@ -571,9 +632,16 @@ public class MainActivity extends Activity {
                         "安装包校验没通过，已丢弃损坏文件。点「重新下载」再下一次。");
                 return;
             }
+            String idErr = verifyApkIdentity(part, expectVersionCode, expectVersionName, expectSignerSha);
+            if (idErr != null) {
+                part.delete();
+                updateProgress("error", -1, 0, expectSize,
+                        "安装包包名/版本/签名校验没通过（" + idErr + "），已拒绝安装并丢弃该文件。");
+                return;
+            }
             if (apk.exists()) apk.delete();
             if (!part.renameTo(apk)) throw new Exception("保存安装包失败");
-            writeUpdateMeta(expectSha, expectSize);
+            writeUpdateMeta(expectSha, expectSize, expectVersionCode, expectVersionName, expectSignerSha);
             updateProgress("done", 100, apk.length(), apk.length(), "下载完成，正在打开安装…");
             launchInstall(apk);
         } catch (Exception e) {

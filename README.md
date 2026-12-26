@@ -11,7 +11,7 @@
 
 [![GitHub stars](https://img.shields.io/github/stars/Msk-L/jiangxi-zhuanshengben?style=for-the-badge&logo=github&label=Star%20支持)](https://github.com/Msk-L/jiangxi-zhuanshengben/stargazers)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.9.8-6d7cff?style=for-the-badge)](version.json)
+[![Version](https://img.shields.io/badge/version-1.9.9-6d7cff?style=for-the-badge)](version.json)
 [![Platform](https://img.shields.io/badge/Android%20APK%20%7C%20iOS%20网页版-离线可用-22c55e?style=for-the-badge)](#下载与安装)
 
 ### [⬇️ 下载安卓 APK](https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk)　·　[⭐ 点个 Star 支持一下](https://github.com/Msk-L/jiangxi-zhuanshengben)　·　[📖 安装说明](#下载与安装)
@@ -36,7 +36,7 @@
 | 🎨 **全新界面** | 1.7.0 明亮浅蓝白底、蓝紫渐变倒计时主卡、大圆角卡片、悬浮毛玻璃底栏、微动效，深浅色可切换 |
 | 🤖 **AI 批主观题** | 180 道主观题，拍照上传答题步骤，配置自己的 API 后由视觉模型评价 |
 | 🔄 **应用内更新** | 有新版弹窗提示，覆盖安装保留账号与进度 |
-| 🆓 **免费开源** | 代码 MIT 协议（内容版权见 NOTICE.md），无广告、无付费墙，进度只存在本机 |
+| 🆓 **免费开源** | 代码 MIT 协议（内容版权见 NOTICE.md（词书等内容限制分发，见说明）），无广告、无付费墙，进度只存在本机 |
 
 <div align="center">
 
@@ -68,7 +68,7 @@
 
 ### 安卓手机（APK，推荐）
 
-1. 点这里直接下载：[jiangxi-zhuanshengben.apk](https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk)（应用名「专升本」，版本 1.9.8）。
+1. 点这里直接下载：[jiangxi-zhuanshengben.apk](https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk)（应用名「专升本」，版本 1.9.9）。
 2. 下载后点开 APK 安装。安卓可能提示「未知来源」或自签名风险，这是因为 APK 未上架应用商店、由开发者自签名；确认文件来自本仓库后，允许本次安装即可。不放心的话用下面的网页版，功能完全一致。
 3. 装好后断网也能用：选科、刷题、错题本、必背默写、账号与备份都在本机，不加载任何外部资源。
 4. 升级时直接覆盖安装新版 APK，**不要先卸载旧版**（卸载会清掉账号和进度）；升级前建议先在「我的」里导出一份备份。1.4.0 起应用内会提示更新。
