@@ -1,13 +1,13 @@
 {
-  "versionCode": 37,
-  "versionName": "1.9.6",
+  "versionCode": 38,
+  "versionName": "1.9.7",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
   "mirrors": [
     "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
     "https://gh-proxy.com/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
     "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk"
   ],
-  "size": 1246567,
-  "sha256": "e0def889401ca0dd2ea1127e002b6fffc22688795c65e75f43f29e77c4b4b6b8",
-  "notes": "进行中会话自动保存恢复：刷题/模拟考试中途退出或杀进程后回首页可继续，交卷后清除；关键节点提醒：首页/学习计划显示报名缴费、准考证、考试等节点（预估时段标注，以官方通知为准）可标记完成；逐条来源/日期/有效状态标注：考试范围、必背、题目、模考组卷、倒计时与关键节点均标来源与有效/参考/过期状态。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
+  "size": 1254908,
+  "sha256": "17ec9a7690c3ba767a592d8b453096947deb78b2bc899ddc1d31d384146a7f49",
+  "notes": "安全加固与系统通知：WebView 限制与外链/更新源白名单、更新下载强制 SHA256 校验、关闭系统自动备份、网页缓存网络优先；关键节点可开启系统通知（提前7天/1天/当天9点，预估标注）。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
 }
