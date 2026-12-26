@@ -1,4 +1,8 @@
 name: Align Root APK
+
+# version.json 更新后（即新 Release APK 已核对发布），把对应 Release 的 APK
+# 同步到仓库根目录 jiangxi-zhuanshengben.apk，大小与 SHA256 先按 version.json 校验。
+
 on:
   push:
     branches: [main]
@@ -6,16 +10,20 @@ on:
       - "version.json"
       - ".github/workflows/align-root-apk.yml"
   workflow_dispatch:
+
 permissions:
   contents: write
+
 concurrency:
   group: align-root-apk
   cancel-in-progress: false
+
 jobs:
   align:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
       - name: Download Release APK and verify
         env:
           GH_TOKEN: ${{ github.token }}
@@ -24,11 +32,14 @@ jobs:
           VERSION=$(python3 -c "import json;print(json.load(open('version.json'))['versionName'])")
           SIZE=$(python3 -c "import json;print(json.load(open('version.json'))['size'])")
           SHA=$(python3 -c "import json;print(json.load(open('version.json'))['sha256'])")
+          echo "Align root APK to v$VERSION size=$SIZE sha256=$SHA"
           gh release download "v$VERSION" --pattern jiangxi-zhuanshengben.apk --clobber
           ACTUAL_SIZE=$(stat -c%s jiangxi-zhuanshengben.apk)
           ACTUAL_SHA=$(sha256sum jiangxi-zhuanshengben.apk | cut -d' ' -f1)
+          echo "Downloaded size=$ACTUAL_SIZE sha256=$ACTUAL_SHA"
           [ "$ACTUAL_SIZE" = "$SIZE" ] || { echo "::error::大小不一致"; exit 1; }
           [ "$ACTUAL_SHA" = "$SHA" ] || { echo "::error::SHA256 不一致"; exit 1; }
+
       - name: Commit root APK if changed
         run: |
           set -euo pipefail
