@@ -748,6 +748,13 @@ button{font:inherit}
 .vocab-exzh{display:block;color:var(--p-sub);font-size:13.5px;margin-top:3px}
 .vocab-opt{min-height:48px;border-radius:18px;border:1.5px solid var(--p-line);background:var(--p-card);padding:14px;font-size:15px;box-shadow:none}
 .vocab-next{min-height:48px;border-radius:16px;background:linear-gradient(120deg,#3b6ef6,#8b5cf6);color:#fff;font-weight:700;font-size:14.5px;border:0;box-shadow:0 8px 20px rgba(90,90,240,.35)}
+
+/* 1.10.13 Xme复测修复：倒计时对比度/必背吸底/答题卡安全区（不改预览布局数值） */
+.count .lbl,.count .meta{opacity:1;font-weight:600;text-shadow:0 1px 8px rgba(30,20,110,.45)}
+.count .num,.count .unit{text-shadow:0 2px 14px rgba(30,20,110,.5)}
+main{padding-bottom:calc(168px + env(safe-area-inset-bottom))}
+.answer-card{margin-bottom:24px}
+.point-bottom{position:sticky;bottom:calc(96px + env(safe-area-inset-bottom));z-index:5;padding:10px;border-radius:20px;border:1px solid var(--p-line);background:color-mix(in srgb,var(--p-card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 </style>
 </head>
 <body>
@@ -5617,8 +5624,10 @@ function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,
 function fmtMath(s){
   var h=esc(s);
   h=h.replace(/([A-Za-z0-9\)\]])(?:'|&#39;)\(([^)]*)\)/g,"$1<sup>′</sup>($2)");
-  h=h.replace(/([A-Za-z0-9\)\]])\^\{?(-?\d+(?:\.\d+)?)\}?/g,"$1<sup>$2</sup>");
-  h=h.replace(/([A-Za-z])\^(-?[A-Za-z])/g,"$1<sup>$2</sup>");
+  h=h.replace(/([A-Za-z0-9\)\]])\^\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g,"$1<sup>$2</sup>");
+  h=h.replace(/([A-Za-z0-9\)\]])\^\{([^}]+)\}/g,"$1<sup>$2</sup>");
+  h=h.replace(/([A-Za-z0-9\)\]])\^(-?\d+(?:\.\d+)?)/g,"$1<sup>$2</sup>");
+  h=h.replace(/([A-Za-z0-9\)\]])\^(-?[A-Za-z])/g,"$1<sup>$2</sup>");
   return h;
 }
 function todayStr(){ return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()); }
@@ -6306,7 +6315,7 @@ function renderResult(){
   var letters=["A","B","C","D"];
   var html = '<section class="card"><p class="dim small" style="margin:0">本组结果 · '+(view.mode==="weak"?"薄弱强化":"随机练习")+' · 用时 '+Math.floor(view.elapsed/60)+'分'+(view.elapsed%60)+'秒</p>'
     + '<p style="margin:8px 0"><span style="font-size:48px;font-weight:650">'+correct+'</span><span class="dim" style="font-size:22px">/'+view.review.length+' 题</span></p>'
-    + '<p class="small">本组正确率 <b>'+Math.round(correct/view.review.length*100)+'%</b> · 估算掌握度 <b class="acc">'+(ins.predicted===null?ins.level:(view.before===null?"首次估算 "+ins.predicted+"%":view.before+"% → "+ins.predicted+"%"))+'</b>（'+ins.level+'）</p>';
+    + '<p class="small">本组正确率 <b>'+Math.round(correct/view.review.length*100)+'%</b> · 估算掌握度 <b class="acc">'+(ins.predicted===null?ins.level:((view.before===null?"首次估算 "+ins.predicted+"%":view.before+"% → "+ins.predicted+"%")+'（'+ins.level+'）'))+'</b></p>';
   if(ins.weak.length) html += '<p class="small">当前薄弱知识点：'+ins.weak.map(function(w){return '<span class="chip gold">'+esc(w.topic)+' · '+w.accuracy+'%</span>';}).join(" ")+'</p>';
   html += '<p class="row"><button class="btn btn-p" id="again">再来一组</button><button class="btn" id="subj">科目主页</button><button class="btn" id="home">返回倒计时</button></p></section>';
   html += '<h2 style="margin:24px 4px 0">逐题解析</h2>';
@@ -6317,7 +6326,7 @@ function renderResult(){
       var style = j===r.q.answer ? 'background:rgba(16,185,129,.14);font-weight:600' : j===r.choice ? 'background:rgba(244,63,94,.12)' : 'color:var(--dim)';
       html += '<p class="small" style="margin:6px 0;padding:8px 12px;border-radius:10px;'+style+'">'+letters[j]+'. '+fmtMath(opt)+(j===r.q.answer?' <span style="color:#10b981">正确答案</span>':j===r.choice?' <span style="color:#f43f5e">你的选择</span>':"")+'</p>';
     });
-    html += '<p class="dim small" style="line-height:1.7"><b style="color:var(--text)">解析：</b>'+esc(r.q.explanation)+'</p>'+questionSourceHtml(r.q)+'</section>';
+    html += '<p class="dim small" style="line-height:1.7"><b style="color:var(--text)">解析：</b>'+fmtMath(r.q.explanation)+'</p>'+questionSourceHtml(r.q)+'</section>';
   });
   app.innerHTML = html;
   document.getElementById("again").onclick=function(){ view={name:"quiz",key:view.key,mode:view.mode,count:view.count,questions:pick(view.key,view.mode,view.count),answers:{},current:0,started:Date.now()}; render(); };
@@ -6371,7 +6380,7 @@ function renderWrong(){
           + '<span class="chip gold">曾错 '+item.w.wrongCount+' 次</span></p>'
           + '<p style="white-space:pre-line;line-height:1.6">'+fmtMath(item.q.stem)+'</p>';
         if(open) html+=answerOptionsHtml(item.q,item.w.lastChoice,"上次的选择")
-          + '<p class="dim small" style="line-height:1.7"><b style="color:var(--text)">解析：</b>'+esc(item.q.explanation)+'</p>';
+          + '<p class="dim small" style="line-height:1.7"><b style="color:var(--text)">解析：</b>'+fmtMath(item.q.explanation)+'</p>';
         html+='<p class="row"><button class="btn" data-unmaster="'+id+'">重新加入错题本</button>'
           + '<button class="btn" data-reveal="'+id+'">'+(open?"收起答案":"看正确答案与解析")+'</button></p></section>';
       });
@@ -6696,7 +6705,7 @@ function renderPointStudy(){
     app.querySelectorAll(".cloze-in").forEach(function(inp,idx){
       var keys=Object.keys(parts.blanks); inp.value=parts.blanks[keys[idx]]||"";
     });
-    window.scrollTo(0,document.body.scrollHeight);
+    var _pb=app.querySelector(".point-bottom"); if(_pb&&_pb.scrollIntoView)_pb.scrollIntoView({block:"end"}); else window.scrollTo(0,document.body.scrollHeight);
   };
   var nx=document.getElementById("ps-next"); if(nx) nx.onclick=goNext;
   var dc=document.getElementById("ps-dict"); if(dc) dc.onclick=goDict;
@@ -7850,7 +7859,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 53, APP_VERSION_NAME="1.10.12";
+var APP_VERSION_CODE = 54, APP_VERSION_NAME="1.10.13";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -8381,7 +8390,7 @@ function renderMock(){
     if(el) el.textContent="剩余 "+Math.floor(left/60000)+":"+pad(Math.floor(left%60000/1000));
   },1000);
   document.getElementById("quit").onclick=function(){
-    appConfirm("退出模拟考试","退出后本卷不判分、已答记录不保存。确定退出吗？","确定退出",function(){view={name:"mockSetup"};render();});
+    appConfirm("退出模拟考试","退出后本卷暂不判分；已答进度会自动保存，回到首页点「继续上次」可接着做（计时不暂停，超时会自动交卷）。确定退出吗？","确定退出",function(){view={name:"mockSetup"};render();});
   };
   app.querySelectorAll("[data-opt]").forEach(function(b){ b.onclick=function(){ m.answers[m.current]=Number(b.getAttribute("data-opt")); var y=window.scrollY; renderMock(); window.scrollTo(0,y); }; });
   app.querySelectorAll("[data-jump]").forEach(function(b){ b.onclick=function(){ m.current=Number(b.getAttribute("data-jump")); renderMock(); window.scrollTo(0,0); }; });
@@ -8411,9 +8420,9 @@ function renderMockResult(){
   html+='<h2 style="margin:24px 4px 0">逐题解析</h2>';
   view.review.forEach(function(x,i){
     html+='<section class="card"><p style="margin:0"><b>'+(x.correct?"✓ 答对了":x.choice===undefined?"○ 未答":"✗ 答错了")+'</b> <span class="chip gold">第 '+(i+1)+' 题 · '+esc(subjectName(x.key))+' · '+esc(x.q.topic)+'</span></p>'
-      +'<p style="white-space:pre-line;line-height:1.6">'+esc(x.q.stem)+'</p>'
+      +'<p style="white-space:pre-line;line-height:1.6">'+fmtMath(x.q.stem)+'</p>'
       +answerOptionsHtml(x.q,x.choice,"你的选择")
-      +'<p class="dim small" style="line-height:1.7"><b style="color:var(--text)">解析：</b>'+esc(x.q.explanation)+'</p></section>';
+      +'<p class="dim small" style="line-height:1.7"><b style="color:var(--text)">解析：</b>'+fmtMath(x.q.explanation)+'</p></section>';
   });
   app.innerHTML=html;
   document.getElementById("again").onclick=function(){view={name:"mockSetup"};render();};
@@ -8855,6 +8864,7 @@ function renderVocab(){
     +'<div style="flex:1;min-width:200px"><h2>🔁 今日复习</h2>'
     +'<p style="margin:6px 0 0"><span class="rb-num">'+agg.due+'</span> <b>词到期</b>'
     +(agg.overdue?' · 其中逾期 '+agg.overdue+' 词':'')+'</p>'
+    +'<p class="rb-sub" style="margin:6px 0 0"><b>今日进度 '+todayWordCount()+'/20 词</b></p>'
     +'<p class="rb-sub" style="margin:6px 0 0">按记忆曲线到期复习：答对间隔拉长（1→2→4→7→15→30→60→90 天），答错或看答案明天再复习，本轮答错的词还会再出现一次。'
     +(agg.due?'每轮先复习 20 词，逾期最久的排前面。':(agg.learned?'今天没有到期词'+(agg.nextDue?'，下一批 '+agg.nextDue+' 到期':'')+'，可以先学新词。':'先背一轮新词，明天起这里就会出现到期复习。'))
     +'</p></div>'
@@ -8976,6 +8986,8 @@ function gradeWord(book,word,known){
   var interval=known?INTERVALS[stage-1]:1;
   state.vocabProgress[key]={stage:stage,due:addDays(todayStr(),interval),
     attempts:(prev?prev.attempts:0)+1,correct:(prev?prev.correct:0)+(known?1:0)};
+  try{ var _a=ensureActivityToday(); if(!Array.isArray(_a.wordIds))_a.wordIds=[];
+    if(_a.wordIds.indexOf(key)<0){_a.wordIds.push(key);_a.words=_a.wordIds.length;} }catch(e){}
   save(); return interval;
 }
 function vocabExample(word){
@@ -9365,6 +9377,8 @@ registerBeforeRender("vocab",ensureVocab);
 ["vocab","vocabStudy","vocabList"].forEach(function(name){
   registerViewRenderer(name,{vocab:renderVocab,vocabStudy:renderVocabStudy,vocabList:renderVocabList}[name]);
 });
+function todayWordCount(){ try{ var a=(state.activity||{})[todayStr()]||{};
+  return Array.isArray(a.wordIds)?a.wordIds.length:(a.words||0); }catch(e){ return 0; } }
 function renderVocabHomeCard(){
     if(currentAccount()&&!pendingCred&&view.name==="home"){
       var quick=app.querySelector(".card.quick");
@@ -9384,7 +9398,7 @@ function renderVocabHomeCard(){
           +'<div class="vh-stat"><b>'+agg.learned+'</b><span>已学 · '+pct+'%</span></div>'
           +'<div class="vh-stat"><b>'+agg.due+'</b><span>今日待复习'+(agg.overdue?' · 逾期 '+agg.overdue:'')+'</span></div></div>'
           +'<div class="vh-bar"><i style="width:'+pct+'%"></i></div>'
-          +'<div class="vh-row"><p class="vh-task">今日任务 <b>'+todayTask+' 词</b>：先复习到期词，再学新词<br>选义 · 拼写（只测已背）· 例句翻译 · 记忆曲线</p>'
+          +'<div class="vh-row"><p class="vh-task">今日进度 <b>'+todayWordCount()+'/20 词</b> · 今日任务 '+todayTask+' 词：先复习到期词，再学新词<br>选义 · 拼写（只测已背）· 例句翻译 · 记忆曲线</p>'
           +'<div class="vh-btns">'
           +(agg.due?'<button type="button" class="vh-review" id="vocab-review"><span class="vh-dot"></span>今日复习 '+agg.due+' 词</button>':"")
           +'<button type="button" class="vh-go" id="vocab-go">'+(agg.due?"背新词 →":"开始背词 →")+'</button></div></div>';
