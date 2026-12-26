@@ -5825,6 +5825,7 @@ function renderOnce(){
   else if(VIEW_RENDERERS[view.name]) VIEW_RENDERERS[view.name]();
   else if(view.name==="mine") renderMine();
   else if(view.name==="home") renderHome();
+  else if(view.name==="quizHome") renderQuizHome();
   else if(view.name==="subject") renderSubject();
   else if(view.name==="quiz") renderQuiz();
   else if(view.name==="result") renderResult();
@@ -6171,6 +6172,28 @@ function maybeShowStarPrompt(){
   },1200);
 }
 function subjectOf(key){ return DATA.subjects.filter(function(s){return s.key===key;})[0]; }
+function renderQuizHome(){
+  var html = '<div class="p-head"><h2>刷题</h2><span class="sp"></span></div>'
+    + '<p class="dim small" style="margin:0 4px">选择科目开始刷题，四科都在这里，点哪科进哪科。</p>'
+    + '<p class="section-lbl">我的科目</p><div class="bento">';
+  displayedSubjects().forEach(function(s){
+    var ins = insight(s.key); var meta = subjectMeta(s.key);
+    var wrongN = wrongItems(false).filter(function(i){return i.w.key===s.key;}).length;
+    html += '<div class="card subj">'
+      + '<span class="top"><span class="s-ic '+meta[0]+'">'+subjectIcon(s.key)+'</span>'
+      + '<span class="pct">'+(ins.predicted===null?'—':ins.predicted)+'<small>'+(ins.predicted===null?(ins.answered?' 样本不足':' 未测评'):'% 估算掌握')+'</small></span></span>'
+      + '<h4>'+esc(s.name)+'</h4><p>已刷 '+ins.answered+' 题 · 错题 '+wrongN+' 道 · 满分 '+s.fullScore+' 分</p>'
+      + '<span class="subj-actions" style="grid-template-columns:1fr">'
+      + '<button type="button" class="subj-act primary" data-quiz-subject="'+s.key+'" aria-label="'+esc(s.name)+'刷题">'+uiIcon('play')+'开始刷题</button>'
+      + '</span></div>';
+  });
+  html += '</div>';
+  app.innerHTML = html;
+  app.querySelectorAll("[data-quiz-subject]").forEach(function(b){ b.onclick=function(){
+    view={name:"subject",key:b.getAttribute("data-quiz-subject"),mode:"random",count:10};
+    render();
+  }; });
+}
 function renderSubject(){
   var s = subjectOf(view.key); var ins = insight(view.key);
   var html = '<button class="btn" id="back">← 返回倒计时</button>';
@@ -6777,7 +6800,7 @@ function renderBottomNav(){
   if(!currentAccount()||pendingCred) return;
   var active="home";
   if(view.name==="mine") active="mine";
-  else if(view.name==="quiz"||view.name==="subject"||view.name==="mock"||view.name==="mockSetup"||view.name.indexOf("wrong")===0||view.name==="result"||view.name==="subjective") active="quiz";
+  else if(view.name==="quizHome"||view.name==="quiz"||view.name==="subject"||view.name==="mock"||view.name==="mockSetup"||view.name.indexOf("wrong")===0||view.name==="result"||view.name==="subjective") active="quiz";
   else if(view.name==="points"||view.name==="dictation"||view.name==="pointStudy"||view.name==="cloze") active="points";
   else if(view.name.indexOf("vocab")===0) active="vocab";
   var icons={
@@ -6796,7 +6819,7 @@ function renderBottomNav(){
   nav.querySelectorAll("[data-nav]").forEach(function(b){ b.onclick=function(){
     var k=b.getAttribute("data-nav");
     if(k==="home") view={name:state.professional?"home":"picker"};
-    else if(k==="quiz") view={name:"subject",key:(state.professional||"zhengzhi")};
+    else if(k==="quiz") view={name:"quizHome"};
     else if(k==="points") view={name:"points",key:(view.key||(view.items&&view.items[0]&&view.items[0].subjectKey)||"zhengzhi"),query:"",onlyUn:false};
     else if(k==="vocab") view={name:"vocab"};
     else view={name:"mine"};
@@ -7827,7 +7850,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 52, APP_VERSION_NAME="1.10.11";
+var APP_VERSION_CODE = 53, APP_VERSION_NAME="1.10.12";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
