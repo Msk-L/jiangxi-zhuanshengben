@@ -1,6 +1,6 @@
 {
-  "versionCode": 53,
-  "versionName": "1.10.12",
+  "versionCode": 54,
+  "versionName": "1.10.13",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
   "mirrors": [
     "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
@@ -8,8 +8,8 @@
     "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk"
   ],
   "size": 1181097,
-  "sha256": "dd812b6703e3c8368e28c1a1d9038fdcef590386157092f7fb521471fbab6399",
-  "notes": "底部刷题改选科页：不再固定专业科目，政治/英语/信息技术/专业课点哪科进哪科",
+  "sha256": "5cbbb4cb9473381e5db142f9521d362c79201306121f4381eed4f1ef3aaf1c2c",
+  "notes": "Xme复测7项修复：单词今日进度一致、公式普遍上标、倒计时对比度、模考退出文案一致、必背吸底栏、结果页样本不足去重、答题卡图例安全区",
   "signerSha256": "40bd6d8583418d218707979fc5c22fb431161e652db6fbb9c0d6b058a630cf2f",
-  "signature": "MEYCIQC/J5SwlzYholtAD+oJzi5jfRGTuBa3h/vng4BMSTNNmAIhAOdFHxJJ6I30uH6e71GY5/W75iBdbNroQNO4OAxnEX7h"
+  "signature": "MEUCIAMSdZDJQ3GVxoOIUzHnFk+4VHO0PB/xEvyX7LfslmdEAiEAgBqz0bF8o5/JIyhcdtumeVKGd+64r4NOun44w5y1Qck="
 }
