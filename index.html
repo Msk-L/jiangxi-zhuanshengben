@@ -6963,7 +6963,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 36, APP_VERSION_NAME="1.9.5";
+var APP_VERSION_CODE = 37, APP_VERSION_NAME="1.9.6";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -8408,6 +8408,425 @@ render=function(){
   }catch(e){}
 };
 window.__zsbVocab={parseWordText:parseWordText,importBook:importBook,bookStats:bookStats,studyQueue:studyQueue,reviewItems:reviewItems,allReviewItems:allReviewItems,spellItems:spellItems,bookById:bookById};
+})();
+
+
+/* ===== 第二批：进行中会话自动保存恢复 + 关键节点提醒（应用内） =====
+   会话快照按账号单独存 localStorage（zsb-session-<账号id>），不进备份文件；
+   刷题与模拟考试各一个槽位，答题/翻页/标记后自动保存，退出或杀进程后
+   回首页可继续；交卷后自动清除。关键节点为预估时段（考试日按当前
+   官方/预估/手动状态标注），只做应用内提醒，以官方通知为准。 */
+(function(){
+"use strict";
+function sessKey(){ return accountsStore.session?("zsb-session-"+accountsStore.session):null; }
+function loadSessions(){
+  var k=sessKey(); if(!k) return {};
+  try{ var o=JSON.parse(localStorage.getItem(k)); return (o&&typeof o==="object"&&!Array.isArray(o))?o:{}; }catch(e){ return {}; }
+}
+function storeSessions(o){
+  var k=sessKey(); if(!k) return;
+  try{
+    if(o&&Object.keys(o).length) localStorage.setItem(k,JSON.stringify(o));
+    else localStorage.removeItem(k);
+  }catch(e){}
+}
+function qById(key,id){
+  var bank=DATA.questionBank[key]||[];
+  for(var i=0;i<bank.length;i++) if(bank[i].id===id) return bank[i];
+  return null;
+}
+function cleanChoice(v){ return (typeof v==="number"&&isFinite(v)&&v>=0&&v<=3)?Math.floor(v):undefined; }
+function snapshot(){
+  if(!currentAccount()||pendingCred) return;
+  var sessions=loadSessions(), changed=false;
+  if(view.name==="quiz"&&view.questions&&view.questions.length&&!view.submitted){
+    sessions.quiz={type:"quiz",key:view.key,mode:view.mode,count:view.count,
+      qids:view.questions.map(function(q){return q.id;}),
+      answers:view.answers||{},current:view.current||0,
+      started:view.started||Date.now(),savedAt:Date.now()};
+    changed=true;
+  }else if(view.name==="mock"&&view.mock&&view.mock.items&&view.mock.items.length&&!view.mock.submitted){
+    var m=view.mock;
+    sessions.mock={type:"mock",kind:m.kind,
+      items:m.items.map(function(it){return {key:it.key,qid:it.q.id};}),
+      answers:m.answers||{},flags:m.flags||{},current:m.current||0,
+      started:m.started||Date.now(),deadline:m.deadline||0,savedAt:Date.now()};
+    changed=true;
+  }else if(view.name==="result"&&sessions.quiz){ delete sessions.quiz; changed=true; }
+  else if(view.name==="mockResult"&&sessions.mock){ delete sessions.mock; changed=true; }
+  if(changed) storeSessions(sessions);
+}
+function validQuiz(s){
+  if(!s||s.type!=="quiz"||!DATA.questionBank[s.key]||!Array.isArray(s.qids)||!s.qids.length) return null;
+  var qs=[],seen={};
+  for(var i=0;i<s.qids.length;i++){
+    var q=qById(s.key,s.qids[i]); if(!q||seen[q.id]) return null;
+    seen[q.id]=1; qs.push(q);
+  }
+  var answers={};
+  if(s.answers&&typeof s.answers==="object") Object.keys(s.answers).forEach(function(id){
+    var v=cleanChoice(s.answers[id]); if(seen[id]&&v!==undefined) answers[id]=v;
+  });
+  var current=(typeof s.current==="number"&&isFinite(s.current))?Math.max(0,Math.min(qs.length-1,Math.floor(s.current))):0;
+  return {key:s.key,mode:typeof s.mode==="string"?s.mode:"random",
+    count:(typeof s.count==="number"&&s.count>0)?s.count:qs.length,
+    questions:qs,answers:answers,current:current,
+    started:(typeof s.started==="number"&&s.started>0)?s.started:Date.now(),
+    savedAt:(typeof s.savedAt==="number"&&s.savedAt>0)?s.savedAt:Date.now()};
+}
+var MOCK_TITLES={public:"公共基础合卷模拟",pro:"专业科目模拟",all:"全科模拟（合卷+专业）"};
+function validMock(s){
+  if(!s||s.type!=="mock"||!MOCK_TITLES[s.kind]||!Array.isArray(s.items)||!s.items.length) return null;
+  if(typeof s.deadline!=="number"||!(s.deadline>0)) return null;
+  var items=[];
+  for(var i=0;i<s.items.length;i++){
+    var it=s.items[i]; if(!it||!DATA.questionBank[it.key]) return null;
+    var q=qById(it.key,it.qid); if(!q) return null;
+    items.push({key:it.key,q:q});
+  }
+  var answers={},flags={};
+  if(s.answers&&typeof s.answers==="object") Object.keys(s.answers).forEach(function(k){
+    var idx=Number(k),v=cleanChoice(s.answers[k]);
+    if(idx>=0&&idx<items.length&&Math.floor(idx)===idx&&v!==undefined) answers[idx]=v;
+  });
+  if(s.flags&&typeof s.flags==="object") Object.keys(s.flags).forEach(function(k){
+    var idx=Number(k);
+    if(idx>=0&&idx<items.length&&Math.floor(idx)===idx&&s.flags[k]) flags[idx]=true;
+  });
+  var current=(typeof s.current==="number"&&isFinite(s.current))?Math.max(0,Math.min(items.length-1,Math.floor(s.current))):0;
+  return {kind:s.kind,items:items,answers:answers,flags:flags,current:current,
+    started:(typeof s.started==="number"&&s.started>0)?s.started:Date.now(),
+    deadline:s.deadline,
+    savedAt:(typeof s.savedAt==="number"&&s.savedAt>0)?s.savedAt:Date.now()};
+}
+function savedLabel(ts){
+  var mins=Math.max(0,Math.round((Date.now()-ts)/60000));
+  if(mins<1) return "刚刚保存";
+  if(mins<60) return mins+" 分钟前保存";
+  var h=Math.round(mins/60);
+  if(h<24) return h+" 小时前保存";
+  return Math.round(h/24)+" 天前保存";
+}
+function resumeEntries(){
+  var sessions=loadSessions(),out=[];
+  var q=validQuiz(sessions.quiz);
+  if(q) out.push({slot:"quiz",data:q,
+    title:subjectName(q.key)+"刷题",
+    detail:"已答 "+Object.keys(q.answers).length+"/"+q.questions.length+" 题 · 第 "+(q.current+1)+" 题 · "+savedLabel(q.savedAt)});
+  var m=validMock(sessions.mock);
+  if(m){
+    var leftMs=m.deadline-Date.now();
+    out.push({slot:"mock",data:m,
+      title:MOCK_TITLES[m.kind],
+      detail:"已答 "+Object.keys(m.answers).length+"/"+m.items.length+" 题 · 第 "+(m.current+1)+" 题 · "
+        +(leftMs>0?("剩余 "+Math.floor(leftMs/60000)+" 分钟"):("已超时，继续后将自动交卷"))
+        +" · "+savedLabel(m.savedAt)});
+  }
+  return out;
+}
+function resumeSession(slot){
+  var sessions=loadSessions();
+  if(slot==="quiz"){
+    var q=validQuiz(sessions.quiz); if(!q) return;
+    var away=Math.max(0,Date.now()-q.savedAt);
+    view={name:"quiz",key:q.key,mode:q.mode,count:q.count,questions:q.questions,
+      answers:q.answers,current:q.current,started:q.started+away};
+  }else{
+    var m=validMock(sessions.mock); if(!m) return;
+    view={name:"mock",mock:{kind:m.kind,spec:{title:MOCK_TITLES[m.kind]},
+      items:m.items,answers:m.answers,flags:m.flags,current:m.current,
+      started:m.started,deadline:m.deadline}};
+  }
+  render();
+}
+function abandonSession(slot,title){
+  appConfirm("放弃未完成进度","确定放弃「"+title+"」的未完成进度吗？已答记录不会判分，也不会进错题本。","确定放弃",function(){
+    var sessions=loadSessions(); delete sessions[slot]; storeSessions(sessions); render();
+  });
+}
+function injectResume(){
+  if(view.name!=="home"&&view.name!=="mockSetup") return;
+  if(document.getElementById("resume-card")) return;
+  var entries=resumeEntries(); if(!entries.length) return;
+  var sec=document.createElement("section"); sec.className="card"; sec.id="resume-card";
+  sec.style.borderColor="rgba(110,140,255,.55)";
+  sec.innerHTML='<h2 style="margin-top:0">未完成的练习</h2>'
+    +'<p class="dim small" style="line-height:1.7">中途退出已自动保存，继续后从上次的题接着答；开始新的同类练习会覆盖这一份。</p>'
+    +entries.map(function(e){
+      return '<div style="border-top:1px solid var(--border);padding:12px 0">'
+        +'<p style="margin:0"><b>'+esc(e.title)+'</b></p>'
+        +'<p class="dim small" style="margin:6px 0 10px">'+esc(e.detail)+'</p>'
+        +'<p class="row" style="margin:0"><button type="button" class="btn btn-p" data-resume="'+e.slot+'">继续作答</button>'
+        +'<button type="button" class="btn" data-abandon="'+e.slot+'">放弃</button></p></div>';
+    }).join("");
+  if(view.name==="home"){
+    var today=document.getElementById("today-task-card");
+    var head=app.querySelector(".p-head");
+    if(today&&today.nextSibling) app.insertBefore(sec,today.nextSibling);
+    else if(head&&head.nextSibling) app.insertBefore(sec,head.nextSibling);
+    else if(app.firstChild) app.insertBefore(sec,app.firstChild);
+    else app.appendChild(sec);
+  }else{
+    if(app.firstChild) app.insertBefore(sec,app.firstChild); else app.appendChild(sec);
+  }
+  sec.querySelectorAll("[data-resume]").forEach(function(b){
+    b.onclick=function(){ resumeSession(b.getAttribute("data-resume")); };
+  });
+  sec.querySelectorAll("[data-abandon]").forEach(function(b){
+    b.onclick=function(){
+      var slot=b.getAttribute("data-abandon");
+      var e=entries.filter(function(x){return x.slot===slot;})[0];
+      abandonSession(slot,e?e.title:"未完成练习");
+    };
+  });
+}
+/* ---------- 关键节点提醒（应用内清单） ---------- */
+function keyNodes(){
+  var y=examYear();
+  return [
+    {id:"plan",date:(y-1)+"-12-01",end:(y-1)+"-12-31",label:"关注实施方案公布",
+     desc:"江西省教育厅发布 "+y+" 年专升本实施方案后，核对科目、报名与考试安排。",est:true},
+    {id:"register",date:y+"-01-01",end:y+"-01-31",label:"网上报名与缴费",
+     desc:"预估时段：在江西省教育考试院官网「专升本管理系统」报名，报名考试费 130 元/人，错过一般不补报。",est:true},
+    {id:"ticket",date:addDays(state.targetDate,-7),end:addDays(state.targetDate,-1),label:"准考证打印",
+     desc:"预估考前一周左右开放打印，提前确认考点、考场与考试时间。",est:true},
+    {id:"exam",date:state.targetDate,end:state.targetDate,label:"考试日",
+     desc:state.status==="official"?"官方公布日期。":state.status==="manual"?"手动设置日期，以官方通知为准。":"预估日期，以官方通知为准。",
+     est:state.status!=="official"},
+    {id:"result",date:addDays(state.targetDate,30),end:addDays(state.targetDate,60),label:"成绩与录取关注",
+     desc:"预估考后约一个月，关注成绩查询、志愿填报与录取通知。",est:true}
+  ];
+}
+function nodeDoneKey(n){ return examYear()+":"+n.id; }
+function nodeStatus(n){
+  var done=!!(state.keyNodesDone&&state.keyNodesDone[nodeDoneKey(n)]);
+  var t=todayStr();
+  var daysTo=Math.round((new Date(n.date+"T12:00:00Z")-new Date(t+"T12:00:00Z"))/86400000);
+  var stateName=done?"done":(t>n.end?"past":(t>=n.date?"open":(daysTo<=30?"soon":"future")));
+  return {done:done,daysTo:daysTo,state:stateName};
+}
+function nodeDateLabel(n){
+  var p=n.date.split("-"),label=Number(p[0])+" 年 "+Number(p[1])+" 月 "+Number(p[2])+" 日";
+  if(n.end!==n.date){ var e=n.end.split("-"); label+=" 起（预估时段至 "+Number(e[1])+" 月 "+Number(e[2])+" 日）"; }
+  return label+(n.est?" · 预估":"");
+}
+function injectKeyNodes(){
+  if(view.name!=="home"&&view.name!=="plan") return;
+  if(document.getElementById("key-nodes-card")) return;
+  if(!state.keyNodesDone||typeof state.keyNodesDone!=="object"||Array.isArray(state.keyNodesDone)) state.keyNodesDone={};
+  var nodes=keyNodes().map(function(n){ n.st=nodeStatus(n); return n; });
+  var next=nodes.filter(function(n){return n.st.state==="open"||n.st.state==="soon"||n.st.state==="future";})[0]||null;
+  var urgent=nodes.some(function(n){return n.st.state==="open"||n.st.state==="soon";});
+  var sec=document.createElement("section"); sec.className="card"; sec.id="key-nodes-card";
+  if(urgent) sec.style.borderColor="rgba(251,191,36,.65)";
+  var head=next
+    ? ("下一个节点：<b>"+esc(next.label)+"</b> · "
+      +(next.st.state==="open"?"时段已开始，请尽快确认官方通知":("还有 "+next.st.daysTo+" 天"))
+      +"（"+esc(nodeDateLabel(next))+"）")
+    : "本年度关键节点已全部过去或已标记完成。";
+  sec.innerHTML='<h2 style="margin-top:0">关键节点提醒</h2>'
+    +'<p class="small" style="line-height:1.7">'+head+'</p>'
+    +'<p class="dim small" style="line-height:1.7">报名、缴费、准考证等时段为按往年节奏推算的预估提醒，不是官方日期；请以江西省教育厅、江西省教育考试院官方通知为准。临近 30 天内会在这里高亮提醒。</p>'
+    +nodes.map(function(n){
+      var badge=n.st.state==="done"?'<span class="chip">已完成</span>'
+        :n.st.state==="past"?'<span class="chip dim">已过时段</span>'
+        :n.st.state==="open"?'<span class="chip gold">时段已开始</span>'
+        :n.st.state==="soon"?'<span class="chip gold">还有 '+n.st.daysTo+' 天</span>'
+        :'<span class="chip dim">还有 '+n.st.daysTo+' 天</span>';
+      return '<div style="border-top:1px solid var(--border);padding:12px 0">'
+        +'<p style="margin:0"><b>'+esc(n.label)+'</b> '+badge+'</p>'
+        +'<p class="dim small" style="margin:6px 0;line-height:1.7">'+esc(nodeDateLabel(n))+'<br>'+esc(n.desc)+'</p>'
+        +'<p class="row" style="margin:0"><button type="button" class="btn" data-node-toggle="'+n.id+'">'
+        +(n.st.done?"取消完成标记":"标记完成")+'</button></p></div>';
+    }).join("");
+  if(view.name==="home"){
+    var resume=document.getElementById("resume-card");
+    var today=document.getElementById("today-task-card");
+    var anchor=resume||today;
+    if(anchor&&anchor.nextSibling) app.insertBefore(sec,anchor.nextSibling);
+    else if(anchor) app.appendChild(sec);
+    else{
+      var head2=app.querySelector(".p-head");
+      if(head2&&head2.nextSibling) app.insertBefore(sec,head2.nextSibling);
+      else app.appendChild(sec);
+    }
+  }else{
+    app.appendChild(sec);
+  }
+  sec.querySelectorAll("[data-node-toggle]").forEach(function(b){
+    b.onclick=function(){
+      var id=b.getAttribute("data-node-toggle");
+      var n=nodes.filter(function(x){return x.id===id;})[0]; if(!n) return;
+      var k=nodeDoneKey(n);
+      if(state.keyNodesDone[k]) delete state.keyNodesDone[k];
+      else state.keyNodesDone[k]=true;
+      save(); render();
+    };
+  });
+}
+function rebindQuit(){
+  var quit=document.getElementById("quit"); if(!quit) return;
+  if(view.name==="mock"){
+    quit.onclick=function(){
+      snapshot();
+      appConfirm("退出模拟考试","已答进度会自动保存，回首页或模拟考试页可继续作答（计时不会暂停）。确定退出吗？","确定退出",function(){
+        view={name:"mockSetup"}; render();
+      });
+    };
+  }
+}
+/* 开始新练习覆盖未完成进度前先确认 */
+var allowStartOnce=false;
+document.addEventListener("click",function(e){
+  if(allowStartOnce){ allowStartOnce=false; return; }
+  var t=e.target&&e.target.closest?e.target.closest("button"):null;
+  if(!t||!currentAccount()||pendingCred) return;
+  var isQuizStart=t.id==="start"||t.id==="ladder"||t.id==="weak-paper"||t.hasAttribute("data-diff");
+  var isMockStart=t.hasAttribute("data-mock");
+  if(!isQuizStart&&!isMockStart) return;
+  var sessions=loadSessions();
+  var slot=isMockStart?"mock":"quiz";
+  if(!sessions[slot]) return;
+  if(view.name===(isMockStart?"mock":"quiz")) return;
+  e.preventDefault(); e.stopPropagation();
+  appConfirm("已有未完成进度","你有一份未完成的"+(isMockStart?"模拟考试":"刷题")+"进度，开始新的会覆盖它。确定开始新的吗？","覆盖并开始",function(){
+    var s2=loadSessions(); delete s2[slot]; storeSessions(s2);
+    allowStartOnce=true; t.click();
+  });
+},true);
+document.addEventListener("click",function(){ setTimeout(snapshot,0); });
+window.addEventListener("pagehide",snapshot);
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="hidden") snapshot();
+});
+setInterval(function(){
+  if(view.name==="quiz"||view.name==="mock") snapshot();
+},5000);
+var _render3=render;
+render=function(){
+  _render3();
+  try{
+    if(currentAccount()&&!pendingCred){
+      snapshot(); injectResume(); injectKeyNodes(); rebindQuit();
+    }
+  }catch(e){}
+};
+window.__zsbSession={snapshot:snapshot,loadSessions:loadSessions,
+  validQuiz:validQuiz,validMock:validMock,keyNodes:keyNodes,resumeEntries:resumeEntries};
+})();
+
+
+/* ===== 第三批：逐条来源 / 日期 / 有效状态 / 过期标注 =====
+   内容依据《江西省2027年普通高等学校专升本考试各科目考试说明》与
+   2027年实施方案（2026-12-22 公布/核对）；题目、必背、主观题为自编
+   练习/整理，不是官方真题或原文。考试年份不是 2027 时标为参考、
+   待当年说明公布；考试日已过标为已过期。 */
+(function(){
+"use strict";
+var BASIS_DATE="2026-12-22", LABEL_DATE="2026-12-26";
+function validity(){
+  if(todayStr()>state.targetDate)
+    return {label:"已过期（"+examYear()+" 年考试日已过）",color:"#fb7185"};
+  if(examYear()===2027)
+    return {label:"有效（2027 年考试说明）",color:"#34d399"};
+  return {label:"参考（待 "+examYear()+" 年说明公布，可能过期）",color:"#fbbf24"};
+}
+function metaHtml(source,basis,valid){
+  var v=valid||validity();
+  return '<p class="dim small info-meta" style="line-height:1.7;margin:10px 0 0;border-top:1px dashed var(--border);padding-top:8px">'
+    +'来源：'+esc(source)+' · 依据日期：'+esc(basis||BASIS_DATE)
+    +' · 标注更新：'+LABEL_DATE
+    +' · 有效状态：<b style="color:'+v.color+'">'+esc(v.label)+'</b></p>';
+}
+function addMeta(el,source,basis,valid){
+  if(!el||el.querySelector(":scope > .info-meta")) return;
+  var div=document.createElement("div");
+  div.innerHTML=metaHtml(source,basis,valid);
+  el.appendChild(div.firstChild);
+}
+var SRC_SYLLABUS="《江西省2027年专升本考试各科目考试说明》整理";
+var SRC_QUIZ="自编练习题（非官方真题），按2027年考试说明范围与题型";
+var SRC_POINTS="自编整理（非官方原文），按2027年考试说明章节顺序";
+function injectMeta(){
+  if(!currentAccount()||pendingCred) return;
+  var name=view.name;
+  if(name==="home"){
+    var count=app.querySelector(".card.count");
+    addMeta(count,
+      state.status==="official"?"官方公布的考试日期":state.status==="manual"?"手动设置的考试日期":"按往年 3 月底前考试节奏推算的预估日期",
+      state.targetDate,
+      state.status==="official"&&todayStr()<=state.targetDate
+        ?{label:"有效（官方日期）",color:"#34d399"}:validity());
+  }
+  if(name==="home"||name==="plan"){
+    var card=document.getElementById("key-nodes-card");
+    if(card){
+      var srcById={plan:"江西省教育厅实施方案（公布后核对）",
+        register:"往年报名节奏推算，报名入口为江西省教育考试院官网",
+        ticket:"往年考前节奏推算",exam:"考试日期（见倒计时状态）",
+        result:"往年考后节奏推算"};
+      card.querySelectorAll("[data-node-toggle]").forEach(function(b){
+        var row=b.closest("div"); if(!row) return;
+        addMeta(row,srcById[b.getAttribute("data-node-toggle")]||"往年节奏推算",
+          LABEL_DATE,
+          {label:"预估提醒，官方公布后更新",color:"#fbbf24"});
+      });
+    }
+  }
+  if(name==="subject"){
+    app.querySelectorAll("section.card").forEach(function(sec){
+      var h=sec.querySelector("h2");
+      if(h&&h.textContent.indexOf("考试范围")>=0){
+        sec.querySelectorAll("p.small").forEach(function(p){
+          if(p.querySelector(".info-meta")) return;
+          var v=validity();
+          var span=document.createElement("span");
+          span.className="info-meta dim";
+          span.style.display="block"; span.style.marginTop="4px";
+          span.innerHTML="来源："+esc(SRC_SYLLABUS)+" · 依据日期："+BASIS_DATE
+            +" · 有效状态：<b style=\"color:"+v.color+"\">"+esc(v.label)+"</b>";
+          p.appendChild(span);
+        });
+        addMeta(sec,SRC_SYLLABUS);
+      }
+    });
+  }
+  if(name==="points"){
+    addMeta(app.querySelector("section.card"),SRC_POINTS);
+    app.querySelectorAll(".point").forEach(function(el){ addMeta(el,SRC_POINTS); });
+  }
+  if(name==="pointStudy"||name==="dictation"||name==="cloze"){
+    addMeta(app.querySelector("section.card"),SRC_POINTS);
+  }
+  if(name==="quiz"||name==="mock"||name==="wrongQuiz"||name==="variant"){
+    addMeta(app.querySelector(".qcard"),SRC_QUIZ);
+  }
+  if(name==="result"||name==="mockResult"){
+    app.querySelectorAll("section.card").forEach(function(sec){ addMeta(sec,SRC_QUIZ); });
+  }
+  if(name==="mockSetup"){
+    app.querySelectorAll("section.card").forEach(function(sec){
+      addMeta(sec,"组卷结构按2027年实施方案与考试说明（合卷300分/专业150分），题目为自编练习非真题");
+    });
+  }
+  if(name==="subjective"){
+    addMeta(app.querySelector("section.card"),
+      "自编主观题与参考答案（非官方真题），按2027年考试说明题型");
+  }
+  if(name==="vocab"||name==="vocabStudy"||name==="vocabList"){
+    addMeta(app.querySelector("section.card"),
+      "《专升本英语 你还在背单词吗》原书完整导入（OCR，个别释义/音标可能有误）",
+      "2026-12-24",
+      {label:"有效（原书词表）",color:"#34d399"});
+  }
+}
+document.addEventListener("click",function(){ setTimeout(injectMeta,0); });
+var _render4=render;
+render=function(){
+  _render4();
+  try{ injectMeta(); }catch(e){}
+};
+window.__zsbMeta={injectMeta:injectMeta,validity:validity};
 })();
 
 if(currentAccount()) save();
