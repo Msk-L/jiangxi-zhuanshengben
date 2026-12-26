@@ -7541,7 +7541,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 45, APP_VERSION_NAME="1.10.4";
+var APP_VERSION_CODE = 46, APP_VERSION_NAME="1.10.5";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -7829,9 +7829,50 @@ function renderMine(){
     +'<p class="row" style="flex-wrap:wrap"><button class="btn" id="export-cred-enc">导出加密凭证（口令保护）</button><button class="btn" id="logout">退出登录</button></p>'
     +'<p class="dim small" style="line-height:1.7">加密凭证不含明文密码，用你自设的凭证口令加密；换手机或重装后在登录页导入并输入口令即可登录。导出前需先验证当前账号密码。</p>'
     +'<p class="row"><button class="btn" id="check-update">检查更新（当前 '+APP_VERSION_NAME+'）</button></p><p class="dim small">专升本（适用江西）'+APP_VERSION_NAME+' · 离线可用</p></section>'
+
+    +'<section class="card" id="device-check-card"><h2>真机验证清单</h2>'
+    +'<p class="dim small" style="line-height:1.7">这六项只能在真机确认，代码检查代替不了。测完逐项标记，可一键复制结果发回确认；默认未测，不冒充已测。</p>'
+    +[['upgrade','覆盖安装保留数据','不要先删旧版，直接覆盖安装新版后打开：账号、进度、API 配置都还在。'],
+      ['notify','系统通知触达','开启关键节点提醒后锁屏等待提醒，通知能弹出且点开进应用。'],
+      ['tap','点击流畅度','首页、刷题、背单词、必背之间连续点击切换，无明显卡顿、黑屏或点不动。'],
+      ['back','返回键','刷题/模考/弹窗中按返回键回到上一层，不直接退出应用、不丢已答答案。'],
+      ['today','首屏今日任务','杀掉应用冷启动，首屏顶部今日任务卡的数字与实际进度一致。'],
+      ['kill','杀进程恢复','刷题答几题后杀进程重开，出现恢复提示且已答答案还在。']]
+      .map(function(it){
+        var cur=(state.deviceCheck&&state.deviceCheck[it[0]])||'untested';
+        var lab=cur==='pass'?'通过':cur==='fail'?'不通过':'未测';
+        return '<div style="border-top:1px solid var(--border);padding:12px 0"><p style="margin:0"><b>'+it[1]+'</b> <span class="chip'+(cur==='pass'?'':' dim')+'">'+lab+'</span></p>'
+          +'<p class="dim small" style="margin:6px 0;line-height:1.7">'+it[2]+'</p>'
+          +'<p class="row" style="margin:0;flex-wrap:wrap"><button type="button" class="btn" data-device-check="'+it[0]+':pass">通过</button>'
+          +'<button type="button" class="btn" data-device-check="'+it[0]+':fail">不通过</button>'
+          +'<button type="button" class="btn" data-device-check="'+it[0]+':untested">未测</button></p></div>';
+      }).join('')
+    +'<p class="row" style="margin-top:12px"><button type="button" class="btn btn-p" id="copy-device-check">复制验证结果</button></p></section>'
+
     +'<section class="card"><h2>隐私与数据说明</h2><p class="dim small" style="line-height:1.8">账号、进度、错题、必背和 API 配置默认只存在本机，不上传作者服务器。以下情况会联网并把相应内容发给第三方：① 检查更新时向 GitHub/镜像请求版本号；② 免费在线朗读把要读的单词/句子发给百度翻译语音服务（fanyi.baidu.com），百度不可用时英文短词改发有道词典语音服务（dict.youdao.com），首次朗读前会弹窗告知；③ API 朗读把文本发给你配置的服务商；④ AI 评价把答题照片、题目和参考答案发给你配置的 API 服务商；⑤ 点外链（如 Star、下载语音引擎）会打开对应网站/商店。账号凭证图片含明文密码，请勿分享；加密凭证与加密备份用你自设口令加密，口令只在本机使用、不保存，忘了无法恢复。内容版权说明见仓库 NOTICE.md：代码为 MIT，单词书等第三方内容权利归原作者/出版方。</p></section>';
   app.innerHTML=html;
   bindYearPicker(); bindAiCfg();
+  document.querySelectorAll("[data-device-check]").forEach(function(b){
+    b.onclick=function(){
+      var p=b.getAttribute("data-device-check").split(":");
+      if(!state.deviceCheck||typeof state.deviceCheck!=="object") state.deviceCheck={};
+      state.deviceCheck[p[0]]=p[1]; save(); render();
+    };
+  });
+  var copyDc=document.getElementById("copy-device-check");
+  if(copyDc) copyDc.onclick=function(){
+    var names={upgrade:"覆盖安装保留数据",notify:"系统通知触达",tap:"点击流畅度",back:"返回键",today:"首屏今日任务",kill:"杀进程恢复"};
+    var lines=["真机验证结果（版本 "+APP_VERSION_NAME+"）"];
+    Object.keys(names).forEach(function(k){
+      var v=(state.deviceCheck&&state.deviceCheck[k])||"untested";
+      lines.push(names[k]+"："+(v==="pass"?"通过":v==="fail"?"不通过":"未测"));
+    });
+    var text=lines.join("\n");
+    function done(){ appNotice("真机验证清单","验证结果已复制，可粘贴发回确认。\n\n"+text); }
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done,function(){ appNotice("真机验证清单",text); });
+    else appNotice("真机验证清单",text);
+  };
+
   document.getElementById("mine-home").onclick=function(){ view={name:state.professional?"home":"picker"}; render(); };
   document.getElementById("mine-picker").onclick=function(){ view={name:"picker"}; render(); };
   document.getElementById("export-backup").onclick=function(){ exportBackup(false); };
