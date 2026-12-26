@@ -1,15 +1,15 @@
 {
-  "versionCode": 43,
-  "versionName": "1.10.2",
+  "versionCode": 44,
+  "versionName": "1.10.3",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
   "mirrors": [
     "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
     "https://gh-proxy.com/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
     "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk"
   ],
-  "size": 1197481,
-  "sha256": "8187f4777f02920aa4aab449c150db2154a6af4fbe64d9e1de73dc6446d28c0d",
-  "notes": "单文件体积收拢（题库紧凑编码）；inject 并入主渲染；每题来源字段；签名 job 拆分 workflow 已准备",
+  "size": 1172905,
+  "sha256": "64282acd71bf1394da20197901bfdb07316d7ceee642d1b0acc84ecea37126f4",
+  "notes": "体积优化；注入并入主渲染；每题来源字段；词书标注未授权；构建/签名双 job",
   "signerSha256": "40bd6d8583418d218707979fc5c22fb431161e652db6fbb9c0d6b058a630cf2f",
-  "signature": "MEUCIQDwHKbNQcu7IZ47k1rvv36Z9pNyP5yo3UHSeqK/RZcH2wIgS+XC3o8lfuf1KazqO0H/Y0RQADuT06zxktptU6Rbixo="
+  "signature": "MEYCIQCcYbZRYBUM2zkuE7TMNsLzQfibG/uV2C1uaexCtXMwJQIhAKugDu7xOLxC6Cvbwu327urR1iNT7Wce4TaqJo9iDsTH"
 }
