@@ -1,6 +1,6 @@
 {
-  "versionCode": 54,
-  "versionName": "1.10.13",
+  "versionCode": 55,
+  "versionName": "1.10.14",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
   "mirrors": [
     "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
@@ -8,8 +8,8 @@
     "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk"
   ],
   "size": 1181097,
-  "sha256": "5cbbb4cb9473381e5db142f9521d362c79201306121f4381eed4f1ef3aaf1c2c",
-  "notes": "Xme复测7项修复：单词今日进度一致、公式普遍上标、倒计时对比度、模考退出文案一致、必背吸底栏、结果页样本不足去重、答题卡图例安全区",
+  "sha256": "c4471a7fb3acd766d928f66609c1d4557114436327669d8fc697a867d0c441fc",
+  "notes": "Xme复测剩余5项修复：积分上下限排版、刷新恢复深色倒计时对比度、必背填空吸底栏锚定、长题答题卡图例安全区、单词干扰项乱码音标碎片清理",
   "signerSha256": "40bd6d8583418d218707979fc5c22fb431161e652db6fbb9c0d6b058a630cf2f",
-  "signature": "MEUCIAMSdZDJQ3GVxoOIUzHnFk+4VHO0PB/xEvyX7LfslmdEAiEAgBqz0bF8o5/JIyhcdtumeVKGd+64r4NOun44w5y1Qck="
+  "signature": "MEUCIBsQUkS20tskHZMYyZxGvTNiwKfKjyHyrvKRn0L2ZZdrAiEApFXEU53buXUQaFi+Q86wj9bRPsQsI19ZsNmQhYUTw3Y="
 }
