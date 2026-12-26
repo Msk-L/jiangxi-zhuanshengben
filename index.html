@@ -6917,7 +6917,7 @@ function aiCfgHtml(){
    +'<label class="field"><span>模型名</span><input id="ai-model" value="'+esc(c.model||AI_PRESETS[preset].model)+'" placeholder="deepseek-flash"></label>'
    +'<label class="field"><span>API Key（绑定当前账号，只存本机）</span><input id="ai-key" type="password" value="'+esc(c.key||"")+'" placeholder="sk-..."></label>'
    +'<div class="field"><span>朗读方式（背单词 / 例句 / 必背，可随时更改）</span><p class="row" style="margin:0;flex-wrap:wrap"><button type="button" class="btn'+((c.ttsMode!=="api"&&c.ttsMode!=="system")?" btn-p":"")+'" id="tts-mode-free" style="flex:1;min-width:150px">免费在线朗读（推荐）</button><button type="button" class="btn'+(c.ttsMode==="system"?" btn-p":"")+'" id="tts-mode-system" style="flex:1;min-width:130px">系统 TTS（离线）</button><button type="button" class="btn'+(c.ttsMode==="api"?" btn-p":"")+'" id="tts-mode-api" style="flex:1;min-width:150px">API 大模型朗读</button></p></div>'
-   +'<p class="dim small" style="line-height:1.7">免费在线朗读无需 Key、不收费，联网把要读的单词/句子发给在线语音服务合成后播放，手机只有无障碍 TTS 引擎、英文读不出时用这个；断网时自动改走系统 TTS。系统 TTS 用手机/浏览器自带引擎，免费可离线，但部分引擎看似设置齐全却不支持英文或不出声，此时会自动改用免费在线朗读。API 朗读用上面已配置的 Base URL 和 API Key 联网合成（费用由你的 API 账户承担）；API 失败（包括 DeepSeek 无语音接口）会自动改用免费在线朗读。更换方式后会先严格测试所选方式本身（不走免费在线兜底冒充成功），测试真正出声才正式保存切换；测试不通过会弹出下载窗口并改为免费在线朗读。之后可在「我的」随时更改。智谱默认 glm-tts / tongtong，通义默认 qwen3-tts-flash / Cherry，自定义 OpenAI 兼容接口默认 tts-1 / alloy；DeepSeek 官方暂无语音合成接口，选 API 朗读请改用智谱/通义/自定义支持 TTS 的服务商。</p>'
+   +'<p class="dim small" style="line-height:1.7">免费在线朗读无需 Key、不收费，联网把要读的单词/句子发给百度翻译语音服务（fanyi.baidu.com）合成后播放，百度不可用时改用有道词典语音服务（dict.youdao.com），手机只有无障碍 TTS 引擎、英文读不出时用这个；断网时自动改走系统 TTS。系统 TTS 用手机/浏览器自带引擎，免费可离线，但部分引擎看似设置齐全却不支持英文或不出声，此时会自动改用免费在线朗读。API 朗读用上面已配置的 Base URL 和 API Key 联网合成（费用由你的 API 账户承担）；API 失败（包括 DeepSeek 无语音接口）会自动改用免费在线朗读。更换方式后会先严格测试所选方式本身（不走免费在线兜底冒充成功），测试真正出声才正式保存切换；测试不通过会弹出下载窗口并改为免费在线朗读。之后可在「我的」随时更改。智谱默认 glm-tts / tongtong，通义默认 qwen3-tts-flash / Cherry，自定义 OpenAI 兼容接口默认 tts-1 / alloy；DeepSeek 官方暂无语音合成接口，选 API 朗读请改用智谱/通义/自定义支持 TTS 的服务商。</p>'
    +'<label class="field"><span>TTS 模型名（API 朗读，留空用服务商默认）</span><input id="ai-tts-model" value="'+esc(c.ttsModel||"")+'" placeholder="glm-tts / qwen3-tts-flash / tts-1"></label>'
    +'<label class="field"><span>TTS 音色（API 朗读，留空用默认）</span><input id="ai-tts-voice" value="'+esc(c.ttsVoice||"")+'" placeholder="tongtong / Cherry / alloy"></label>'
    +'<p class="row"><button class="btn" id="tts-test">测试朗读</button></p>'
@@ -7346,7 +7346,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 40, APP_VERSION_NAME="1.9.9";
+var APP_VERSION_CODE = 41, APP_VERSION_NAME="1.10.0";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -7456,6 +7456,54 @@ function isRemoteNewer(v){
   if(v.versionName&&cmpVersionName(v.versionName,APP_VERSION_NAME)>0) return true;
   return false;
 }
+
+/* version.json 签名校验：ECDSA P-256 + SHA256，公钥内置，私钥只在发布者本地。
+   签名覆盖 versionCode/versionName/apkUrl/mirrors/size/sha256/notes/signerSha256
+   的规范 JSON；镜像篡改任一字段都会验签失败并拒绝更新。 */
+var VERSION_PUBKEY_B64="MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEHspWMOanWjIihpghKCK4MHWIA11ajUi9UrFrZnUk2D5BMCmTanFu/f9E/+ZEV5wfd7A2sAmi/dc9H+zY1qAreg==";
+function versionCanonical(v){
+  return JSON.stringify({versionCode:Number(v.versionCode),versionName:String(v.versionName||""),
+    apkUrl:String(v.apkUrl||""),mirrors:Array.isArray(v.mirrors)?v.mirrors.map(String):[],
+    size:Number(v.size),sha256:String(v.sha256||""),notes:String(v.notes||""),
+    signerSha256:String(v.signerSha256||"")});
+}
+function b64ToBytes(b64){
+  var bin=atob(b64),out=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) out[i]=bin.charCodeAt(i);
+  return out;
+}
+function derSigToRaw(der){
+  if(der[0]!==0x30) throw new Error("bad sig");
+  var i=2; if(der[1]&0x80) i=2+(der[1]&0x7f);
+  function readInt(){
+    if(der[i++]!==0x02) throw new Error("bad sig");
+    var len=der[i++],bytes=der.slice(i,i+len); i+=len;
+    while(bytes.length>32&&bytes[0]===0) bytes=bytes.slice(1);
+    var out=new Uint8Array(32); out.set(bytes,32-bytes.length); return out;
+  }
+  var r=readInt(),s2=readInt(),raw=new Uint8Array(64);
+  raw.set(r,0); raw.set(s2,32); return raw;
+}
+function verifyVersionSignature(v){
+  return new Promise(function(resolve){
+    try{
+      if(!v||typeof v.signature!=="string"||!v.signature) return resolve(false);
+      var canon=versionCanonical(v);
+      if(window.AndroidBridge&&AndroidBridge.verifyVersionJson){
+        return resolve(AndroidBridge.verifyVersionJson(canon,v.signature)==="ok");
+      }
+      if(window.crypto&&crypto.subtle&&crypto.subtle.importKey){
+        crypto.subtle.importKey("spki",b64ToBytes(VERSION_PUBKEY_B64),
+          {name:"ECDSA",namedCurve:"P-256"},false,["verify"]).then(function(key){
+          return crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,
+            derSigToRaw(b64ToBytes(v.signature)),new TextEncoder().encode(canon));
+        }).then(function(ok){ resolve(!!ok); }).catch(function(){ resolve(false); });
+        return;
+      }
+      resolve(false);
+    }catch(e){ resolve(false); }
+  });
+}
 var updateChecking=false;
 function checkUpdate(manual){
   if(updateChecking) return;
@@ -7476,6 +7524,19 @@ function checkUpdate(manual){
       throw e;
     });
   })(0).then(function(v){
+    return verifyVersionSignature(v).then(function(sigOk){
+      if(!sigOk){
+        done();
+        if(manual) appNotice("检查更新","更新信息签名校验未通过，为安全起见已拒绝本次更新信息。请稍后再试，或到 GitHub 仓库 Release 页手动下载。");
+        return;
+      }
+      handleVersion(v);
+    });
+  }).catch(function(){
+    done();
+    if(manual) appNotice("检查更新","检查更新失败，请确认网络后重试。当前版本 "+APP_VERSION_NAME+"。");
+  });
+  function handleVersion(v){
     done();
     if(!v||typeof v!=="object"||(!isFinite(Number(v.versionCode))&&!v.versionName)) throw new Error("bad version data");
     if(isRemoteNewer(v)){
@@ -7537,10 +7598,7 @@ function checkUpdate(manual){
     } else if(manual){
       appNotice("检查更新","已是最新版本，当前版本 "+APP_VERSION_NAME+"。");
     }
-  }).catch(function(){
-    done();
-    if(manual) appNotice("检查更新","检查更新失败，请确认网络后重试。当前版本 "+APP_VERSION_NAME+"。");
-  });
+  }
 }
 setTimeout(function(){ checkUpdate(false); },1800);
 
@@ -8976,19 +9034,38 @@ function injectResume(){
 /* ---------- 关键节点提醒（应用内清单） ---------- */
 function keyNodes(){
   var y=examYear();
-  return [
+  var nodes=[
     {id:"plan",date:(y-1)+"-12-01",end:(y-1)+"-12-31",label:"关注实施方案公布",
-     desc:"江西省教育厅发布 "+y+" 年专升本实施方案后，核对科目、报名与考试安排。",est:true},
+     desc:"江西省教育厅发布 "+y+" 年专升本实施方案后，核对科目、报名与考试安排。",est:true,url:"https://jyt.jiangxi.gov.cn/",urlLabel:"江西省教育厅官网"},
     {id:"register",date:y+"-01-01",end:y+"-01-31",label:"网上报名与缴费",
-     desc:"预估时段：在江西省教育考试院官网「专升本管理系统」报名，报名考试费 130 元/人，错过一般不补报。",est:true},
+     desc:"预估时段：在江西省教育考试院官网「专升本管理系统」报名，报名考试费 130 元/人，错过一般不补报。",est:true,url:"https://www.jxeea.cn/",urlLabel:"江西省教育考试院官网"},
     {id:"ticket",date:addDays(state.targetDate,-7),end:addDays(state.targetDate,-1),label:"准考证打印",
      desc:"预估考前一周左右开放打印，提前确认考点、考场与考试时间。",est:true},
     {id:"exam",date:state.targetDate,end:state.targetDate,label:"考试日",
      desc:state.status==="official"?"官方公布日期。":state.status==="manual"?"手动设置日期，以官方通知为准。":"预估日期，以官方通知为准。",
      est:state.status!=="official"},
-    {id:"result",date:addDays(state.targetDate,30),end:addDays(state.targetDate,60),label:"成绩与录取关注",
-     desc:"预估考后约一个月，关注成绩查询、志愿填报与录取通知。",est:true}
+    {id:"result",date:addDays(state.targetDate,30),end:addDays(state.targetDate,45),label:"成绩查询",
+     desc:"预估考后约一个月公布成绩，在江西省教育考试院官网查询。",est:true,
+     url:"https://www.jxeea.cn/",urlLabel:"江西省教育考试院官网"},
+    {id:"volunteer",date:addDays(state.targetDate,40),end:addDays(state.targetDate,55),label:"志愿填报",
+     desc:"预估成绩公布后填报志愿（具体时间、批次与入口以官方通知为准），在江西省教育考试院官网「专升本管理系统」填报，错过一般不补报。",
+     est:true,url:"https://www.jxeea.cn/",urlLabel:"江西省教育考试院官网"},
+    {id:"admit",date:addDays(state.targetDate,55),end:addDays(state.targetDate,90),label:"录取与报到关注",
+     desc:"预估志愿填报后关注录取结果、录取通知书与报到安排。",est:true,
+     url:"https://www.jxeea.cn/",urlLabel:"江西省教育考试院官网"}
   ];
+  var custom=(state.keyNodeDates&&typeof state.keyNodeDates==="object")?state.keyNodeDates:{};
+  nodes.forEach(function(n){
+    var c=custom[y+":"+n.id];
+    if(c&&/^\d{4}-\d{2}-\d{2}$/.test(c.date||"")){
+      n.date=c.date;
+      if(/^\d{4}-\d{2}-\d{2}$/.test(c.end||"")&&c.end>=c.date) n.end=c.end;
+      else if(n.end<n.date) n.end=n.date;
+      n.custom=true; n.est=false;
+    }
+  });
+  nodes.sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:0; });
+  return nodes;
 }
 function nodeDoneKey(n){ return examYear()+":"+n.id; }
 function nodeStatus(n){
@@ -9001,7 +9078,7 @@ function nodeStatus(n){
 function nodeDateLabel(n){
   var p=n.date.split("-"),label=Number(p[0])+" 年 "+Number(p[1])+" 月 "+Number(p[2])+" 日";
   if(n.end!==n.date){ var e=n.end.split("-"); label+=" 起（预估时段至 "+Number(e[1])+" 月 "+Number(e[2])+" 日）"; }
-  return label+(n.est?" · 预估":"");
+  return label+(n.custom?" · 已按官方通知手动修改":n.est?" · 预估":"");
 }
 /* ---------- 系统通知提醒（安卓原生闹钟+通知；网页版打开时提醒） ---------- */
 function notifyBridge(){ return (window.AndroidBridge&&AndroidBridge.scheduleReminders)?AndroidBridge:null; }
@@ -9094,8 +9171,12 @@ function injectKeyNodes(){
       return '<div style="border-top:1px solid var(--border);padding:12px 0">'
         +'<p style="margin:0"><b>'+esc(n.label)+'</b> '+badge+'</p>'
         +'<p class="dim small" style="margin:6px 0;line-height:1.7">'+esc(nodeDateLabel(n))+'<br>'+esc(n.desc)+'</p>'
-        +'<p class="row" style="margin:0"><button type="button" class="btn" data-node-toggle="'+n.id+'">'
-        +(n.st.done?"取消完成标记":"标记完成")+'</button></p></div>';
+        +'<p class="row" style="margin:0;flex-wrap:wrap"><button type="button" class="btn" data-node-toggle="'+n.id+'">'
+        +(n.st.done?"取消完成标记":"标记完成")+'</button>'
+        +(n.url?'<button type="button" class="btn" data-node-url="'+esc(n.url)+'">官方入口：'+esc(n.urlLabel||"官网")+' ↗</button>':"")
+        +'<button type="button" class="btn" data-node-edit="'+n.id+'">按官方通知改日期</button>'
+        +(n.custom?'<button type="button" class="btn" data-node-reset="'+n.id+'">恢复预估日期</button>':"")
+        +'</p></div>';
     }).join("");
   if(view.name==="home"){
     var resume=document.getElementById("resume-card");
@@ -9113,6 +9194,35 @@ function injectKeyNodes(){
   }
   bindNotifyToggle();
   syncReminders();
+  sec.querySelectorAll("[data-node-url]").forEach(function(b){
+    b.onclick=function(){
+      var url=b.getAttribute("data-node-url");
+      if(window.AndroidBridge&&AndroidBridge.openUrl) AndroidBridge.openUrl(url);
+      else window.open(url,"_blank");
+    };
+  });
+  sec.querySelectorAll("[data-node-edit]").forEach(function(b){
+    b.onclick=function(){
+      var id=b.getAttribute("data-node-edit");
+      var n=nodes.filter(function(x){return x.id===id;})[0]; if(!n) return;
+      openDatePicker(n.date,function(ds){
+        if(!state.keyNodeDates||typeof state.keyNodeDates!=="object") state.keyNodeDates={};
+        var cur=state.keyNodeDates[examYear()+":"+id]||{};
+        cur.date=ds;
+        if(!cur.end||cur.end<ds) cur.end=ds;
+        state.keyNodeDates[examYear()+":"+id]=cur;
+        save(); syncReminders(); render();
+        appNotice("关键节点日期","已把「"+n.label+"」开始日期改为 "+ds+"（按你填的官方通知日期）。结束日期暂同开始日，如需时段可再次修改；通知提醒已按新日期重排。");
+      });
+    };
+  });
+  sec.querySelectorAll("[data-node-reset]").forEach(function(b){
+    b.onclick=function(){
+      var id=b.getAttribute("data-node-reset");
+      if(state.keyNodeDates) delete state.keyNodeDates[examYear()+":"+id];
+      save(); syncReminders(); render();
+    };
+  });
   sec.querySelectorAll("[data-node-toggle]").forEach(function(b){
     b.onclick=function(){
       var id=b.getAttribute("data-node-toggle");

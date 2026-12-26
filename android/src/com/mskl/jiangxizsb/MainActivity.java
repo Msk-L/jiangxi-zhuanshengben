@@ -51,6 +51,9 @@ import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
+import java.security.KeyFactory;
+import java.security.PublicKey;
+import java.security.spec.X509EncodedKeySpec;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
@@ -147,6 +150,24 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 Log.e("ZSB", "saveFile failed", e);
                 return "error:备份保存失败";
+            }
+        }
+
+        /** version.json 签名校验：ECDSA P-256+SHA256，公钥内置，私钥只在发布者本地。 */
+        @JavascriptInterface
+        public String verifyVersionJson(String canonical, String signatureB64) {
+            try {
+                byte[] pub = Base64.decode(VERSION_PUBKEY_B64, Base64.DEFAULT);
+                PublicKey key = KeyFactory.getInstance("EC")
+                        .generatePublic(new X509EncodedKeySpec(pub));
+                java.security.Signature sig = java.security.Signature.getInstance("SHA256withECDSA");
+                sig.initVerify(key);
+                sig.update(canonical.getBytes("UTF-8"));
+                boolean ok = sig.verify(Base64.decode(signatureB64, Base64.DEFAULT));
+                return ok ? "ok" : "bad";
+            } catch (Exception e) {
+                Log.e("ZSB", "verifyVersionJson failed", e);
+                return "bad";
             }
         }
         @JavascriptInterface
@@ -368,11 +389,17 @@ public class MainActivity extends Activity {
         }
     }
 
+    static final String VERSION_PUBKEY_B64 =
+            "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEHspWMOanWjIihpghKCK4MHWIA11ajUi9UrFrZnUk2D5BMCmTanFu/f9E/+ZEV5wfd7A2sAmi/dc9H+zY1qAreg==";
+
     /** openUrl 白名单：只放行本仓库、两个语音引擎的应用商店页。 */
     static boolean isAllowedOpenUrl(String url) {
         if (url == null) return false;
         if (url.equals("https://github.com/Msk-L/jiangxi-zhuanshengben")
                 || url.startsWith("https://github.com/Msk-L/jiangxi-zhuanshengben/")) return true;
+        if (url.equals("https://www.jxeea.cn/") || url.startsWith("https://www.jxeea.cn/")
+                || url.equals("https://jyt.jiangxi.gov.cn/")
+                || url.startsWith("https://jyt.jiangxi.gov.cn/")) return true;
         String[] pkgs = {"com.iflytek.vflynote", "com.google.android.tts"};
         for (String pkg : pkgs) {
             if (url.equals("market://details?id=" + pkg)) return true;
