@@ -58,6 +58,6 @@ module.exports = function (ctx) {
   ok(index.includes("Object.assign({},QUESTION_SOURCE,{subject:k,topic:q.topic"), "每题自带来源字段（含科目/知识点）");
   ok(index.includes("key-node-bell")&&index.includes("key-node-badge")&&index.includes("openKeyNodesModal"), "关键节点铃铛角标加弹窗（首页不展开长卡）");
   ok(index.includes("keyNodePopupDate")&&index.includes("maybeKeyNodeUrgentPopup"), "关键节点临近7/1/当天弹窗每天一次");
-  ok(!index.includes("device-check-card")&&!index.includes("真机验证清单"), "已去除真机验证清单");
-  ok(index.includes("mine-star-card")&&index.includes("去点 Star")&&index.includes("觉得好用？"), "我的页橙色Star卡（与空间同款）");
+  ok(index.includes("answer-grid")&&index.includes("instant-toggle")&&index.includes("next-node-card")&&index.includes("point-extra"),"大UI答题卡即时判分下一节点必背");ok(!index.includes("device-check-card")&&!index.includes("真机验证清单"), "已去除真机验证清单");
+  ok(index.includes("star-banner")&&index.includes("去 GitHub 点个 Star")&&index.includes("觉得好用？"), "我的页Star小横幅（大UI正式版）");
 };

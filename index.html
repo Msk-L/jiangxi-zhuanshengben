@@ -544,6 +544,31 @@ h1,h2,h3,.sec h3{text-wrap:balance;overflow-wrap:normal;word-break:keep-all}
 .cred-actions{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:2;background:var(--card2);padding:12px 0 4px}
 .quiz-actions{margin-bottom:18px}
 sup{font-size:.68em;line-height:0;vertical-align:super}
+/* 1.10.9 大UI正式版：设计令牌 */
+:root{--ok:#10B981;--warn:#F59E0B;--danger:#F43F5E}
+.card{border-radius:24px}
+.btn,.pick-start,.opt,.q-row{min-height:48px}
+.next-node{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin-top:12px;padding:12px 16px;border-radius:16px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:14px;cursor:pointer;min-height:48px}
+.next-node b{color:var(--accent2)}
+.answer-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.answer-grid button{width:48px;height:48px;border-radius:14px;border:1px solid var(--border);background:var(--card);color:var(--text);font-weight:650;cursor:pointer}
+.answer-grid button.done{background:rgba(16,185,129,.18);border-color:var(--ok)}
+.answer-grid button.cur{background:rgba(59,130,246,.25);border-color:#3B82F6;box-shadow:0 0 0 2px rgba(59,130,246,.35)}
+.answer-grid button.marked{background:rgba(245,158,11,.22);border-color:var(--warn)}
+.instant-row{display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding:12px 16px;border-radius:16px;border:1px solid var(--border);background:var(--card)}
+.instant-row button{min-width:64px;min-height:48px;border-radius:99px;border:1px solid var(--border);background:var(--chip);color:var(--text);font-weight:700;cursor:pointer}
+.instant-row button.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+.opt.right{border-color:var(--ok)!important;background:rgba(16,185,129,.14)!important}
+.opt.wrong{border-color:var(--danger)!important;background:rgba(244,63,94,.12)!important}
+.star-banner{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:14px 18px;border-radius:18px;border:1px solid rgba(245,158,11,.45);background:rgba(245,158,11,.12);color:var(--text);font-size:15px;font-weight:650;cursor:pointer;margin-top:16px;min-height:48px}
+.fold{margin-top:14px;border:1px solid var(--border);border-radius:24px;background:var(--card);overflow:hidden}
+.fold>button{width:100%;display:flex;justify-content:space-between;align-items:center;padding:16px 20px;background:none;border:0;color:var(--text);font-size:17px;font-weight:650;cursor:pointer;min-height:56px}
+.fold-body{padding:0 16px 16px}
+.fold-body .card{margin-top:12px}
+.point-extra{margin-top:16px;padding:14px 16px;border-radius:16px;border:1px solid var(--border);background:var(--chip)}
+.point-extra h3{margin:0 0 6px;font-size:15px}
+.point-nav{display:flex;gap:10px;margin-top:14px}
+.point-nav .btn{flex:1}
 </style>
 </head>
 <body>
@@ -6026,8 +6051,17 @@ function renderQuiz(){
   html += '<div class="card qcard" data-qid="'+esc(q.id)+'"><span class="q-tag">'+uiIcon('target')+esc(q.topic)+' · '+(diff[q.difficulty]||"中等")+'</span>'
     + '<p class="q-text">'+fmtMath(q.stem)+'</p>'+questionSourceHtml(q)+'</div><div class="opts">';
   q.options.forEach(function(opt,i){
-    html += '<button type="button" class="opt'+(view.answers[q.id]===i?" sel":"")+'" data-opt="'+i+'"><span class="letter">'+letters[i]+'</span><span>'+fmtMath(opt)+'</span></button>';
+    html += '<button type="button" class="opt'+(view.answers[q.id]===i?" sel":"")+(state.instantGrade&&view.answers[q.id]!==undefined?(i===q.answer?" right":view.answers[q.id]===i?" wrong":""):"")+'" data-opt="'+i+'"><span class="letter">'+letters[i]+'</span><span>'+fmtMath(opt)+'</span></button>';
   });
+  var instant=!!state.instantGrade;
+  if(instant&&view.answers[q.id]!==undefined){
+    html+='<section class="card" role="status"><p style="margin:0"><b style="color:'+(view.answers[q.id]===q.answer?'var(--ok)':'var(--danger)')+'">'+(view.answers[q.id]===q.answer?'答对了':'答错了，正确答案 '+letters[q.answer])+'</b></p><p class="dim small" style="line-height:1.7">'+esc(q.explanation||"")+'</p></section>';
+  }
+  html+='<div class="instant-row"><span>即时判分</span><button type="button" id="instant-toggle" class="'+(instant?'on':'')+'" aria-pressed="'+instant+'">'+(instant?'开':'关')+'</button></div>';
+  html+='<section class="card"><h2 style="margin:0">答题卡</h2><div class="answer-grid">'+view.questions.map(function(x,i){
+    var cls=(view.answers[x.id]!==undefined?'done ':'')+(i===view.current?'cur ':'')+((view.marked&&view.marked[x.id])?'marked':'');
+    return '<button type="button" class="'+cls+'" data-jump="'+i+'" aria-label="第'+(i+1)+'题">'+(i+1)+'</button>';}).join("")+'</div>'
+    +'<p class="row" style="margin-top:10px"><button type="button" class="btn" id="mark-q">'+((view.marked&&view.marked[q.id])?'取消标记':'标记本题')+'</button></p></section>';
   html += '</div><div class="quiz-actions">'
     + '<button type="button" class="btn" id="prev"'+(view.current===0?" disabled":"")+'>上一题</button>'
     + (view.current<view.questions.length-1
@@ -6039,6 +6073,9 @@ function renderQuiz(){
   app.innerHTML = html;
   document.getElementById("quit").onclick=function(){ view={name:"subject",key:view.key,mode:view.mode,count:view.count}; render(); };
   app.querySelectorAll("[data-opt]").forEach(function(b){ b.onclick=function(){ view.answers[q.id]=Number(b.getAttribute("data-opt")); renderQuizKeep(); }; });
+  app.querySelectorAll("[data-jump]").forEach(function(b){b.onclick=function(){view.current=Number(b.getAttribute("data-jump"));renderQuizKeep();};});
+  var it=document.getElementById("instant-toggle"); if(it)it.onclick=function(){state.instantGrade=!state.instantGrade;save();renderQuizKeep();};
+  var mq=document.getElementById("mark-q"); if(mq)mq.onclick=function(){view.marked=view.marked||{};view.marked[q.id]=!view.marked[q.id];renderQuizKeep();};
   var prev=document.getElementById("prev"); if(prev) prev.onclick=function(){ view.current=Math.max(0,view.current-1); renderQuizKeep(); };
   var next=document.getElementById("next"); if(next) next.onclick=function(){ view.current=Math.min(view.questions.length-1,view.current+1); renderQuizKeep(); };
   var submit=document.getElementById("submit");
@@ -6387,9 +6424,18 @@ function renderPointStudy(){
     app.innerHTML=head+'<section class="card" style="margin-top:16px">'
       +'<p class="dim small" style="margin:0">'+esc(subjectName(view.key))+'必背 · '+esc(view.chapterTitle||"")+'</p>'
       +'<h1 class="point-study-title">'+esc(item.title)+'</h1>'
-      +'<p class="point-study-detail">'+esc(item.detail)+'</p></section>'
+      +'<p class="point-study-detail">'+esc(item.detail)+'</p>'
+       +'<div class="point-extra"><h3>易错点</h3><p class="dim small" style="line-height:1.7;margin:0">默写时逐字对照标题与要点，数字、限定词和顺序最容易漏（自编助记，非官方原文）。</p></div>'
+       +'<div class="point-extra"><h3>例子</h3><p class="dim small" style="line-height:1.7;margin:0">先遮住要点，用自己的话复述「'+esc(item.title)+'」，再对照原文检查（自编助记，非官方原文）。</p></div></section>'
+       +'<div class="point-nav"><button class="btn" id="ps-prev"'+(view.index===0?' disabled':'')+'>上一条</button><button class="btn" id="ps-next"'+(view.index>=items.length-1?' disabled':'')+'>下一条</button></div>'
       +'<div class="point-bottom"><button class="btn btn-p" id="ps-remembered">已经记住了</button></div>';
     document.getElementById("ps-exit").onclick=function(){ view={name:"points",key:view.key,query:"",onlyUn:false}; render(); };
+    var pp=document.getElementById("ps-prev"); if(pp)pp.onclick=function(){view.index=Math.max(0,view.index-1);view.stage="learn";renderPointStudy();window.scrollTo(0,0);};
+    var pn=document.getElementById("ps-next"); if(pn)pn.onclick=function(){view.index=Math.min(items.length-1,view.index+1);view.stage="learn";renderPointStudy();window.scrollTo(0,0);};
+    var tx=null; app.ontouchstart=function(e){tx=e.touches[0].clientX;};
+    app.ontouchend=function(e){if(tx===null)return;var dx=e.changedTouches[0].clientX-tx;tx=null;
+      if(dx<-60&&view.index<items.length-1){view.index++;view.stage="learn";renderPointStudy();}
+      else if(dx>60&&view.index>0){view.index--;view.stage="learn";renderPointStudy();}};
     document.getElementById("ps-remembered").onclick=function(){
       /* 先不计入已背：填空全部填对才跟进必背进度 */
       view.stage="cloze"; view.checked=false; view.currentCloze=null;
@@ -7590,7 +7636,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 49, APP_VERSION_NAME="1.10.8";
+var APP_VERSION_CODE = 50, APP_VERSION_NAME="1.10.9";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -7879,12 +7925,19 @@ function renderMine(){
     +'<p class="dim small" style="line-height:1.7">加密凭证不含明文密码，用你自设的凭证口令加密；换手机或重装后在登录页导入并输入口令即可登录。导出前需先验证当前账号密码。</p>'
     +'<p class="row"><button class="btn" id="check-update">检查更新（当前 '+APP_VERSION_NAME+'）</button></p><p class="dim small">专升本（适用江西）'+APP_VERSION_NAME+' · 离线可用</p></section>'
 
-    +'<section class="card" id="mine-star-card" style="background:linear-gradient(135deg,#ffa53c,#ff7a2f 55%,#ff5f2e);border:none;color:#fff;border-radius:28px;padding:28px 26px;box-shadow:0 18px 40px rgba(255,122,47,.35)">'
-    +'<h2 style="color:#fff;font-size:26px;margin:0;display:flex;align-items:center;gap:12px"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="#fff" d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.4l-5.8 3-1.1-6.4L.4 9.4l6.5-.9Z"/></svg>觉得好用？</h2>'
-    +'<p style="line-height:1.8;margin:16px 0 22px;font-size:16px;color:rgba(255,255,255,.95)">去 GitHub 给仓库点个 Star，就是对开发者最大的支持，也能让更多江西考生找到它。</p>'
-    +'<p style="margin:0"><button type="button" id="mine-star-go" style="background:#fff;color:#e85d1f;border:none;border-radius:18px;padding:16px 34px;font-size:19px;font-weight:700;cursor:pointer">去点 Star</button></p></section>'
+    +'<button type="button" class="star-banner" id="mine-star-go">★ 觉得好用？去 GitHub 点个 Star →</button>'
     +'<section class="card"><h2>隐私与数据说明</h2><p class="dim small" style="line-height:1.8">账号、进度、错题、必背和 API 配置默认只存在本机，不上传作者服务器。以下情况会联网并把相应内容发给第三方：① 检查更新时向 GitHub/镜像请求版本号；② 免费在线朗读把要读的单词/句子发给百度翻译语音服务（fanyi.baidu.com），百度不可用时英文短词改发有道词典语音服务（dict.youdao.com），首次朗读前会弹窗告知；③ API 朗读把文本发给你配置的服务商；④ AI 评价把答题照片、题目和参考答案发给你配置的 API 服务商；⑤ 点外链（如 Star、下载语音引擎）会打开对应网站/商店。账号凭证图片含明文密码，请勿分享；加密凭证与加密备份用你自设口令加密，口令只在本机使用、不保存，忘了无法恢复。内容版权说明见仓库 NOTICE.md：代码为 MIT，单词书等第三方内容权利归原作者/出版方。</p></section>';
   app.innerHTML=html;
+  app.querySelectorAll("section.card").forEach(function(sec){
+    var h=sec.querySelector("h2"); if(!h)return;
+    if(h.textContent.trim()==="我的进度")return;
+    var fold=document.createElement("div"); fold.className="fold";
+    var btn=document.createElement("button"); btn.type="button";
+    btn.innerHTML='<span>'+esc(h.textContent.trim())+'</span><span aria-hidden="true">▾</span>';
+    var body=document.createElement("div"); body.className="fold-body"; body.style.display="none";
+    sec.parentNode.insertBefore(fold,sec); fold.appendChild(btn); fold.appendChild(body); body.appendChild(sec);
+    btn.onclick=function(){var open=body.style.display!=="none";body.style.display=open?"none":"";btn.lastChild.textContent=open?"▾":"▴";};
+  });
   bindYearPicker(); bindAiCfg();
   document.getElementById("mine-home").onclick=function(){ view={name:state.professional?"home":"picker"}; render(); };
   document.getElementById("mine-picker").onclick=function(){ view={name:"picker"}; render(); };
@@ -8381,6 +8434,10 @@ function renderHomeExtras(){
     };
     document.getElementById("today-go-points").onclick=function(){view={name:"points",key:"zhengzhi",query:"",onlyUn:false};render();};
     document.getElementById("today-go-plan").onclick=function(){view={name:"plan"};render();};
+    try{var nn=keyNodesWithStatus().filter(function(n){return !n.st.done;})[0];
+      if(nn){var nd=document.createElement("button");nd.type="button";nd.className="next-node";nd.id="next-node-card";
+      nd.innerHTML='<span>下一个节点</span><b>'+esc(nn.title)+'</b><span class="dim">'+esc(nn.st.label||"")+'</span>';
+      tc.parentNode.insertBefore(nd,tc.nextSibling); nd.onclick=function(){showKeyNodesPopup();};}}catch(e){}
   }
   var quick=app.querySelector(".card.quick");
   if(quick&&!document.getElementById("quick-mock")){
@@ -8980,6 +9037,7 @@ function renderVocabStudy(){
     }
     html+=head();
     if(!view.checked){
+      html+=(function(){try{var ex=vocabExample(word);return ex&&ex[0]?'<section class="vocab-card"><h3>例句</h3><p class="vocab-ex">'+esc(ex[0])+'</p><p class="vocab-exzh">'+esc(ex[1]||"")+'</p></section>':"";}catch(e){return "";}})();
       html+='<p class="vocab-prompt">先回想词义再选择，想不起来「看答案」</p><div class="vocab-opts">'
         +view.choiceOpts.map(function(o,i){
           var mm=String(o.m).match(/^((?:n|v|vt|vi|adj|adv|prep|conj|pron|num)\.)\s*(.*)$/);
