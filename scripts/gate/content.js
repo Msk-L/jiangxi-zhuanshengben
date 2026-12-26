@@ -14,8 +14,8 @@ module.exports = function (ctx) {
   const size = Buffer.byteLength(index, "utf8");
   const gz = zlib.gzipSync(Buffer.from(index, "utf8"), { level: 9 }).length;
   console.log("INFO index.html 大小 " + size + " 字节，gzip " + gz + " 字节");
-  ok(size < 3.2 * 1024 * 1024, "index.html 体积在预算内 (<3.2MB)");
-  ok(gz < 1.15 * 1024 * 1024, "index.html gzip 体积在预算内 (<1.15MB，离线单文件)");
+  ok(size < 3.0 * 1024 * 1024, "index.html 体积在预算内 (<3.0MB)");
+  ok(gz < 1.1 * 1024 * 1024, "index.html gzip 体积在预算内 (<1.1MB，离线单文件)");
 
   const iconMain = read("android/res/drawable/ic_launcher.xml");
   ok(iconMain.length < 2000 && iconMain.includes("ic_launcher_background"), "主图标为引用式 layer-list（无重复大图）");
@@ -52,4 +52,8 @@ module.exports = function (ctx) {
   });
   ok(!/var _render\d*\s*=\s*render/.test(index), "7 无 render 层层包装残留");
   ok(!/render\s*=\s*function/.test(index), "7 render 只有统一入口定义");
+  ok(!/function inject[A-Z]/.test(index), "无 inject 注入函数残留（已并入主渲染）");
+  ok(index.includes("未取得授权确认，仅供个人学习，不得抽取再分发"), "词书标注未授权");
+  ok(index.includes("BUILTIN_EX_REF") && index.includes("BUILTIN_UL_RUNS"), "词表/例句紧凑编码");
+  ok(index.includes("Object.assign({},QUESTION_SOURCE,{subject:k,topic:q.topic"), "每题自带来源字段（含科目/知识点）");
 };
