@@ -1,6 +1,6 @@
 {
-  "versionCode": 50,
-  "versionName": "1.10.9",
+  "versionCode": 51,
+  "versionName": "1.10.10",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
   "mirrors": [
     "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
@@ -8,8 +8,8 @@
     "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk"
   ],
   "size": 1177001,
-  "sha256": "dd6f9d53493e6f0e787d7224712acb1c28ae283e9fcdcc8a8061d19932d073e7",
-  "notes": "大UI正式应用：首页下一节点、刷题答题卡与即时判分、我的折叠与Star小横幅、必背易错例子滑动、单词例句常显",
+  "sha256": "c34dbbeaecc36e568c2f759c865699393da7e1c5441f10f7d628a496d622614d",
+  "notes": "大UI按批准预览逐屏对齐：首页顺序、刷题操作区、我的Star位置、必背底栏、单词例句常显修复",
   "signerSha256": "40bd6d8583418d218707979fc5c22fb431161e652db6fbb9c0d6b058a630cf2f",
-  "signature": "MEYCIQC7s2ovijGRB+lJTw8lo3TE/zXyAfGXu2XyheDbF0XJTwIhALoFAfWPqmUQFCUhqrD5M5J5I2xBUnnv2zLNwguYQIMY"
+  "signature": "MEUCIQDSfrGKuZmLsp0xL1qLKTm9MYmv+timud9omUmARC7fegIgUJDpl667VeWMxibyAFmBsKV0HAmsYMPI9lFQDEW08JI="
 }
