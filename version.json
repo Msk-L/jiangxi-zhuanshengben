@@ -1,14 +1,15 @@
 {
-  "versionCode": 40,
-  "versionName": "1.9.9",
+  "versionCode": 41,
+  "versionName": "1.10.0",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
   "mirrors": [
     "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
     "https://gh-proxy.com/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
     "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk"
   ],
-  "size": 1197481,
-  "sha256": "e999790885af699ea0b4e6489e31d013b3cb091974527692eaf893e3ed003148",
-  "notes": "最安全：安装前核包名/版本/签名证书指纹（与当前应用及 version.json 双重比对，不符拒绝安装）；加密备份自设口令至少10位；账号新密码至少10位；词书版权限制分发说明。覆盖安装保留账号、进度与 API 配置，请勿先卸载。",
-  "signerSha256": "40bd6d8583418d218707979fc5c22fb431161e652db6fbb9c0d6b058a630cf2f"
+  "size": 1201577,
+  "sha256": "4b8d06fa3028109c63e3eadfd9d9f5c39ff8fe377a1a9c4a1be9435eb6d76202",
+  "notes": "version.json 签名校验（ECDSA，篡改拒绝更新）；朗读披露点名百度/有道；关键节点可按官方通知改日期、官方入口直达、独立志愿填报节点。覆盖安装保留账号、进度与 API 配置，请勿先卸载。",
+  "signerSha256": "40bd6d8583418d218707979fc5c22fb431161e652db6fbb9c0d6b058a630cf2f",
+  "signature": "MEUCIQC6qMZxMTaiyHIq5NXpsCoUi6ERt4ZMXq7YC+SX/sfVQAIgM1k1tRU2yzzvVJXqooVHaxrssZ6ONSOf//HKj1kHDxw="
 }
