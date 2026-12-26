@@ -544,7 +544,7 @@ h1,h2,h3,.sec h3{text-wrap:balance;overflow-wrap:normal;word-break:keep-all}
 .cred-actions{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:2;background:var(--card2);padding:12px 0 4px}
 .quiz-actions{margin-bottom:18px}
 sup{font-size:.68em;line-height:0;vertical-align:super}
-/* 1.10.9 大UI正式版：设计令牌 */
+/* 1.10.10 大UI按批准预览逐屏对齐：设计令牌 */
 :root{--ok:#10B981;--warn:#F59E0B;--danger:#F43F5E}
 .card{border-radius:24px}
 .btn,.pick-start,.opt,.q-row{min-height:48px}
@@ -569,6 +569,29 @@ sup{font-size:.68em;line-height:0;vertical-align:super}
 .point-extra h3{margin:0 0 6px;font-size:15px}
 .point-nav{display:flex;gap:10px;margin-top:14px}
 .point-nav .btn{flex:1}
+/* 1.10.10 预览对齐：首页顺序/间距、刷题操作、我的折叠、必背底栏、单词例句 */
+.p-head{margin-bottom:12px;align-items:center}
+.next-node{margin:0 0 14px;padding:11px 16px;border-radius:18px;font-size:13.5px}
+.next-node .nn-lab{color:var(--dim);flex:none}.next-node b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.today-card{margin:14px 0 0!important;border-radius:24px!important;padding:18px!important}
+.today-card h3{font-size:18px!important}
+#resume-card{margin-top:14px;border-radius:24px;padding:18px}
+#resume-card h2{font-size:18px}
+.vocab-hero{margin-top:14px;border-radius:24px}
+.card{margin-top:14px}
+.bento{gap:14px}
+.quiz-actions{position:sticky;bottom:104px;z-index:5;padding:10px;border-radius:20px;border:1px solid var(--border);background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(14px)}
+.answer-card{padding:16px 18px}
+.answer-card h2{font-size:16px}
+.instant-row{margin-top:12px;padding:10px 14px;border-radius:18px}
+.star-banner{margin-top:14px}
+.fold{margin-top:12px}
+.fold>button{font-size:16px;padding:14px 18px}
+.point-bottom{gap:8px;padding:10px}
+.point-bottom .btn{min-height:52px;font-size:15px;padding:10px 6px}
+.point-bottom .btn.side{flex:.72;background:var(--card2);color:var(--text)}
+.vocab-card{border-radius:20px}
+@media(max-width:420px){.today-card .tc-actions{display:grid;grid-template-columns:1fr 1fr}.today-card .tc-actions .btn{padding:10px 6px}}
 </style>
 </head>
 <body>
@@ -5855,15 +5878,12 @@ function renderHome(){
     + '<div class="days"><span class="num" id="cd-days">'+r.days+'</span><span class="unit">天</span></div>'
     + '<p class="date">目标日 <b>'+targetParts[0]+' 年 '+Number(targetParts[1])+' 月 '+Number(targetParts[2])+' 日</b> · 还剩 <span id="cd-hms">'+pad(r.hours)+':'+pad(r.minutes)+':'+pad(r.seconds)+'</span></p>'
     + '<div class="track"><i style="width:'+trackPct+'%"></i></div>'
-    + yearPickerHtml()
-    + '<p class="row" style="margin-top:10px"><span class="dim small">修改目标日期</span><button type="button" class="date-trigger" id="target-date" aria-haspopup="dialog">'+uiIcon('cal')+targetParts[0]+' 年 '+Number(targetParts[1])+' 月 '+Number(targetParts[2])+' 日</button><button class="btn" id="reset-date">恢复预估日期</button></p>'
     + '</div>'
-    + '<button type="button" class="card mini" id="mini-review"><span class="m-ic tint-rose">'+uiIcon('refresh')+'</span>'
+    + '</div><div class="bento home-mini-below" style="display:none"><button type="button" class="card mini" id="mini-review"><span class="m-ic tint-rose">'+uiIcon('refresh')+'</span>'
     + '<span class="m-num">'+(due+fresh)+' <small>条</small></span><span class="m-lab">今日待复习'+uiIcon('chev')+'</span></button>'
     + '<div class="card mini"><span class="m-ic tint-amber">'+uiIcon('flame')+'</span>'
     + '<span class="m-num">'+streakDays()+' <small>天</small></span><span class="m-lab">连续学习</span></div>'
     + '</div>';
-  html += backupHtml;
   html += '<div class="sec"><h3>我的科目</h3><button type="button" id="change-pro">更换专业科目'+uiIcon('chev')+'</button></div>'
     + '<div class="bento">';
   displayedSubjects().forEach(function(s){
@@ -5900,6 +5920,9 @@ function renderHome(){
     + '<div class="bars">' + week.map(function(d){
         return '<div class="col'+(d.today?' today':'')+'"><i style="height:'+Math.max(6,Math.round(d.count/weekMax*100))+'%"></i><em>周'+d.label+'</em></div>';
       }).join('') + '</div></div>';
+  html += backupHtml;
+  html += '<section class="card"><h2>考试年份与目标日期</h2>' + yearPickerHtml()
+    + '<p class="row" style="margin-top:10px"><span class="dim small">修改目标日期</span><button type="button" class="date-trigger" id="target-date" aria-haspopup="dialog">'+uiIcon('cal')+targetParts[0]+' 年 '+Number(targetParts[1])+' 月 '+Number(targetParts[2])+' 日</button><button class="btn" id="reset-date">恢复预估日期</button></p></section>';
   html += '<section class="card"><h2>离线版说明</h2><p class="dim small" style="line-height:1.7">这个文件不加载任何网络资源，断网、飞行模式都能用。账号和进度只存在本机，删掉应用或清理数据会丢失，请定期在「我的」里导出备份。</p>'
     + '<p class="row"><button class="btn" id="reset">恢复为导出时的快照</button></p></section>';
   app.innerHTML = html;
@@ -6057,17 +6080,18 @@ function renderQuiz(){
   if(instant&&view.answers[q.id]!==undefined){
     html+='<section class="card" role="status"><p style="margin:0"><b style="color:'+(view.answers[q.id]===q.answer?'var(--ok)':'var(--danger)')+'">'+(view.answers[q.id]===q.answer?'答对了':'答错了，正确答案 '+letters[q.answer])+'</b></p><p class="dim small" style="line-height:1.7">'+esc(q.explanation||"")+'</p></section>';
   }
-  html+='<div class="instant-row"><span>即时判分</span><button type="button" id="instant-toggle" class="'+(instant?'on':'')+'" aria-pressed="'+instant+'">'+(instant?'开':'关')+'</button></div>';
-  html+='<section class="card"><h2 style="margin:0">答题卡</h2><div class="answer-grid">'+view.questions.map(function(x,i){
-    var cls=(view.answers[x.id]!==undefined?'done ':'')+(i===view.current?'cur ':'')+((view.marked&&view.marked[x.id])?'marked':'');
-    return '<button type="button" class="'+cls+'" data-jump="'+i+'" aria-label="第'+(i+1)+'题">'+(i+1)+'</button>';}).join("")+'</div>'
-    +'<p class="row" style="margin-top:10px"><button type="button" class="btn" id="mark-q">'+((view.marked&&view.marked[q.id])?'取消标记':'标记本题')+'</button></p></section>';
   html += '</div><div class="quiz-actions">'
     + '<button type="button" class="btn" id="prev"'+(view.current===0?" disabled":"")+'>上一题</button>'
     + (view.current<view.questions.length-1
         ? '<button type="button" class="pick-start" id="next">下一题 '+uiIcon('arrow')+'</button>'
         : '<button type="button" class="pick-start" id="submit"'+(answered<view.questions.length?" disabled":"")+'>'+(answered<view.questions.length?"还有 "+(view.questions.length-answered)+" 题未答":"交卷看结果")+'</button>')
     + '</div>';
+  html+='<div class="instant-row"><span>即时判分</span><button type="button" id="instant-toggle" class="'+(instant?'on':'')+'" aria-pressed="'+instant+'">'+(instant?'开':'关')+'</button></div>';
+  html+='<section class="card answer-card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">答题卡</h2><button type="button" class="btn" id="mark-q">'+((view.marked&&view.marked[q.id])?'取消标记':'标记本题')+'</button></div><div class="answer-grid">'+view.questions.map(function(x,i){
+    var cls=(view.answers[x.id]!==undefined?'done ':'')+(i===view.current?'cur ':'')+((view.marked&&view.marked[x.id])?'marked':'');
+    return '<button type="button" class="'+cls+'" data-jump="'+i+'" aria-label="第'+(i+1)+'题">'+(i+1)+'</button>';}).join("")+'</div>'
+    +'</section>';
+  html += '</div>';
   if(view.current<view.questions.length-1 && answered===view.questions.length)
     html += '<div class="quiz-actions"><button type="button" class="pick-start" id="submit">交卷看结果</button></div>';
   app.innerHTML = html;
@@ -6427,8 +6451,7 @@ function renderPointStudy(){
       +'<p class="point-study-detail">'+esc(item.detail)+'</p>'
        +'<div class="point-extra"><h3>易错点</h3><p class="dim small" style="line-height:1.7;margin:0">默写时逐字对照标题与要点，数字、限定词和顺序最容易漏（自编助记，非官方原文）。</p></div>'
        +'<div class="point-extra"><h3>例子</h3><p class="dim small" style="line-height:1.7;margin:0">先遮住要点，用自己的话复述「'+esc(item.title)+'」，再对照原文检查（自编助记，非官方原文）。</p></div></section>'
-       +'<div class="point-nav"><button class="btn" id="ps-prev"'+(view.index===0?' disabled':'')+'>上一条</button><button class="btn" id="ps-next"'+(view.index>=items.length-1?' disabled':'')+'>下一条</button></div>'
-      +'<div class="point-bottom"><button class="btn btn-p" id="ps-remembered">已经记住了</button></div>';
+       +'<div class="point-bottom"><button class="btn side" id="ps-prev"'+(view.index===0?' disabled':'')+'>上一条</button><button class="btn btn-p" id="ps-remembered">已经记住了</button><button class="btn side" id="ps-next"'+(view.index>=items.length-1?' disabled':'')+'>下一条</button></div>';
     document.getElementById("ps-exit").onclick=function(){ view={name:"points",key:view.key,query:"",onlyUn:false}; render(); };
     var pp=document.getElementById("ps-prev"); if(pp)pp.onclick=function(){view.index=Math.max(0,view.index-1);view.stage="learn";renderPointStudy();window.scrollTo(0,0);};
     var pn=document.getElementById("ps-next"); if(pn)pn.onclick=function(){view.index=Math.min(items.length-1,view.index+1);view.stage="learn";renderPointStudy();window.scrollTo(0,0);};
@@ -7636,7 +7659,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 50, APP_VERSION_NAME="1.10.9";
+var APP_VERSION_CODE = 51, APP_VERSION_NAME="1.10.10";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -7906,7 +7929,7 @@ function renderMine(){
     +'<p class="dim small" style="line-height:1.9">累计刷题 '+answered+' 题<br>错题本待刷 '+wrongPending+' 道<br>全科必背已背 '+allPoints().filter(function(p){return state.memorized.indexOf(p.id)>=0;}).length+' / '+allPoints().length+' 条（政治 260 条，其余每科 200 条）<br>考试年份 '+examYear()+' 年 · 时政范围 '+shizhengRange()+'</p>'
     +yearPickerHtml()
     +'<p class="row"><button class="btn" id="mine-home">回首页</button><button class="btn" id="mine-picker">更换专业科目</button></p></section>'
-    +'<section class="card" style="margin-top:0"><h2>数据备份（重要）</h2>'
+    +'</div><button type="button" class="star-banner" id="mine-star-go">★ 觉得好用？去 GitHub 点个 Star →</button><div class="grid"><section class="card" style="margin-top:0"><h2>数据备份（重要）</h2>'
     +'<p class="red-warn" style="line-height:1.7">账号和进度只存在这台手机本地，没有云端。删掉应用、清理数据或换手机都会丢失，必须靠备份文件恢复。</p>'
     +'<p class="dim small" style="line-height:1.7">'+backupStatusText()+'建议每两周导出一次备份并保存好文件；重装后先注册/登录，再在这里导入备份即可恢复选科、进度和 API 配置（含 API Key）。备份不含账号密码。<b>加密备份</b>用你设置的密码加密（导入需同一密码，忘了无法恢复）；明文备份含 API Key 原文，拿到文件的人也能用你的 Key，不要外发。覆盖安装（不删旧版）则账号、进度和 API 配置都会保留。</p>'
     +'<p class="row" style="flex-wrap:wrap"><button class="btn btn-p" id="export-backup-enc">导出加密备份</button><button class="btn" id="export-backup">导出明文备份</button>'
@@ -7925,7 +7948,6 @@ function renderMine(){
     +'<p class="dim small" style="line-height:1.7">加密凭证不含明文密码，用你自设的凭证口令加密；换手机或重装后在登录页导入并输入口令即可登录。导出前需先验证当前账号密码。</p>'
     +'<p class="row"><button class="btn" id="check-update">检查更新（当前 '+APP_VERSION_NAME+'）</button></p><p class="dim small">专升本（适用江西）'+APP_VERSION_NAME+' · 离线可用</p></section>'
 
-    +'<button type="button" class="star-banner" id="mine-star-go">★ 觉得好用？去 GitHub 点个 Star →</button>'
     +'<section class="card"><h2>隐私与数据说明</h2><p class="dim small" style="line-height:1.8">账号、进度、错题、必背和 API 配置默认只存在本机，不上传作者服务器。以下情况会联网并把相应内容发给第三方：① 检查更新时向 GitHub/镜像请求版本号；② 免费在线朗读把要读的单词/句子发给百度翻译语音服务（fanyi.baidu.com），百度不可用时英文短词改发有道词典语音服务（dict.youdao.com），首次朗读前会弹窗告知；③ API 朗读把文本发给你配置的服务商；④ AI 评价把答题照片、题目和参考答案发给你配置的 API 服务商；⑤ 点外链（如 Star、下载语音引擎）会打开对应网站/商店。账号凭证图片含明文密码，请勿分享；加密凭证与加密备份用你自设口令加密，口令只在本机使用、不保存，忘了无法恢复。内容版权说明见仓库 NOTICE.md：代码为 MIT，单词书等第三方内容权利归原作者/出版方。</p></section>';
   app.innerHTML=html;
   app.querySelectorAll("section.card").forEach(function(sec){
@@ -7933,7 +7955,8 @@ function renderMine(){
     if(h.textContent.trim()==="我的进度")return;
     var fold=document.createElement("div"); fold.className="fold";
     var btn=document.createElement("button"); btn.type="button";
-    btn.innerHTML='<span>'+esc(h.textContent.trim())+'</span><span aria-hidden="true">▾</span>';
+    var foldLabel={"数据备份（重要）":"数据备份与恢复","AI 评价 API 配置":"AI 评价与朗读配置","修改密码":"账号与密码","账号":"检查更新与账号","隐私与数据说明":"隐私与数据说明"}[h.textContent.trim()]||h.textContent.trim();
+    btn.innerHTML='<span>'+esc(foldLabel)+'</span><span aria-hidden="true">▾</span>';
     var body=document.createElement("div"); body.className="fold-body"; body.style.display="none";
     sec.parentNode.insertBefore(fold,sec); fold.appendChild(btn); fold.appendChild(body); body.appendChild(sec);
     btn.onclick=function(){var open=body.style.display!=="none";body.style.display=open?"none":"";btn.lastChild.textContent=open?"▾":"▴";};
@@ -8423,10 +8446,15 @@ function renderHomeExtras(){
       +'<div class="tc-actions"><button type="button" class="btn btn-p" id="today-go-quiz">去刷题</button>'
       +'<button type="button" class="btn" id="today-go-points">去背必背</button>'
       +'<button type="button" class="btn" id="today-go-plan">学习计划</button></div>';
-    var head=app.querySelector(".p-head");
-    if(head&&head.nextSibling) app.insertBefore(tc,head.nextSibling);
-    else if(app.firstChild) app.insertBefore(tc,app.firstChild);
+    var countBento=app.querySelector(".bento");
+    if(countBento&&countBento.nextSibling) app.insertBefore(tc,countBento.nextSibling);
+    else if(countBento) app.appendChild(tc);
     else app.appendChild(tc);
+    var miniBelow=app.querySelector(".home-mini-below");
+    if(miniBelow){ miniBelow.style.display=""; miniBelow.style.marginTop="14px";
+      var secs=app.querySelectorAll(".sec"); var weekSec=null;
+      secs.forEach(function(x){ if(x.textContent.indexOf("本周学习")>=0) weekSec=x; });
+      if(weekSec) app.insertBefore(miniBelow,weekSec); }
     document.getElementById("today-go-quiz").onclick=function(){
       var key=state.professional||"zhengzhi";
       view={name:"quiz",key:key,mode:"random",count:10,questions:pick(key,"random",10),answers:{},current:0,started:Date.now()};
@@ -8434,10 +8462,12 @@ function renderHomeExtras(){
     };
     document.getElementById("today-go-points").onclick=function(){view={name:"points",key:"zhengzhi",query:"",onlyUn:false};render();};
     document.getElementById("today-go-plan").onclick=function(){view={name:"plan"};render();};
-    try{var nn=keyNodesWithStatus().filter(function(n){return !n.st.done;})[0];
+    try{var nn=(window.__zsbSession&&__zsbSession.keyNodes?__zsbSession.keyNodes():[]).filter(function(n){return n.st&&(n.st.state==="open"||n.st.state==="soon"||n.st.state==="future");})[0];
       if(nn){var nd=document.createElement("button");nd.type="button";nd.className="next-node";nd.id="next-node-card";
-      nd.innerHTML='<span>下一个节点</span><b>'+esc(nn.title)+'</b><span class="dim">'+esc(nn.st.label||"")+'</span>';
-      tc.parentNode.insertBefore(nd,tc.nextSibling); nd.onclick=function(){showKeyNodesPopup();};}}catch(e){}
+      nd.innerHTML='<span class="nn-lab">下一个节点</span><b>'+esc(nn.label)+'</b><span class="dim">'+(nn.st.state==="open"?"时段已开始":"还有 "+nn.st.daysTo+" 天")+'</span>';
+      var head2=app.querySelector(".p-head");
+      if(head2&&head2.nextSibling) app.insertBefore(nd,head2.nextSibling); else app.insertBefore(nd,tc);
+      nd.onclick=function(){if(window.__zsbSession&&__zsbSession.openKeyNodes)__zsbSession.openKeyNodes();};}}catch(e){}
   }
   var quick=app.querySelector(".card.quick");
   if(quick&&!document.getElementById("quick-mock")){
@@ -9037,7 +9067,7 @@ function renderVocabStudy(){
     }
     html+=head();
     if(!view.checked){
-      html+=(function(){try{var ex=vocabExample(word);return ex&&ex[0]?'<section class="vocab-card"><h3>例句</h3><p class="vocab-ex">'+esc(ex[0])+'</p><p class="vocab-exzh">'+esc(ex[1]||"")+'</p></section>':"";}catch(e){return "";}})();
+      html+=(function(){try{var ex2=vocabExample(word);return ex2&&ex2.en?'<section class="vocab-card"><h3>例句</h3><p class="vocab-ex">'+esc(ex2.en)+'</p>'+(ex2.zh?'<p class="vocab-exzh">'+esc(ex2.zh)+'</p>':"")+'</section>':"";}catch(e){return "";}})();
       html+='<p class="vocab-prompt">先回想词义再选择，想不起来「看答案」</p><div class="vocab-opts">'
         +view.choiceOpts.map(function(o,i){
           var mm=String(o.m).match(/^((?:n|v|vt|vi|adj|adv|prep|conj|pron|num)\.)\s*(.*)$/);
@@ -9171,8 +9201,8 @@ function renderVocabHomeCard(){
           +'<div class="vh-btns">'
           +(agg.due?'<button type="button" class="vh-review" id="vocab-review"><span class="vh-dot"></span>今日复习 '+agg.due+' 词</button>':"")
           +'<button type="button" class="vh-go" id="vocab-go">'+(agg.due?"背新词 →":"开始背词 →")+'</button></div></div>';
-        var firstBento=app.querySelector(".bento");
-        if(firstBento&&firstBento.nextSibling) app.insertBefore(hero,firstBento.nextSibling);
+        var todayCard=document.getElementById("today-task-card");
+        if(todayCard&&todayCard.nextSibling) app.insertBefore(hero,todayCard.nextSibling);
         else quick.parentNode.insertBefore(hero,quick);
         document.getElementById("vocab-go").onclick=function(){view={name:"vocab"};render();};
         var vr=document.getElementById("vocab-review");
@@ -9344,7 +9374,7 @@ function renderResumeCard(){
   if(!entries.length) return;
   var sec=document.createElement("section"); sec.className="card"; sec.id="resume-card";
   sec.style.borderColor="rgba(110,140,255,.55)";
-  sec.innerHTML='<h2 style="margin-top:0">未完成的练习</h2>'
+  sec.innerHTML='<h2 style="margin-top:0">继续上次</h2>'
     +'<p class="dim small" style="line-height:1.7">中途退出已自动保存，继续后从上次的题接着答；开始新的同类练习会覆盖这一份。</p>'
     +entries.map(function(e){
       return '<div style="border-top:1px solid var(--border);padding:12px 0">'
@@ -9658,7 +9688,7 @@ setInterval(function(){
 function renderSessionExtras(){ snapshot(); renderResumeCard(); renderKeyNodesCard(); rebindQuit(); }
 window.__zsbSession={renderExtras:renderSessionExtras,snapshot:snapshot,loadSessions:loadSessions,storeSessions:storeSessions,
   stats:function(){ return {writes:_sessionWrites,skips:_sessionSkips}; },
-  validQuiz:validQuiz,validMock:validMock,keyNodes:keyNodes,resumeEntries:resumeEntries};
+  validQuiz:validQuiz,validMock:validMock,keyNodes:keyNodesWithStatus,openKeyNodes:openKeyNodesModal,resumeEntries:resumeEntries};
 })();
 
 
