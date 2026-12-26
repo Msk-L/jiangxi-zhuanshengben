@@ -14,8 +14,8 @@ module.exports = function (ctx) {
   const size = Buffer.byteLength(index, "utf8");
   const gz = zlib.gzipSync(Buffer.from(index, "utf8"), { level: 9 }).length;
   console.log("INFO index.html 大小 " + size + " 字节，gzip " + gz + " 字节");
-  ok(size < 3.6 * 1024 * 1024, "index.html 体积在预算内 (<3.6MB)");
-  ok(gz < 1.25 * 1024 * 1024, "index.html gzip 体积在预算内 (<1.25MB，离线单文件)");
+  ok(size < 3.2 * 1024 * 1024, "index.html 体积在预算内 (<3.2MB)");
+  ok(gz < 1.15 * 1024 * 1024, "index.html gzip 体积在预算内 (<1.15MB，离线单文件)");
 
   const iconMain = read("android/res/drawable/ic_launcher.xml");
   ok(iconMain.length < 2000 && iconMain.includes("ic_launcher_background"), "主图标为引用式 layer-list（无重复大图）");
@@ -30,7 +30,7 @@ module.exports = function (ctx) {
   ok(ctx.readme.includes("NOTICE.md"), "README 链接 NOTICE.md");
 
   ["pbkdf2-sha256", "zsb-backup-encrypted", "quarantineRaw", "storageWarn",
-   "undoLastImport", "backupDue", "signerSha256", "自设备份口令（至少 10 位）",
+   "undoLastImport", "backupDue", "signerSha256", "QUESTION_SOURCE", "questionSourceHtml", "renderExtras", "renderHomeCard", "自设备份口令（至少 10 位）",
    "新密码至少 10 位"].forEach((marker) => {
     ok(index.includes(marker), "包含安全/数据保护逻辑: " + marker);
   });
