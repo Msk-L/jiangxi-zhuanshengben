@@ -1,13 +1,13 @@
 {
-  "versionCode": 38,
-  "versionName": "1.9.7",
+  "versionCode": 39,
+  "versionName": "1.9.8",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
   "mirrors": [
     "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
     "https://gh-proxy.com/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
     "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk"
   ],
-  "size": 1254908,
-  "sha256": "17ec9a7690c3ba767a592d8b453096947deb78b2bc899ddc1d31d384146a7f49",
-  "notes": "安全加固与系统通知：WebView 限制与外链/更新源白名单、更新下载强制 SHA256 校验、关闭系统自动备份、网页缓存网络优先；关键节点可开启系统通知（提前7天/1天/当天9点，预估标注）。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
+  "size": 1197481,
+  "sha256": "378cd56a95f2bb711f2f7443b1d07f162734913f6884084e28ed98739b27f082",
+  "notes": "数据保护与质量门：密码 PBKDF2 加盐哈希（旧账号登录自动升级）、加密备份与两周备份提醒、导入校验与撤销回滚、保存失败提示、损坏数据隔离、旧数据迁移隔离、AI 照片发送披露、版权说明 NOTICE、图标去重减小包体。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
 }
