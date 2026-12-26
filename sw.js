@@ -1,5 +1,5 @@
 "use strict";
-var CACHE = "zsb-pwa-v1.9.6";
+var CACHE = "zsb-pwa-v1.9.7";
 var ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 self.addEventListener("install", function (event) {
   event.waitUntil(
@@ -15,10 +15,28 @@ self.addEventListener("activate", function (event) {
 });
 self.addEventListener("fetch", function (event) {
   if (event.request.method !== "GET") return;
+  var url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+  if (/version\.json$/.test(url.pathname)) return;
+  var isPage = event.request.mode === "navigate" || /(\/|\/index\.html)$/.test(url.pathname);
+  if (isPage) {
+    event.respondWith(
+      fetch(event.request).then(function (res) {
+        if (res && res.ok) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (cache) { cache.put("./index.html", copy); });
+        }
+        return res;
+      }).catch(function () {
+        return caches.match("./index.html", { ignoreSearch: true });
+      })
+    );
+    return;
+  }
   event.respondWith(
     caches.match(event.request, { ignoreSearch: true }).then(function (cached) {
       var network = fetch(event.request).then(function (res) {
-        if (res && res.ok && new URL(event.request.url).origin === self.location.origin) {
+        if (res && res.ok && res.status === 200) {
           var copy = res.clone();
           caches.open(CACHE).then(function (cache) { cache.put(event.request, copy); });
         }

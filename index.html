@@ -6963,7 +6963,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 37, APP_VERSION_NAME="1.9.6";
+var APP_VERSION_CODE = 38, APP_VERSION_NAME="1.9.7";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -7130,6 +7130,11 @@ function checkUpdate(manual){
         }
       };
       function startDownload(){
+        if(!/^[0-9a-f]{64}$/i.test(v.sha256||"")||!(Number(v.size)>0)){
+          ov.querySelector("#upd-prog").style.display="block";
+          ov.querySelector("#upd-msg").textContent="更新信息缺少校验值（SHA256/大小），为安全起见已停止下载。请稍后再检查更新。";
+          return;
+        }
         var url=v.apkUrl||"https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk";
         var urls=(Array.isArray(v.mirrors)&&v.mirrors.length)?v.mirrors:updateMirrors(url);
         if(window.AndroidBridge&&AndroidBridge.downloadUpdate){
@@ -8610,6 +8615,70 @@ function nodeDateLabel(n){
   if(n.end!==n.date){ var e=n.end.split("-"); label+=" 起（预估时段至 "+Number(e[1])+" 月 "+Number(e[2])+" 日）"; }
   return label+(n.est?" · 预估":"");
 }
+/* ---------- 系统通知提醒（安卓原生闹钟+通知；网页版打开时提醒） ---------- */
+function notifyBridge(){ return (window.AndroidBridge&&AndroidBridge.scheduleReminders)?AndroidBridge:null; }
+function notifyStatusText(){
+  var b=notifyBridge();
+  if(b&&b.notificationStatus) return b.notificationStatus()==="granted"?"系统通知已授权":"系统通知未授权，点开启后请允许通知权限";
+  if("Notification" in window) return Notification.permission==="granted"?"浏览器通知已授权（网页版需打开页面才会提醒）":"浏览器通知未授权";
+  return "当前环境不支持系统通知，应用内清单照常提醒";
+}
+function reminderList(){
+  var out=[],now=Date.now();
+  keyNodes().forEach(function(n,idx){
+    var st=nodeStatus(n);
+    if(st.done||st.state==="past") return;
+    [7,1,0].forEach(function(off,j){
+      var d=addDays(n.date,-off);
+      var at=new Date(d+"T09:00:00").getTime();
+      if(at<=now) return;
+      out.push({id:2000+examYear()%100*100+idx*10+j,
+        title:"专升本关键节点："+n.label+(off?("（还有 "+off+" 天）"):"（今天开始）"),
+        body:nodeDateLabel(n)+"。"+n.desc+" 请以江西省教育厅、江西省教育考试院官方通知为准。",
+        at:at});
+    });
+  });
+  return out;
+}
+function syncReminders(){
+  var b=notifyBridge();
+  if(!state.notifyOn){ if(b&&b.cancelReminders) try{b.cancelReminders();}catch(e){} return; }
+  if(b){ try{b.scheduleReminders(JSON.stringify(reminderList()));}catch(e){} }
+}
+function notifyHtml(){
+  var on=!!state.notifyOn;
+  return '<div style="border-top:1px solid var(--border);padding:12px 0">'
+    +'<p style="margin:0"><b>系统通知提醒</b> '+(on?'<span class="chip">已开启</span>':'<span class="chip dim">未开启</span>')+'</p>'
+    +'<p class="dim small" style="margin:6px 0 10px;line-height:1.7">开启后，每个关键节点提前 7 天、提前 1 天和当天上午 9 点发系统通知（预估时段同样标注预估，以官方通知为准）。'
+    +esc(notifyStatusText())+'。</p>'
+    +'<p class="row" style="margin:0"><button type="button" class="btn'+(on?"":" btn-p")+'" id="notify-toggle">'
+    +(on?"关闭系统通知提醒":"开启系统通知提醒")+'</button></p></div>';
+}
+function bindNotifyToggle(){
+  var btn=document.getElementById("notify-toggle"); if(!btn) return;
+  btn.onclick=function(){
+    if(state.notifyOn){
+      state.notifyOn=false; save(); syncReminders(); render(); return;
+    }
+    var b=notifyBridge();
+    if(b){
+      if(b.requestNotificationPermission) try{b.requestNotificationPermission();}catch(e){}
+      state.notifyOn=true; save(); syncReminders();
+      appNotice("系统通知提醒","已开启：关键节点提前 7 天、提前 1 天和当天上午 9 点提醒。若系统弹出通知权限请求，请点允许；没允许的话通知发不出来，可到手机设置→应用→专升本→通知里打开。");
+      render();
+    }else if("Notification" in window){
+      Notification.requestPermission().then(function(perm){
+        state.notifyOn=perm==="granted"; save();
+        appNotice("系统通知提醒",perm==="granted"
+          ?"已开启浏览器通知。网页版只能在页面打开时提醒，关掉页面不会发；要关掉应用也能收到，请用安卓 APK 并在应用里开启。"
+          :"没有获得通知权限，应用内关键节点清单照常提醒。");
+        render();
+      });
+    }else{
+      appNotice("系统通知提醒","当前环境不支持系统通知，应用内关键节点清单照常提醒；安卓 APK 里可以开启系统通知。");
+    }
+  };
+}
 function injectKeyNodes(){
   if(view.name!=="home"&&view.name!=="plan") return;
   if(document.getElementById("key-nodes-card")) return;
@@ -8627,6 +8696,7 @@ function injectKeyNodes(){
   sec.innerHTML='<h2 style="margin-top:0">关键节点提醒</h2>'
     +'<p class="small" style="line-height:1.7">'+head+'</p>'
     +'<p class="dim small" style="line-height:1.7">报名、缴费、准考证等时段为按往年节奏推算的预估提醒，不是官方日期；请以江西省教育厅、江西省教育考试院官方通知为准。临近 30 天内会在这里高亮提醒。</p>'
+    +notifyHtml()
     +nodes.map(function(n){
       var badge=n.st.state==="done"?'<span class="chip">已完成</span>'
         :n.st.state==="past"?'<span class="chip dim">已过时段</span>'
@@ -8653,6 +8723,8 @@ function injectKeyNodes(){
   }else{
     app.appendChild(sec);
   }
+  bindNotifyToggle();
+  syncReminders();
   sec.querySelectorAll("[data-node-toggle]").forEach(function(b){
     b.onclick=function(){
       var id=b.getAttribute("data-node-toggle");

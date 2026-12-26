@@ -1,10 +1,16 @@
 package com.mskl.jiangxizsb;
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.app.DownloadManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.provider.Settings;
 import android.content.ContentProvider;
@@ -29,6 +35,8 @@ import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
+import android.webkit.SslErrorHandler;
+import android.net.http.SslError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -61,6 +69,7 @@ public class MainActivity extends Activity {
     private float pendingRate = 1.0f;
     private static final int REQ_FILE = 1001;
     private static final int REQ_STORAGE = 1002;
+    private static final int REQ_NOTIFY = 1003;
     // 更新下载状态：单任务、防重复点击；.part 断点续传。
     private volatile boolean updateRunning = false;
     private volatile boolean updateCancelled = false;
@@ -140,6 +149,10 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface
         public String openUrl(String url) {
+            if (!isAllowedOpenUrl(url)) {
+                Log.e("ZSB", "openUrl blocked by whitelist");
+                return "error";
+            }
             try {
                 Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -203,7 +216,7 @@ public class MainActivity extends Activity {
             try {
                 JSONArray a = new JSONArray();
                 a.put(url);
-                if (url != null && url.startsWith("https://github.com/")) {
+                if (url != null && isAllowedUpdateUrl(url)) {
                     a.put("https://gh-proxy.com/" + url);
                     a.put("https://ghproxy.net/" + url);
                 }
@@ -228,12 +241,17 @@ public class MainActivity extends Activity {
                 JSONArray a = o.optJSONArray("urls");
                 if (a != null) for (int i = 0; i < a.length(); i++) {
                     String u = a.optString(i, "");
-                    if (u.startsWith("https://")) urls.add(u);
+                    if (isAllowedUpdateUrl(u)) urls.add(u);
                 }
-                sha = o.optString("sha256", "");
+                sha = o.optString("sha256", "").trim().toLowerCase(Locale.US);
                 size = o.optLong("size", 0);
             } catch (Exception ignored) {}
-            if (urls.isEmpty()) return "error";
+            // 强制校验：没有合法 SHA256 和大小一律不下载、不安装。
+            if (urls.isEmpty() || size <= 0 || !sha.matches("[0-9a-f]{64}")) {
+                updateProgress("error", -1, 0, size,
+                        "更新信息缺少校验值（SHA256/大小），为安全起见已停止下载。请稍后再检查更新。");
+                return "error";
+            }
             final String expectSha = sha;
             final long expectSize = size;
             updateRunning = true;
@@ -257,8 +275,225 @@ public class MainActivity extends Activity {
                 toast("安装包还没下载好，请先点更新下载");
                 return "error";
             }
+            // 安装前按下载时保存的校验值复核，防文件被替换；无校验记录不安装。
+            String meta = readUpdateMeta();
+            String[] parts = meta.split(":");
+            boolean okMeta = parts.length == 2 && parts[0].matches("[0-9a-f]{64}")
+                    && apk.length() == parseLongSafe(parts[1])
+                    && parts[0].equalsIgnoreCase(sha256(apk));
+            if (!okMeta) {
+                toast("安装包校验记录缺失或不符，请重新点更新下载");
+                return "error";
+            }
             launchInstall(apk);
             return "ok";
+        }
+
+        /** 系统通知：关键节点提醒调度。入参 JSON 数组 [{id,title,body,at}]，at 为毫秒时间戳。 */
+        @JavascriptInterface
+        public String scheduleReminders(String json) {
+            try {
+                JSONArray a = new JSONArray(json == null ? "[]" : json);
+                JSONArray keep = new JSONArray();
+                for (int i = 0; i < a.length() && keep.length() < 40; i++) {
+                    JSONObject o = a.optJSONObject(i);
+                    if (o == null) continue;
+                    long at = o.optLong("at", 0);
+                    if (at <= System.currentTimeMillis()) continue;
+                    JSONObject k = new JSONObject();
+                    k.put("id", o.optInt("id", 1000 + i));
+                    k.put("title", o.optString("title", "专升本关键节点提醒").substring(0,
+                            Math.min(80, o.optString("title", "专升本关键节点提醒").length())));
+                    String body = o.optString("body", "");
+                    k.put("body", body.substring(0, Math.min(200, body.length())));
+                    k.put("at", at);
+                    keep.put(k);
+                }
+                getSharedPreferences("zsb-reminders", MODE_PRIVATE).edit()
+                        .putString("list", keep.toString()).apply();
+                armReminders(MainActivity.this);
+                return "ok:" + keep.length();
+            } catch (Exception e) {
+                Log.e("ZSB", "scheduleReminders failed", e);
+                return "error";
+            }
+        }
+
+        @JavascriptInterface
+        public String cancelReminders() {
+            try {
+                SharedPreferences sp = getSharedPreferences("zsb-reminders", MODE_PRIVATE);
+                JSONArray old = new JSONArray(sp.getString("list", "[]"));
+                AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+                for (int i = 0; i < old.length(); i++) {
+                    int id = old.optJSONObject(i) == null ? 0 : old.optJSONObject(i).optInt("id", 0);
+                    if (id != 0 && am != null) am.cancel(reminderPendingIntent(MainActivity.this, id, "", ""));
+                }
+                sp.edit().remove("list").apply();
+                return "ok";
+            } catch (Exception e) {
+                return "error";
+            }
+        }
+
+        @JavascriptInterface
+        public String notificationStatus() {
+            if (Build.VERSION.SDK_INT < 33) return "granted";
+            return checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                    == PackageManager.PERMISSION_GRANTED ? "granted" : "denied";
+        }
+
+        @JavascriptInterface
+        public String requestNotificationPermission() {
+            if (Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                            != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFY);
+                return "requested";
+            }
+            return "granted";
+        }
+    }
+
+    /** openUrl 白名单：只放行本仓库、两个语音引擎的应用商店页。 */
+    static boolean isAllowedOpenUrl(String url) {
+        if (url == null) return false;
+        if (url.equals("https://github.com/Msk-L/jiangxi-zhuanshengben")
+                || url.startsWith("https://github.com/Msk-L/jiangxi-zhuanshengben/")) return true;
+        String[] pkgs = {"com.iflytek.vflynote", "com.google.android.tts"};
+        for (String pkg : pkgs) {
+            if (url.equals("market://details?id=" + pkg)) return true;
+            if (url.equals("https://play.google.com/store/apps/details?id=" + pkg)) return true;
+        }
+        return false;
+    }
+
+    /** 更新下载源白名单：本仓库 Release 直链及两个已知镜像包装同一地址。 */
+    static boolean isAllowedUpdateUrl(String url) {
+        if (url == null) return false;
+        String base = "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/";
+        if (url.startsWith(base) && url.endsWith("/jiangxi-zhuanshengben.apk")) return true;
+        if (url.startsWith("https://gh-proxy.com/" + base)
+                && url.endsWith("/jiangxi-zhuanshengben.apk")) return true;
+        if (url.startsWith("https://ghproxy.net/" + base)
+                && url.endsWith("/jiangxi-zhuanshengben.apk")) return true;
+        return false;
+    }
+
+    /** 重定向只允许 https 且落在已知下载域名内。 */
+    static boolean isAllowedRedirect(String url) {
+        try {
+            URL u = new URL(url);
+            if (!"https".equalsIgnoreCase(u.getProtocol())) return false;
+            String h = u.getHost().toLowerCase(Locale.US);
+            return h.equals("github.com") || h.equals("objects.githubusercontent.com")
+                    || h.equals("release-assets.githubusercontent.com")
+                    || h.equals("gh-proxy.com") || h.equals("ghproxy.net");
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static long parseLongSafe(String v) {
+        try { return Long.parseLong(v); } catch (Exception e) { return -1; }
+    }
+
+    private String readUpdateMeta() {
+        try {
+            File f = new File(getFilesDir(), "update.meta");
+            if (!f.exists()) return "";
+            byte[] buf = new byte[(int) Math.min(256, f.length())];
+            try (FileInputStream in = new FileInputStream(f)) {
+                int n = in.read(buf);
+                return n > 0 ? new String(buf, 0, n, "UTF-8").trim() : "";
+            }
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private void writeUpdateMeta(String sha, long size) {
+        try (FileOutputStream out = new FileOutputStream(new File(getFilesDir(), "update.meta"))) {
+            out.write((sha + ":" + size).getBytes("UTF-8"));
+        } catch (Exception ignored) {}
+    }
+
+    static PendingIntent reminderPendingIntent(Context ctx, int id, String title, String body) {
+        Intent i = new Intent(ctx, ReminderReceiver.class);
+        i.putExtra("id", id);
+        i.putExtra("title", title);
+        i.putExtra("body", body);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+        return PendingIntent.getBroadcast(ctx, id, i, flags);
+    }
+
+    /** 按保存的提醒清单重新布防闹钟（开机、调度更新后调用）。 */
+    static void armReminders(Context ctx) {
+        try {
+            SharedPreferences sp = ctx.getSharedPreferences("zsb-reminders", MODE_PRIVATE);
+            JSONArray a = new JSONArray(sp.getString("list", "[]"));
+            AlarmManager am = (AlarmManager) ctx.getSystemService(ALARM_SERVICE);
+            if (am == null) return;
+            long now = System.currentTimeMillis();
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.optJSONObject(i);
+                if (o == null) continue;
+                long at = o.optLong("at", 0);
+                if (at <= now) continue;
+                PendingIntent pi = reminderPendingIntent(ctx, o.optInt("id", 1000 + i),
+                        o.optString("title", "专升本关键节点提醒"), o.optString("body", ""));
+                // 非精确闹钟：免精确闹钟权限，系统可能延迟几分钟，节点提醒可接受。
+                if (Build.VERSION.SDK_INT >= 23) {
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+                } else {
+                    am.set(AlarmManager.RTC_WAKEUP, at, pi);
+                }
+            }
+        } catch (Exception e) {
+            Log.e("ZSB", "armReminders failed", e);
+        }
+    }
+
+    public static class ReminderReceiver extends BroadcastReceiver {
+        @Override public void onReceive(Context ctx, Intent intent) {
+            try {
+                int id = intent.getIntExtra("id", 1000);
+                String title = intent.getStringExtra("title");
+                String body = intent.getStringExtra("body");
+                NotificationManager nm = (NotificationManager)
+                        ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm == null) return;
+                if (Build.VERSION.SDK_INT >= 26) {
+                    NotificationChannel ch = new NotificationChannel("key-nodes",
+                            "关键节点提醒", NotificationManager.IMPORTANCE_DEFAULT);
+                    ch.setDescription("报名、缴费、准考证、考试等关键节点提醒");
+                    nm.createNotificationChannel(ch);
+                }
+                Intent open = new Intent(ctx, MainActivity.class);
+                open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+                PendingIntent pi = PendingIntent.getActivity(ctx, id, open, flags);
+                Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                        ? new Notification.Builder(ctx, "key-nodes")
+                        : new Notification.Builder(ctx);
+                b.setSmallIcon(android.R.drawable.ic_dialog_info)
+                        .setContentTitle(title == null ? "专升本关键节点提醒" : title)
+                        .setContentText(body == null ? "" : body)
+                        .setStyle(new Notification.BigTextStyle().bigText(body == null ? "" : body))
+                        .setContentIntent(pi)
+                        .setAutoCancel(true);
+                nm.notify(id, b.build());
+            } catch (Exception e) {
+                Log.e("ZSB", "reminder notify failed", e);
+            }
+        }
+    }
+
+    public static class BootReceiver extends BroadcastReceiver {
+        @Override public void onReceive(Context ctx, Intent intent) {
+            if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) armReminders(ctx);
         }
     }
 
@@ -288,8 +523,9 @@ public class MainActivity extends Activity {
         File apk = new File(getFilesDir(), "update.apk");
         try {
             // 已下载完整且校验通过：直接安装，不重复下载。
-            if (apk.exists() && expectSize > 0 && apk.length() == expectSize
-                    && (expectSha.isEmpty() || expectSha.equalsIgnoreCase(sha256(apk)))) {
+            if (apk.exists() && apk.length() == expectSize
+                    && expectSha.equalsIgnoreCase(sha256(apk))) {
+                writeUpdateMeta(expectSha, expectSize);
                 updateProgress("done", 100, apk.length(), apk.length(), "安装包已下载好，正在打开安装…");
                 launchInstall(apk);
                 return;
@@ -320,8 +556,8 @@ public class MainActivity extends Activity {
                     }
                 }
                 if (expectSize > 0 && part.exists() && part.length() == expectSize) break;
-                if (expectSize == 0 && part.exists() && part.length() > 0
-                        && (expectSha.isEmpty() || expectSha.equalsIgnoreCase(sha256(part)))) break;
+                if (part.exists() && part.length() == expectSize
+                        && expectSha.equalsIgnoreCase(sha256(part))) break;
             }
             if (!part.exists() || part.length() == 0
                     || (expectSize > 0 && part.length() != expectSize)) {
@@ -329,7 +565,7 @@ public class MainActivity extends Activity {
                         "下载没完成（" + lastErr + "）。已下载部分保留，换个网络再点「重新下载」会接着下，不用从头来。");
                 return;
             }
-            if (!expectSha.isEmpty() && !expectSha.equalsIgnoreCase(sha256(part))) {
+            if (!expectSha.equalsIgnoreCase(sha256(part))) {
                 part.delete();
                 updateProgress("error", -1, 0, expectSize,
                         "安装包校验没通过，已丢弃损坏文件。点「重新下载」再下一次。");
@@ -337,6 +573,7 @@ public class MainActivity extends Activity {
             }
             if (apk.exists()) apk.delete();
             if (!part.renameTo(apk)) throw new Exception("保存安装包失败");
+            writeUpdateMeta(expectSha, expectSize);
             updateProgress("done", 100, apk.length(), apk.length(), "下载完成，正在打开安装…");
             launchInstall(apk);
         } catch (Exception e) {
@@ -371,7 +608,9 @@ public class MainActivity extends Activity {
                 String loc = conn.getHeaderField("Location");
                 conn.disconnect();
                 if (loc == null) throw new Exception("重定向无地址");
-                current = new URL(new URL(current), loc).toString();
+                String next = new URL(new URL(current), loc).toString();
+                if (!isAllowedRedirect(next)) throw new Exception("重定向地址不在白名单内");
+                current = next;
                 continue;
             }
             if (code == 416) { conn.disconnect(); return; } // 已下完
@@ -380,7 +619,23 @@ public class MainActivity extends Activity {
                 throw new Exception("HTTP " + code);
             }
             boolean append = code == 206 && have > 0;
+            if (code == 206 && have == 0) append = false;
             if (!append) have = 0;
+            if (append) {
+                // 续传必须从已下字节处接着给，Content-Range 起点对不上就换源重下该段。
+                String cr0 = conn.getHeaderField("Content-Range");
+                long start = -1;
+                if (cr0 != null) {
+                    try {
+                        String range = cr0.substring(cr0.indexOf(' ') + 1, cr0.indexOf('/'));
+                        start = Long.parseLong(range.split("-")[0].trim());
+                    } catch (Exception ignored) {}
+                }
+                if (start != have) {
+                    conn.disconnect();
+                    throw new Exception("续传位置对不上");
+                }
+            }
             long total = expectSize;
             String cr = conn.getHeaderField("Content-Range");
             if (cr != null && cr.contains("/")) {
@@ -402,6 +657,9 @@ public class MainActivity extends Activity {
                 int n;
                 while ((n = in.read(buf)) != -1) {
                     if (updateCancelled) throw new Exception("已取消");
+                    if (expectSize > 0 && have + n > expectSize) {
+                        throw new Exception("下载内容超过预期大小");
+                    }
                     out.write(buf, 0, n);
                     have += n;
                     long now = System.currentTimeMillis();
@@ -593,8 +851,17 @@ public class MainActivity extends Activity {
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
         ws.setDatabaseEnabled(true);
-        ws.setAllowFileAccess(true);
-        ws.setAllowContentAccess(true);
+        // 只加载包内 assets 页面：禁文件/内容直达与跨源文件访问，防页面被带偏后读本地文件。
+        ws.setAllowFileAccess(false);
+        ws.setAllowContentAccess(false);
+        ws.setAllowFileAccessFromFileURLs(false);
+        ws.setAllowUniversalAccessFromFileURLs(false);
+        ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        ws.setGeolocationEnabled(false);
+        ws.setSavePassword(false);
+        ws.setSaveFormData(false);
+        ws.setMediaPlaybackRequiresUserGesture(true);
+        if (Build.VERSION.SDK_INT >= 26) ws.setSafeBrowsingEnabled(true);
         ws.setLoadWithOverviewMode(true);
         ws.setUseWideViewPort(true);
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
@@ -620,11 +887,30 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
+                String url = req.getUrl() == null ? "" : req.getUrl().toString();
+                if (url.startsWith("file:///android_asset/")) return false;
+                // 主框架导航离开包内页面一律拦截；白名单外链交给系统浏览器/商店。
+                if (isAllowedOpenUrl(url)) {
+                    try {
+                        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(i);
+                    } catch (Exception ignored) {}
+                } else {
+                    Log.e("ZSB", "navigation blocked: " + url);
+                }
+                return true;
+            }
+            @Override public void onReceivedSslError(WebView v, SslErrorHandler handler, SslError err) {
+                handler.cancel();
+            }
             @Override public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
                 Log.e("ZSB", "load error " + err.getErrorCode() + " " + err.getDescription());
                 if (req.isForMainFrame()) v.loadUrl("file:///android_asset/index.html");
             }
         });
+        armReminders(this);
         initTts();
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
