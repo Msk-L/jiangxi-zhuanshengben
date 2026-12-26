@@ -1,13 +1,13 @@
 {
-  "versionCode": 35,
-  "versionName": "1.9.4",
+  "versionCode": 36,
+  "versionName": "1.9.5",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
   "mirrors": [
     "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
     "https://gh-proxy.com/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
     "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk"
   ],
-  "size": 1238375,
-  "sha256": "557a9b38543b427d4ac361334f7894e1e6654501b39118a6a06c4113f94ce8ed",
-  "notes": "朗读方式改为严格测试：更换方式后先测试所选方式本身，不用免费在线兜底冒充成功；测试真正出声才正式切换。系统 TTS 无声、API 不支持语音（如 DeepSeek 无语音合成功能）等测试不通过时，弹出讯飞语记/Google 文字转语音下载窗口并小浮窗提示「测试不通过，已改为免费在线朗读」，正式方式改为免费在线朗读。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
+  "size": 1242471,
+  "sha256": "892a55392c00834ffd5089b30321fef5b7cb254d4e59844d8913980f586ecf70",
+  "notes": "交卷防重复：普通刷题与模拟考试交卷加防重复守卫，连点只结算一次；今日任务卡上移首页顶部，打开先看今日刷题/必背进度与待复习。覆盖安装保留账号、进度与 API 配置，请勿先卸载。"
 }
