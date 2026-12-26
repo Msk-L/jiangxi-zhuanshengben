@@ -755,6 +755,20 @@ button{font:inherit}
 main{padding-bottom:calc(168px + env(safe-area-inset-bottom))}
 .answer-card{margin-bottom:24px}
 .point-bottom{position:sticky;bottom:calc(96px + env(safe-area-inset-bottom));z-index:5;padding:10px;border-radius:20px;border:1px solid var(--p-line);background:color-mix(in srgb,var(--p-card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+/* 1.10.14 Xme复测剩余5项：积分上下限/深色倒计时/必背吸底锚定/答题卡图例安全区 */
+.intg{display:inline-flex;align-items:center;vertical-align:middle;margin:0 .08em}
+.intg .intg-sym{font-size:1.35em;line-height:1}
+.intg-lim{display:inline-flex;flex-direction:column;align-items:center;margin-left:.06em;line-height:1}
+.intg-lim sup,.intg-lim sub{font-size:.62em;line-height:1.05;position:static}
+.intg-lim sub{margin-top:.18em}
+:root[data-theme=dark] .card.count{background:linear-gradient(125deg,#2f5de0,#5a4de0 55%,#8b3fd9);color:#fff}
+.card.count .lbl,.card.count .meta,.card.count .date{color:#fff;opacity:1}
+.card.count .num,.card.count .unit{color:#fff;-webkit-text-fill-color:#fff}
+.point-bottom{position:fixed;left:50%;transform:translateX(-50%);width:min(488px,calc(100% - 32px));bottom:calc(96px + env(safe-area-inset-bottom));z-index:55;margin:0}
+main:has(.point-bottom){padding-bottom:196px;padding-bottom:calc(196px + env(safe-area-inset-bottom))}
+.quiz-actions{bottom:calc(96px + env(safe-area-inset-bottom))}
+.answer-card{margin-bottom:132px;margin-bottom:calc(132px + env(safe-area-inset-bottom))}
+.answer-card .legend{scroll-margin-bottom:calc(190px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -5623,11 +5637,31 @@ function displayedSubjects(){
 function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
 function fmtMath(s){
   var h=esc(s);
+  var subMap={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","₋":"-","₊":"+"};
+  var supMap={"⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","⁻":"-","⁺":"+"};
+  function unSub(t){return t.replace(/[₀₁₂₃₄₅₆₇₈₉₋₊]/g,function(c){return subMap[c];});}
+  function unSup(t){return t.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]/g,function(c){return supMap[c];});}
+  function lim(t){return t.replace(/^\{([^}]*)\}$/,"$1").replace(/^\(([^()]*)\)$/,"$1");}
+  function intg(sym,lo,hi){
+    var lims="";
+    if(hi)lims+="<sup>"+hi+"</sup>";
+    if(lo)lims+="<sub>"+lo+"</sub>";
+    return '<span class="intg"><span class="intg-sym">'+sym+'</span>'+(lims?'<span class="intg-lim">'+lims+"</span>":"")+"</span>";
+  }
+  h=h.replace(/([∫∬∮])\s*([₀₁₂₃₄₅₆₇₈₉₋₊]+)\^(\{[^}]+\}|\([^()]*\)|-?[A-Za-z0-9π∞]+)/g,function(m,sym,lo,hi){return intg(sym,unSub(lo),lim(hi));});
+  h=h.replace(/([∫∬∮])\s*_\{([^}]+)\}\^(\{[^}]+\}|\([^()]*\)|-?[A-Za-z0-9π∞]+)/g,function(m,sym,lo,hi){return intg(sym,lo,lim(hi));});
+  h=h.replace(/([∫∬∮])\s*_([A-Za-z0-9]+)\^(\{[^}]+\}|\([^()]*\)|-?[A-Za-z0-9π∞]+)/g,function(m,sym,lo,hi){return intg(sym,lo,lim(hi));});
+  h=h.replace(/([∫∬∮])\s*([₀₁₂₃₄₅₆₇₈₉₋₊]+)([⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+)/g,function(m,sym,lo,hi){return intg(sym,unSub(lo),unSup(hi));});
+  h=h.replace(/([∫∬∮])\s*_\{([^}]+)\}/g,function(m,sym,lo){return intg(sym,lo,"");});
+  h=h.replace(/([∫∬∮])\s*_([A-Za-z0-9]+)/g,function(m,sym,lo){return intg(sym,lo,"");});
+  h=h.replace(/([∫∬∮])\s*([₀₁₂₃₄₅₆₇₈₉₋₊]+)/g,function(m,sym,lo){return intg(sym,unSub(lo),"");});
   h=h.replace(/([A-Za-z0-9\)\]])(?:'|&#39;)\(([^)]*)\)/g,"$1<sup>′</sup>($2)");
   h=h.replace(/([A-Za-z0-9\)\]])\^\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g,"$1<sup>$2</sup>");
   h=h.replace(/([A-Za-z0-9\)\]])\^\{([^}]+)\}/g,"$1<sup>$2</sup>");
   h=h.replace(/([A-Za-z0-9\)\]])\^(-?\d+(?:\.\d+)?)/g,"$1<sup>$2</sup>");
   h=h.replace(/([A-Za-z0-9\)\]])\^(-?[A-Za-z])/g,"$1<sup>$2</sup>");
+  h=h.replace(/([A-Za-z0-9\)\]])_\{([^}]+)\}/g,"$1<sub>$2</sub>");
+  h=h.replace(/([A-Za-z])_([A-Za-z0-9])/g,"$1<sub>$2</sub>");
   return h;
 }
 function todayStr(){ return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()); }
@@ -7859,7 +7893,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 54, APP_VERSION_NAME="1.10.13";
+var APP_VERSION_CODE = 55, APP_VERSION_NAME="1.10.14";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -9182,9 +9216,22 @@ function vocabCollocations(word,ex){
 }
 function cleanMeaning(m){
   return String(m||"").trim()
+    .replace(/^[^\u4e00-\u9fff]*?\/(?=(?:adj|adv|vt|vi|prep|conj|pron|num|n|v)\.)/,"")
+    .replace(/^[^\u4e00-\u9fff]*?\/(?=[\u4e00-\u9fff])/,"")
+    .replace(/\s*\/\d{3}[^\u4e00-\u9fff]*$/,"")
     .replace(/([\u4e00-\u9fff）】])((?:adj|adv|vt|vi|prep|conj|pron|num|n|v)\.)/g,"$1 $2")
     .replace(/^((?:adj|adv|vt|vi|prep|conj|pron|num|n|v)\.)\s*/,"$1 ")
     .replace(/[，,；;。]+$/,"");
+}
+function isCleanMeaning(m){
+  var t=cleanMeaning(m);
+  if(!t||t.length>36)return false;
+  if(!/[\u4e00-\u9fff]/.test(t))return false;
+  if(/\/\d/.test(t))return false;
+  var rest=t.replace(/\b(?:adj|adv|vt|vi|prep|conj|pron|num|n|v)\./g,"");
+  if(/[A-Za-z]{4,}/.test(rest))return false;
+  if(/^[\s/'"`△]/.test(t))return false;
+  return true;
 }
 function renderVocabStudy(){
   if(view.index>=view.items.length){
@@ -9261,7 +9308,7 @@ function renderVocabStudy(){
     }
   } else {
     if(!view.choiceOpts||view.choiceFor!==word.w){
-      var others=shuffled(book.words.filter(function(w){return w.w!==word.w&&w.m!==word.m;})).slice(0,3);
+      var pool=book.words.filter(function(w){return w.w!==word.w&&w.m!==word.m&&isCleanMeaning(w.m);});if(pool.length<3)pool=book.words.filter(function(w){return w.w!==word.w&&w.m!==word.m&&cleanMeaning(w.m);});var others=shuffled(pool).slice(0,3);
       view.choiceOpts=shuffled(others.concat([word])); view.choiceFor=word.w; view.choicePicked=null;
     }
     html+=head();
