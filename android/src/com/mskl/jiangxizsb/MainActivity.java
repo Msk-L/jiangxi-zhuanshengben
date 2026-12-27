@@ -959,6 +959,9 @@ public class MainActivity extends Activity {
         ws.setSaveFormData(false);
         ws.setMediaPlaybackRequiresUserGesture(true);
         if (Build.VERSION.SDK_INT >= 26) ws.setSafeBrowsingEnabled(true);
+        ws.setSupportZoom(false);
+        ws.setBuiltInZoomControls(false);
+        ws.setDisplayZoomControls(false);
         ws.setLoadWithOverviewMode(true);
         ws.setUseWideViewPort(true);
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");

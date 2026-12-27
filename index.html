@@ -3,14 +3,14 @@
 <html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>专升本（适用江西）· 离线版</title>
 <style>
 :root{--bg:#eef1f6;--bg2:#e6ebf3;--card:rgba(255,255,255,.66);--card2:rgba(255,255,255,.9);--text:#131a29;--dim:#54617a;--border:rgba(70,95,145,.16);--line2:rgba(70,95,145,.28);--accent:#3b63e6;--accent2:#3b63e6;--gold:#a97b1e;--chip:rgba(255,255,255,.55);--track:rgba(70,95,145,.18);--hi:inset 0 1px 0 rgba(255,255,255,.9);--nav:rgba(248,250,253,.86)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#07090e;--bg2:#0b0e15;--card:rgba(148,168,205,.055);--card2:rgba(148,168,205,.09);--text:#eef1f7;--dim:#9aa5b8;--border:rgba(190,205,235,.11);--line2:rgba(190,205,235,.22);--accent:#6e8cff;--accent2:#8fb0ff;--gold:#fbbf24;--chip:rgba(148,168,205,.07);--track:rgba(148,168,205,.16);--hi:inset 0 1px 0 rgba(255,255,255,.06);--nav:rgba(13,17,26,.82)}}
 :root[data-theme=dark]{--bg:#07090e;--bg2:#0b0e15;--card:rgba(148,168,205,.055);--card2:rgba(148,168,205,.09);--text:#eef1f7;--dim:#9aa5b8;--border:rgba(190,205,235,.11);--line2:rgba(190,205,235,.22);--accent:#6e8cff;--accent2:#8fb0ff;--gold:#fbbf24;--chip:rgba(148,168,205,.07);--track:rgba(148,168,205,.16);--hi:inset 0 1px 0 rgba(255,255,255,.06);--nav:rgba(13,17,26,.82)}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{touch-action:pan-x pan-y}
 body{margin:0;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:radial-gradient(900px 520px at 78% -10%,rgba(84,116,255,.14),transparent 62%),radial-gradient(700px 500px at 8% 108%,rgba(45,140,160,.09),transparent 60%),linear-gradient(180deg,var(--bg2),var(--bg));min-height:100dvh;transition:background .3s,color .3s}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(150,170,215,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(150,170,215,.045) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse 90% 70% at 50% 30%,#000 30%,transparent 78%);mask-image:radial-gradient(ellipse 90% 70% at 50% 30%,#000 30%,transparent 78%)}
 main{position:relative;max-width:880px;margin:0 auto;padding:22px 16px 64px;overflow-wrap:break-word}img{max-width:100%}
@@ -7973,7 +7973,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 62, APP_VERSION_NAME="1.10.21";
+var APP_VERSION_CODE = 63, APP_VERSION_NAME="1.10.22";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
