@@ -1,0 +1,269 @@
+{
+  "schema": 1,
+  "updatedAt": "2026-12-27",
+  "note": "据江西省教育厅、江西省教育考试院官方通知维护：2027年报名为官方窗口，其余为按2027年官方节奏推算的预估，官方公布后更新。打开应用自动核对，签名校验通过才采用。",
+  "years": {
+    "2027": {
+      "nodes": [
+        {
+          "id": "plan",
+          "date": "2026-12-15",
+          "end": "2026-12-31",
+          "label": "关注实施方案公布",
+          "official": false,
+          "deadline": false,
+          "desc": "江西省教育厅发布 2027 年专升本实施方案后，核对科目、报名与考试安排（参考：2027 年实施方案 2026 年 12 月 22 日公布、报名通知 12 月 24 日公布）。",
+          "url": "https://jyt.jiangxi.gov.cn/",
+          "urlLabel": "江西省教育厅官网",
+          "sourceUrl": "https://jyt.jiangxi.gov.cn/",
+          "sourceLabel": "江西省教育厅"
+        },
+        {
+          "id": "register",
+          "date": "2027-01-08",
+          "end": "2027-01-13",
+          "label": "网上报名",
+          "official": true,
+          "deadline": true,
+          "desc": "官方窗口：2027 年 1 月 8 日 9:00 至 1 月 13 日 17:00，仅约 6 天，逾期视为自动放弃报考资格。入口为江西教育考试智慧服务平台（首次登录需注册）→「专升本管理系统」，上传照片、填个人信息，资格审核与报名同步。报名费不在此时缴，志愿填报期间统一缴 130 元/人。",
+          "url": "https://home.jxeea.cn/",
+          "urlLabel": "江西教育考试智慧服务平台",
+          "sourceUrl": "https://www.jxeea.cn/",
+          "sourceLabel": "江西省教育考试院"
+        },
+        {
+          "id": "volunteer",
+          "date": "2027-03-01",
+          "end": "2027-03-16",
+          "label": "志愿填报与缴费",
+          "official": false,
+          "deadline": true,
+          "desc": "官方节奏：2027 年 3 月集中填报志愿期间在「专升本管理系统」填报志愿并缴纳报名费 130 元/人（缴后不退），具体起止时间另行通知，此处时段为预估，错过一般不补报。",
+          "url": "https://home.jxeea.cn/",
+          "urlLabel": "江西教育考试智慧服务平台",
+          "sourceUrl": "https://www.jxeea.cn/",
+          "sourceLabel": "江西省教育考试院"
+        },
+        {
+          "id": "ticket",
+          "date": "2027-03-19",
+          "end": "2027-03-25",
+          "label": "准考证打印",
+          "official": false,
+          "deadline": false,
+          "desc": "预估考前一周左右开放打印，提前确认考点、考场与考试时间。"
+        },
+        {
+          "id": "exam",
+          "date": "2027-03-26",
+          "end": "2027-03-26",
+          "label": "考试日",
+          "official": false,
+          "deadline": false,
+          "desc": "预估日期，以官方通知为准。"
+        },
+        {
+          "id": "result",
+          "date": "2027-04-25",
+          "end": "2027-05-10",
+          "label": "成绩查询",
+          "official": false,
+          "deadline": false,
+          "desc": "预估考后约一个月公布成绩，在江西省教育考试院官网查询。",
+          "url": "https://www.jxeea.cn/",
+          "urlLabel": "江西省教育考试院官网",
+          "sourceUrl": "https://www.jxeea.cn/",
+          "sourceLabel": "江西省教育考试院"
+        },
+        {
+          "id": "admit",
+          "date": "2027-05-10",
+          "end": "2027-06-09",
+          "label": "录取与报到关注",
+          "official": false,
+          "deadline": false,
+          "desc": "预估志愿填报后关注录取结果、录取通知书与报到安排。",
+          "url": "https://www.jxeea.cn/",
+          "urlLabel": "江西省教育考试院官网",
+          "sourceUrl": "https://www.jxeea.cn/",
+          "sourceLabel": "江西省教育考试院"
+        }
+      ]
+    },
+    "2028": {
+      "nodes": [
+        {
+          "id": "plan",
+          "date": "2027-12-15",
+          "end": "2027-12-31",
+          "label": "关注实施方案公布",
+          "official": false,
+          "deadline": false,
+          "desc": "江西省教育厅发布 2028 年专升本实施方案后，核对科目、报名与考试安排（参考：2027 年实施方案 2026 年 12 月 22 日公布、报名通知 12 月 24 日公布）。",
+          "url": "https://jyt.jiangxi.gov.cn/",
+          "urlLabel": "江西省教育厅官网",
+          "sourceUrl": "https://jyt.jiangxi.gov.cn/",
+          "sourceLabel": "江西省教育厅"
+        },
+        {
+          "id": "register",
+          "date": "2028-01-08",
+          "end": "2028-01-13",
+          "label": "网上报名",
+          "official": false,
+          "deadline": true,
+          "desc": "预估窗口：按 2027 年官方窗口（1 月 8 日 9:00 至 13 日 17:00，仅约 6 天）同日推算，2028 年官方尚未公布，逾期一般视为放弃。入口预计为江西教育考试智慧服务平台（首次登录需注册）→「专升本管理系统」，提前备好照片与信息，资格审核与报名同步。报名费不在报名时缴，志愿填报期间缴 130 元/人。",
+          "url": "https://home.jxeea.cn/",
+          "urlLabel": "江西教育考试智慧服务平台",
+          "sourceUrl": "https://www.jxeea.cn/",
+          "sourceLabel": "江西省教育考试院"
+        },
+        {
+          "id": "volunteer",
+          "date": "2028-03-01",
+          "end": "2028-03-16",
+          "label": "志愿填报与缴费",
+          "official": false,
+          "deadline": true,
+          "desc": "预估时段：按 2027 年官方节奏（3 月集中填报志愿期间填报并缴纳报名费 130 元/人，缴后不退）推算为考前，2028 年官方尚未公布，具体时间、批次与入口以官方通知为准，错过一般不补报。",
+          "url": "https://home.jxeea.cn/",
+          "urlLabel": "江西教育考试智慧服务平台",
+          "sourceUrl": "https://www.jxeea.cn/",
+          "sourceLabel": "江西省教育考试院"
+        },
+        {
+          "id": "ticket",
+          "date": "2028-03-19",
+          "end": "2028-03-25",
+          "label": "准考证打印",
+          "official": false,
+          "deadline": false,
+          "desc": "预估考前一周左右开放打印，提前确认考点、考场与考试时间。"
+        },
+        {
+          "id": "exam",
+          "date": "2028-03-26",
+          "end": "2028-03-26",
+          "label": "考试日",
+          "official": false,
+          "deadline": false,
+          "desc": "预估日期，以官方通知为准。"
+        },
+        {
+          "id": "result",
+          "date": "2028-04-25",
+          "end": "2028-05-10",
+          "label": "成绩查询",
+          "official": false,
+          "deadline": false,
+          "desc": "预估考后约一个月公布成绩，在江西省教育考试院官网查询。",
+          "url": "https://www.jxeea.cn/",
+          "urlLabel": "江西省教育考试院官网",
+          "sourceUrl": "https://www.jxeea.cn/",
+          "sourceLabel": "江西省教育考试院"
+        },
+        {
+          "id": "admit",
+          "date": "2028-05-10",
+          "end": "2028-06-09",
+          "label": "录取与报到关注",
+          "official": false,
+          "deadline": false,
+          "desc": "预估志愿填报后关注录取结果、录取通知书与报到安排。",
+          "url": "https://www.jxeea.cn/",
+          "urlLabel": "江西省教育考试院官网",
+          "sourceUrl": "https://www.jxeea.cn/",
+          "sourceLabel": "江西省教育考试院"
+        }
+      ]
+    },
+    "2029": {
+      "nodes": [
+        {
+          "id": "plan",
+          "date": "2028-12-15",
+          "end": "2028-12-31",
+          "label": "关注实施方案公布",
+          "official": false,
+          "deadline": false,
+          "desc": "江西省教育厅发布 2029 年专升本实施方案后，核对科目、报名与考试安排（参考：2027 年实施方案 2026 年 12 月 22 日公布、报名通知 12 月 24 日公布）。",
+          "url": "https://jyt.jiangxi.gov.cn/",
+          "urlLabel": "江西省教育厅官网",
+          "sourceUrl": "https://jyt.jiangxi.gov.cn/",
+          "sourceLabel": "江西省教育厅"
+        },
+        {
+          "id": "register",
+          "date": "2029-01-08",
+          "end": "2029-01-13",
+          "label": "网上报名",
+          "official": false,
+          "deadline": true,
+          "desc": "预估窗口：按 2027 年官方窗口（1 月 8 日 9:00 至 13 日 17:00，仅约 6 天）同日推算，2029 年官方尚未公布，逾期一般视为放弃。入口预计为江西教育考试智慧服务平台（首次登录需注册）→「专升本管理系统」，提前备好照片与信息，资格审核与报名同步。报名费不在报名时缴，志愿填报期间缴 130 元/人。",
+          "url": "https://home.jxeea.cn/",
+          "urlLabel": "江西教育考试智慧服务平台",
+          "sourceUrl": "https://www.jxeea.cn/",
+          "sourceLabel": "江西省教育考试院"
+        },
+        {
+          "id": "volunteer",
+          "date": "2029-03-01",
+          "end": "2029-03-16",
+          "label": "志愿填报与缴费",
+          "official": false,
+          "deadline": true,
+          "desc": "预估时段：按 2027 年官方节奏（3 月集中填报志愿期间填报并缴纳报名费 130 元/人，缴后不退）推算为考前，2029 年官方尚未公布，具体时间、批次与入口以官方通知为准，错过一般不补报。",
+          "url": "https://home.jxeea.cn/",
+          "urlLabel": "江西教育考试智慧服务平台",
+          "sourceUrl": "https://www.jxeea.cn/",
+          "sourceLabel": "江西省教育考试院"
+        },
+        {
+          "id": "ticket",
+          "date": "2029-03-19",
+          "end": "2029-03-25",
+          "label": "准考证打印",
+          "official": false,
+          "deadline": false,
+          "desc": "预估考前一周左右开放打印，提前确认考点、考场与考试时间。"
+        },
+        {
+          "id": "exam",
+          "date": "2029-03-26",
+          "end": "2029-03-26",
+          "label": "考试日",
+          "official": false,
+          "deadline": false,
+          "desc": "预估日期，以官方通知为准。"
+        },
+        {
+          "id": "result",
+          "date": "2029-04-25",
+          "end": "2029-05-10",
+          "label": "成绩查询",
+          "official": false,
+          "deadline": false,
+          "desc": "预估考后约一个月公布成绩，在江西省教育考试院官网查询。",
+          "url": "https://www.jxeea.cn/",
+          "urlLabel": "江西省教育考试院官网",
+          "sourceUrl": "https://www.jxeea.cn/",
+          "sourceLabel": "江西省教育考试院"
+        },
+        {
+          "id": "admit",
+          "date": "2029-05-10",
+          "end": "2029-06-09",
+          "label": "录取与报到关注",
+          "official": false,
+          "deadline": false,
+          "desc": "预估志愿填报后关注录取结果、录取通知书与报到安排。",
+          "url": "https://www.jxeea.cn/",
+          "urlLabel": "江西省教育考试院官网",
+          "sourceUrl": "https://www.jxeea.cn/",
+          "sourceLabel": "江西省教育考试院"
+        }
+      ]
+    }
+  },
+  "signature": "MEUCIQDj872XMPZpXtWFngsWsGduw+Ysg9GZ9PMescx0z+VNEQIgA4Xq68Gu/y9bHJn7/5jhawiSgF5wItTvjUV7924kQzQ="
+}

@@ -1,5 +1,5 @@
 "use strict";
-var CACHE = "zsb-pwa-v1.10.17";
+var CACHE = "zsb-pwa-v1.10.18";
 var ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 self.addEventListener("install", function (event) {
   event.waitUntil(
@@ -17,7 +17,7 @@ self.addEventListener("fetch", function (event) {
   if (event.request.method !== "GET") return;
   var url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-  if (/version\.json$/.test(url.pathname)) return;
+  if (/(version|nodes)\.json$/.test(url.pathname)) return;
   var isPage = event.request.mode === "navigate" || /(\/|\/index\.html)$/.test(url.pathname);
   if (isPage) {
     event.respondWith(

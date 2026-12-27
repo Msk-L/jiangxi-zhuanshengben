@@ -5820,7 +5820,10 @@ function setExamYear(y){
   state.examYear=y;
   state.targetDate=y+'-03-26';
   state.status='estimate';
-  save(); render();
+  applyCachedExamDate(y);
+  save();
+  if(window.__zsbSession&&__zsbSession.syncReminders) __zsbSession.syncReminders();
+  render();
 }
 function yearPickerHtml(id){
   return '<p class="row" style="margin:12px 0 0"><span class="dim small">考试年份</span>'
@@ -7914,7 +7917,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 58, APP_VERSION_NAME="1.10.17";
+var APP_VERSION_CODE = 59, APP_VERSION_NAME="1.10.18";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -8074,6 +8077,146 @@ function verifyVersionSignature(v){
     }catch(e){ resolve(false); }
   });
 }
+/* ---------- 官方节点自动核对（签名 nodes.json） ----------
+   打开应用静默拉取仓库 nodes.json，ECDSA 验签（与 version.json 同一公钥）
+   通过才采用；无网/失败/验签不过一律不打扰，继续用本地内置节点。
+   nodes.json 由发布者据江西省教育厅/教育考试院官方通知维护：
+   官方已公布的标 official，未公布的标 est 预估，不冒充官方。 */
+var NODES_URLS=["https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/nodes.json",
+ "https://msk-l.github.io/jiangxi-zhuanshengben/nodes.json",
+ "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/nodes.json",
+ "https://gh-proxy.com/https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/nodes.json"];
+var NODES_CACHE_KEY="zsb-official-nodes-v1";
+var _nodesCache=null,_nodesCacheLoaded=false;
+function stableStringify(v){
+  if(v===null||typeof v!=="object") return JSON.stringify(v);
+  if(Array.isArray(v)) return "["+v.map(stableStringify).join(",")+"]";
+  return "{"+Object.keys(v).sort().map(function(k){
+    return JSON.stringify(k)+":"+stableStringify(v[k]);}).join(",")+"}";
+}
+function nodesCanonical(d){
+  var o={}; Object.keys(d).forEach(function(k){ if(k!=="signature") o[k]=d[k]; });
+  return stableStringify(o);
+}
+function verifyNodesSignature(d){
+  return new Promise(function(resolve){
+    try{
+      if(!d||typeof d.signature!=="string"||!d.signature) return resolve(false);
+      var canon=nodesCanonical(d);
+      if(window.AndroidBridge&&AndroidBridge.verifyVersionJson){
+        return resolve(AndroidBridge.verifyVersionJson(canon,d.signature)==="ok");
+      }
+      if(window.crypto&&crypto.subtle&&crypto.subtle.importKey){
+        crypto.subtle.importKey("spki",b64ToBytes(VERSION_PUBKEY_B64),
+          {name:"ECDSA",namedCurve:"P-256"},false,["verify"]).then(function(key){
+          return crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,
+            derSigToRaw(b64ToBytes(d.signature)),new TextEncoder().encode(canon));
+        }).then(function(ok){ resolve(!!ok); }).catch(function(){ resolve(false); });
+        return;
+      }
+      resolve(false);
+    }catch(e){ resolve(false); }
+  });
+}
+var NODE_ID_OK={plan:1,register:1,volunteer:1,ticket:1,exam:1,result:1,admit:1};
+function nodeUrlOk(u){
+  return typeof u==="string"&&/^https:\/\/(jyt\.jiangxi\.gov\.cn|www\.jxeea\.cn|home\.jxeea\.cn|jxeea\.cn)(\/|$)/.test(u);
+}
+function validNodesData(d){
+  if(!d||typeof d!=="object"||d.schema!==1||!d.years||typeof d.years!=="object") return false;
+  var years=Object.keys(d.years);
+  if(!years.length||years.length>6) return false;
+  for(var i=0;i<years.length;i++){
+    if(!/^20\d{2}$/.test(years[i])) return false;
+    var yd=d.years[years[i]];
+    if(!yd||!Array.isArray(yd.nodes)||!yd.nodes.length||yd.nodes.length>12) return false;
+    for(var j=0;j<yd.nodes.length;j++){
+      var n=yd.nodes[j];
+      if(!n||!NODE_ID_OK[n.id]) return false;
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(n.date||"")) return false;
+      if(n.end&&(!/^\d{4}-\d{2}-\d{2}$/.test(n.end)||n.end<n.date)) return false;
+      if(typeof n.label!=="string"||!n.label||n.label.length>40) return false;
+      if(typeof n.desc!=="string"||n.desc.length>600) return false;
+      if(n.url&&!nodeUrlOk(n.url)) return false;
+      if(n.sourceUrl&&!nodeUrlOk(n.sourceUrl)) return false;
+    }
+  }
+  return true;
+}
+function loadCachedNodes(){
+  if(_nodesCacheLoaded) return _nodesCache;
+  _nodesCacheLoaded=true;
+  try{
+    var raw=localStorage.getItem(NODES_CACHE_KEY);
+    if(raw){ var d=JSON.parse(raw); if(validNodesData(d)) _nodesCache=d; }
+  }catch(e){}
+  return _nodesCache;
+}
+function remoteNodeFor(year,id){
+  var d=loadCachedNodes();
+  if(!d||!d.years[String(year)]) return null;
+  var list=d.years[String(year)].nodes;
+  for(var i=0;i<list.length;i++) if(list[i].id===id) return list[i];
+  return null;
+}
+function applyCachedExamDate(year){
+  var ex=remoteNodeFor(year,"exam");
+  if(!ex) return false;
+  if(state.status==="manual") return false;
+  var changed=state.targetDate!==ex.date||state.status!==(ex.official?"official":"estimate");
+  state.targetDate=ex.date;
+  state.status=ex.official?"official":"estimate";
+  return changed;
+}
+var nodesChecking=false;
+function checkOfficialNodes(){
+  if(nodesChecking) return;
+  nodesChecking=true;
+  (function tryFetch(i){
+    var ctrl=("AbortController" in window)?new AbortController():null;
+    var to=ctrl?setTimeout(function(){ctrl.abort();},8000):null;
+    return fetch(NODES_URLS[i],{cache:"no-store",signal:ctrl?ctrl.signal:undefined}).then(function(r){
+      if(to)clearTimeout(to);
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      return r.json();
+    }).catch(function(e){
+      if(to)clearTimeout(to);
+      if(i+1<NODES_URLS.length) return tryFetch(i+1);
+      throw e;
+    });
+  })(0).then(function(d){
+    if(!validNodesData(d)) throw new Error("bad nodes data");
+    return verifyNodesSignature(d).then(function(ok){
+      nodesChecking=false;
+      if(!ok) return;
+      var prev=loadCachedNodes();
+      if(prev&&nodesCanonical(prev)===nodesCanonical(d)) return;
+      var sess=window.__zsbSession;
+      var before=(sess&&sess.keyNodes?sess.keyNodes():[]).map(function(n){
+        return {id:n.id,label:n.label,date:n.date,end:n.end,official:!!n.official,est:!!n.est};});
+      try{ localStorage.setItem(NODES_CACHE_KEY,JSON.stringify(d)); }catch(e){}
+      _nodesCache=d; _nodesCacheLoaded=true;
+      var examChanged=applyCachedExamDate(examYear());
+      if(examChanged) save();
+      var after=(sess&&sess.keyNodes?sess.keyNodes():[]), changes=[];
+      after.forEach(function(n){
+        var b=before.filter(function(x){return x.id===n.id;})[0];
+        if(!b||b.date!==n.date||b.end!==n.end||b.official!==!!n.official){
+          changes.push("· "+n.label+"："+n.date+(n.end&&n.end!==n.date?(" 至 "+n.end):"")+(n.official?"（官方）":"（预估）"));
+        }
+      });
+      if(sess&&sess.syncReminders) sess.syncReminders();
+      render();
+      if(changes.length){
+        appNotice("官方节点已更新",
+          "打开应用自动核对官方节点发现变化，已更新倒计时、关键节点和提醒：\n"
+          +changes.join("\n")
+          +"\n\n数据据江西省教育厅、江西省教育考试院官方通知维护并经签名校验；标“预估”的仍是推算，不是官方日期。点首页铃铛可看完整列表。");
+      }
+    });
+  }).catch(function(){ nodesChecking=false; });
+}
+setTimeout(function(){ checkOfficialNodes(); },2600);
 var updateChecking=false;
 function checkUpdate(manual){
   if(updateChecking) return;
@@ -9723,6 +9866,19 @@ function keyNodes(){
      desc:"预估志愿填报后关注录取结果、录取通知书与报到安排。",est:true,
      url:"https://www.jxeea.cn/",urlLabel:"江西省教育考试院官网"}
   ];
+  nodes.forEach(function(n){
+    var r=remoteNodeFor(y,n.id);
+    if(!r) return;
+    n.date=r.date; n.end=r.end||r.date;
+    if(r.label) n.label=r.label;
+    if(r.desc) n.desc=r.desc;
+    if(r.url){ n.url=r.url; n.urlLabel=r.urlLabel||n.urlLabel; }
+    n.deadline=!!r.deadline;
+    n.official=!!r.official; n.est=!r.official;
+    n.remote=true;
+    if(r.sourceUrl) n.sourceUrl=r.sourceUrl;
+    if(r.sourceLabel) n.sourceLabel=r.sourceLabel;
+  });
   var custom=(state.keyNodeDates&&typeof state.keyNodeDates==="object")?state.keyNodeDates:{};
   nodes.forEach(function(n){
     var c=custom[y+":"+n.id];
@@ -9833,7 +9989,7 @@ function keyNodesHtml(nodes){
     : "本年度关键节点已全部过去或已标记完成。";
   return '<h2 style="margin-top:0">关键节点提醒</h2>'
     +'<p class="small" style="line-height:1.7">'+head+'</p>'
-    +'<p class="dim small" style="line-height:1.7">2027 年报名为官方窗口（1 月 8 日 9:00–13 日 17:00）；其余年份与志愿、准考证等时段为按 2027 年官方节奏推算的预估提醒，不是官方日期。报名费 130 元/人在志愿填报期间缴纳。请以江西省教育厅、江西省教育考试院官方通知为准。30 天内未处理的节点会计入首页铃铛角标。</p>'
+    +'<p class="dim small" style="line-height:1.7">2027 年报名为官方窗口（1 月 8 日 9:00–13 日 17:00）；其余年份与志愿、准考证等时段为按 2027 年官方节奏推算的预估提醒，不是官方日期。报名费 130 元/人在志愿填报期间缴纳。打开应用会自动核对官方节点（签名校验），有变化会更新并弹窗；无网时用本地节点。请以江西省教育厅、江西省教育考试院官方通知为准。30 天内未处理的节点会计入首页铃铛角标。</p>'
     +notifyHtml()
     +nodes.map(function(n){
       var badge=n.st.state==="done"?'<span class="chip">已完成</span>'
@@ -9847,6 +10003,7 @@ function keyNodesHtml(nodes){
         +'<p class="row" style="margin:0;flex-wrap:wrap"><button type="button" class="btn" data-node-toggle="'+n.id+'">'
         +(n.st.done?"取消完成标记":"标记完成")+'</button>'
         +(n.url?'<button type="button" class="btn" data-node-url="'+esc(n.url)+'">官方入口：'+esc(n.urlLabel||"官网")+' ↗</button>':"")
+        +(n.sourceUrl&&n.sourceUrl!==n.url?'<button type="button" class="btn" data-node-url="'+esc(n.sourceUrl)+'">来源：'+esc(n.sourceLabel||"官方通知")+' ↗</button>':"")
         +'<button type="button" class="btn" data-node-edit="'+n.id+'">按官方通知改日期</button>'
         +(n.custom?'<button type="button" class="btn" data-node-reset="'+n.id+'">恢复预估日期</button>':"")
         +'</p></div>';
@@ -9997,7 +10154,7 @@ setInterval(function(){
 function renderSessionExtras(){ snapshot(); renderResumeCard(); renderKeyNodesCard(); rebindQuit(); }
 window.__zsbSession={renderExtras:renderSessionExtras,snapshot:snapshot,loadSessions:loadSessions,storeSessions:storeSessions,
   stats:function(){ return {writes:_sessionWrites,skips:_sessionSkips}; },
-  validQuiz:validQuiz,validMock:validMock,keyNodes:keyNodesWithStatus,openKeyNodes:openKeyNodesModal,resumeEntries:resumeEntries};
+  validQuiz:validQuiz,validMock:validMock,keyNodes:keyNodesWithStatus,openKeyNodes:openKeyNodesModal,resumeEntries:resumeEntries,syncReminders:syncReminders};
 })();
 
 
