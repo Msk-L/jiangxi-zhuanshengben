@@ -7229,6 +7229,7 @@ function importEncryptedCredentialFile(file,errEl){
       if(!r.ok){ fail("已解密凭证，但"+r.error); return; }
       view={name:state.professional?"home":"picker"}; render();
     }
+    if(payload&&payload.type==="zsb-personal-plan"){ confirmPersonalPlan(payload); return; }
     if(payload&&payload.type==="zsb-backup-encrypted"){
       appPasswordPrompt("导入加密凭证","这个凭证文件已加密，请输入导出时自设的凭证口令。口令只在本机用来解密，不会上传。","","解密并登录",function(pw){
         try{ finish(decryptBackupPayload(payload,pw)); }
@@ -7356,6 +7357,60 @@ function confirmImportBackup(payload){
   appConfirm("导入备份",summary+"\n导入会覆盖当前账号的选科和全部进度"+(valid.hasAi?"，并恢复备份里的 API 配置（含 API Key）":"")
     +(mismatch?"\n注意：这个备份属于另一个账号（"+valid.username+"），确定要导入到当前账号吗？":"")
     +"\n导入前会自动保存回滚快照，导错了可在「我的」撤销。","确定导入",function(){ applyImportedBackup(valid); });
+}
+
+function validatePersonalPlan(payload){
+  if(!payload||typeof payload!=="object"||Array.isArray(payload)) throw new Error("文件内容不是个人计划对象。");
+  if(hasDangerousKeys(payload,0)) throw new Error("计划里有异常字段，已拒绝导入。");
+  if(payload.type!=="zsb-personal-plan") throw new Error("不是个人计划文件。");
+  if(Number(payload.version)>1) throw new Error("计划版本太新，请先更新应用再导入。");
+  function str(v,max){ return typeof v==="string"&&v.length<=max?v:""; }
+  function num(v,min,max,def){ v=Number(v); return isFinite(v)&&v>=min&&v<=max?Math.round(v):def; }
+  function dateOk(v){ return typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(new Date(v+"T12:00:00Z").getTime()); }
+  if(!dateOk(payload.startDate)) throw new Error("计划开始日期格式不正确，已拒绝导入。");
+  var baseline=[];
+  if(payload.baseline!==undefined){
+    if(!Array.isArray(payload.baseline)||payload.baseline.length>14) throw new Error("计划摸底周格式不正确，已拒绝导入。");
+    payload.baseline.forEach(function(x){
+      if(!x||typeof x!=="object"||!dateOk(x.date)) throw new Error("计划摸底日期格式不正确，已拒绝导入。");
+      baseline.push({date:x.date,label:str(x.label,40),task:str(x.task,160)});
+    });
+  }
+  var dt=(payload.dailyTemplate&&typeof payload.dailyTemplate==="object")?payload.dailyTemplate:{};
+  return {title:str(payload.title,60)||"个人学习计划",startDate:payload.startDate,
+    dailyQ:num(payload.dailyQ,5,300,20),dailyPoints:num(payload.dailyPoints,1,100,5),
+    weekdayMinutes:num(payload.weekdayMinutes,10,600,60),weekendMinutes:num(payload.weekendMinutes,10,900,120),
+    baseline:baseline,dailyTemplate:{words:num(dt.words,0,300,15),points:num(dt.points,0,300,15),subject:num(dt.subject,0,600,30)},
+    weekendTemplate:str(payload.weekendTemplate,200),minLine:str(payload.minLine,200),note:str(payload.note,300),
+    importedAt:new Date().toISOString()};
+}
+function personalPlanTodayText(dateStr){
+  var pp=state&&state.plan&&state.plan.personal;
+  if(!pp||typeof pp!=="object") return "";
+  var d=dateStr||todayStr();
+  var hit=(pp.baseline||[]).filter(function(x){return x.date===d;})[0];
+  if(hit) return "个人计划 · "+(hit.label?hit.label+"：":"")+hit.task;
+  if(d<pp.startDate) return "个人计划 · "+pp.startDate+" 开始摸底周（工作日 "+pp.weekdayMinutes+" 分钟 / 周末 "+pp.weekendMinutes+" 分钟）";
+  var dow=new Date(d+"T12:00:00Z").getUTCDay();
+  if(dow===0||dow===6) return "个人计划 · 周末 "+pp.weekendMinutes+" 分钟："+(pp.weekendTemplate||"两科推进 + 间隔复习");
+  var t=pp.dailyTemplate||{};
+  return "个人计划 · 工作日 "+pp.weekdayMinutes+" 分钟：单词 "+(t.words||15)+" 分钟 + 必背 "+(t.points||15)+" 分钟 + 一科 "+(t.subject||30)+" 分钟";
+}
+function confirmPersonalPlan(payload){
+  var plan;
+  try{ plan=validatePersonalPlan(payload); }
+  catch(e){ appNotice("导入个人计划","导入被拒绝："+e.message+" 当前进度没有被改动。"); return; }
+  appConfirm("导入个人计划","将把「"+plan.title+"」导入当前账号："+plan.startDate+" 开始，工作日 "+plan.weekdayMinutes+" 分钟、周末 "+plan.weekendMinutes+" 分钟，每日刷题目标 "+plan.dailyQ+" 题、必背 "+plan.dailyPoints+" 条。\n只合并学习计划，不覆盖选科、刷题、错题、必背等任何进度，其他账号不受影响。导入前会自动保存回滚快照。","确定导入计划",function(){
+    var prevState=JSON.parse(JSON.stringify(state)),prevAi=loadAiCfg();
+    var rk=importRollbackKey();
+    if(rk) safeSetItem(rk,JSON.stringify({at:new Date().toISOString(),state:prevState,aiApi:prevAi}),"导入回滚快照");
+    if(!state.plan||typeof state.plan!=="object") state.plan={};
+    state.plan.dailyQ=plan.dailyQ; state.plan.dailyPoints=plan.dailyPoints;
+    state.plan.startDate=plan.startDate; state.plan.personal=plan;
+    if(!save()){ state=prevState; save(); appNotice("导入个人计划","保存失败，已回滚，当前进度没有被改动。"); render(); return; }
+    view={name:"plan"}; render();
+    appNotice("导入个人计划","个人计划已导入当前账号，今日任务已按计划显示。原有进度未改动，其他账号不受影响。导错了可在「我的」撤销上次导入。");
+  });
 }
 function importBackupFile(file){
   if(file.size>20*1024*1024){ appNotice("导入备份","这个文件超过 20MB，不像专升本备份，已拒绝导入。当前进度没有被改动。"); return; }
@@ -7917,7 +7972,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 60, APP_VERSION_NAME="1.10.19";
+var APP_VERSION_CODE = 61, APP_VERSION_NAME="1.10.20";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -8369,7 +8424,7 @@ function renderMine(){
     +'<p class="red-warn" style="line-height:1.7">账号和进度只存在这台手机本地，没有云端。删掉应用、清理数据或换手机都会丢失，必须靠备份文件恢复。</p>'
     +'<p class="dim small" style="line-height:1.7">'+backupStatusText()+'建议每两周导出一次备份并保存好文件；重装后先注册/登录，再在这里导入备份即可恢复选科、进度和 API 配置（含 API Key）。备份不含账号密码。<b>加密备份</b>用你设置的密码加密（导入需同一密码，忘了无法恢复）；明文备份含 API Key 原文，拿到文件的人也能用你的 Key，不要外发。覆盖安装（不删旧版）则账号、进度和 API 配置都会保留。</p>'
     +'<p class="row" style="flex-wrap:wrap"><button class="btn btn-p" id="export-backup-enc">导出加密备份</button><button class="btn" id="export-backup">导出明文备份</button>'
-    +'<label class="btn" for="import-file" style="cursor:pointer">导入备份恢复</label>'
+    +'<label class="btn" for="import-file" style="cursor:pointer">导入备份 / 个人计划</label>'
     +(readImportRollback()?'<button class="btn" id="undo-import">撤销上次导入</button>':'')
     +'<input type="file" id="import-file" accept=".json,application/json" style="display:none"></p></section></div>'
     +aiCfgHtml()
@@ -8681,6 +8736,12 @@ function renderPlan(){
     +'<p class="dim small" style="line-height:1.7">必背还剩 '+p.remainPts+' 条未背（已背 '+p.donePts+'/'+p.totalPts+'），'
     +(p.left>0?('按剩余天数平均每天需新背约 <b>'+p.suggestPts+' 条</b>才能在考前背完一轮，之后靠记忆曲线复习。'):"")+'</p>'
     +'<p class="row"><button class="btn btn-p" id="go-quiz">去刷题</button><button class="btn" id="go-points">去背必背</button><button class="btn" id="go-mock">模拟考试</button></p></section>';
+  var pp=state.plan.personal;
+  html+='<section class="card"><h2>个人计划导入</h2>'
+    +(pp?'<p class="small" style="line-height:1.8"><b>'+esc(pp.title)+'</b><br>'+esc(personalPlanTodayText())+(pp.minLine?'<br>最低完成线：'+esc(pp.minLine):'')+(pp.note?'<br>'+esc(pp.note):'')+'</p>'
+        :'<p class="dim small" style="line-height:1.7">导入个人计划文件后，计划只合并到当前账号，不覆盖任何进度，其他账号不受影响。</p>')
+    +'<p class="row"><label class="btn btn-p" for="plan-import-file" style="cursor:pointer">导入个人计划</label>'
+    +'<input type="file" id="plan-import-file" accept=".json,application/json" style="display:none"></p></section>';
   html+='<section class="card"><h2>调整每日目标</h2>'
     +'<label class="field"><span>每日刷题（题）</span><input id="plan-q" type="number" min="5" max="300" value="'+p.dailyQ+'"></label>'
     +'<label class="field"><span>每日必背（条）</span><input id="plan-p" type="number" min="1" max="100" value="'+p.dailyPoints+'"></label>'
@@ -8690,6 +8751,7 @@ function renderPlan(){
     +'<p class="dim small" style="line-height:1.7">新账号默认按倒计时推荐量（当前约刷题 '+Math.max(20,Math.min(80,p.suggestPts*4))+' 题、必背 '+Math.max(5,Math.min(40,p.suggestPts))+' 条）；你已保存的目标不会被自动改动。保存后落后量从今天重新计算。</p></section>';
   app.innerHTML=html;
   document.getElementById("back").onclick=function(){view={name:"home"};render();};
+  var pif=document.getElementById("plan-import-file"); if(pif)pif.onchange=function(){ if(this.files&&this.files[0]) importBackupFile(this.files[0]); this.value=""; };
   document.getElementById("go-quiz").onclick=function(){ var key=state.professional||"zhengzhi"; view={name:"quiz",key:key,mode:"random",count:10,questions:pick(key,"random",10),answers:{},current:0,started:Date.now()}; render(); };
   document.getElementById("go-points").onclick=function(){view={name:"points",key:"zhengzhi",query:"",onlyUn:false};render();};
   document.getElementById("go-mock").onclick=function(){view={name:"mockSetup"};render();};
@@ -8699,7 +8761,7 @@ function renderPlan(){
     if(!/^\d+$/.test(qRaw)||qv<5||qv>300){ err.textContent="每日刷题请填 5–300 的整数，不能填 0；原目标没有改动。"; document.getElementById("plan-q").focus(); return; }
     if(!/^\d+$/.test(pRaw)||pv<1||pv>100){ err.textContent="每日必背请填 1–100 的整数，不能填 0；原目标没有改动。"; document.getElementById("plan-p").focus(); return; }
     err.textContent="";
-    ensureExtra(); state.plan={dailyQ:qv,dailyPoints:pv,startDate:todayStr()}; save(); renderPlan();
+    ensureExtra(); var _pp=state.plan.personal; state.plan={dailyQ:qv,dailyPoints:pv,startDate:todayStr()}; if(_pp)state.plan.personal=_pp; save(); renderPlan();
     appNotice("学习计划","已保存：每天刷题 "+qv+" 题、必背 "+pv+" 条，落后提醒从今天起算。");
   };
   document.getElementById("plan-suggest").onclick=function(){
@@ -8877,7 +8939,8 @@ function renderHomeExtras(){
       +'<div class="task-row"><div class="t"><b>刷题 '+p.todayQ+' / '+p.dailyQ+'</b><span>'+(p.todayQ>=p.dailyQ?"已达标":"还差 "+(p.dailyQ-p.todayQ)+" 题达标")+'</span><div class="bar"><i style="width:'+qPct+'%"></i></div></div>'
       +'<button type="button" class="btn btn-p" id="today-go-quiz">去刷题</button></div>'
       +'<div class="task-row"><div class="t"><b>必背 '+p.todayP+' / '+p.dailyPoints+'</b><span>填空全对或默写正确计入'+(dueN?' · 今日待复习 '+dueN+' 条':'')+'</span><div class="bar"><i style="width:'+pPct+'%"></i></div></div>'
-      +'<button type="button" class="btn btn-soft" id="today-go-points">去背必背</button></div>';
+      +'<button type="button" class="btn btn-soft" id="today-go-points">去背必背</button></div>'
+      +(personalPlanTodayText()?'<p class="dim small" id="today-personal-plan" style="line-height:1.7;margin:10px 0 0">'+esc(personalPlanTodayText())+'</p>':'');
     var countBento=app.querySelector(".bento");
     if(countBento&&countBento.nextSibling) app.insertBefore(tc,countBento.nextSibling);
     else if(countBento) app.appendChild(tc);
