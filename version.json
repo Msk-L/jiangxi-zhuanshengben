@@ -1,6 +1,6 @@
 {
-  "versionCode": 61,
-  "versionName": "1.10.20",
+  "versionCode": 62,
+  "versionName": "1.10.21",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
   "mirrors": [
     "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
@@ -8,8 +8,8 @@
     "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk"
   ],
   "size": 1189289,
-  "sha256": "d34c2d84072d432ced9fbba68e0e83082c996369f4fd587b6a7e41a245fbbdb7",
-  "notes": "个人计划专用导入：只合并计划不覆盖进度，其他账号不受影响；今日任务显示个人计划",
+  "sha256": "1f2199a15f9f0a2315cef7bbaa5ccd889ad80cdb3d7f5d5c8e194a36f8035bc6",
+  "notes": "修复个人计划导入被误判为备份文件",
   "signerSha256": "40bd6d8583418d218707979fc5c22fb431161e652db6fbb9c0d6b058a630cf2f",
-  "signature": "MEUCIQCYv4DGGm5xS5+QZKq18Qgxw0pv4xorAsRJfsiHE6hX3QIgD7xcTtfUkchlRP8gEwJrOjUUNsrn7W2hJd+dnfAcUtY="
+  "signature": "MEQCIGQX2Wn3VR+D8r5ZFmkEh7IOi5naezTSp7Wiq0JJ9y8iAiBnxvaMa1+9Lh0bPC6mJ3bS+qkh+u5tf65jgfjFAshV9A=="
 }
