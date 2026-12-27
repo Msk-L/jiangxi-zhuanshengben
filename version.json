@@ -1,6 +1,6 @@
 {
-  "versionCode": 65,
-  "versionName": "1.10.24",
+  "versionCode": 66,
+  "versionName": "1.10.25",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
   "mirrors": [
     "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
@@ -8,8 +8,8 @@
     "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk"
   ],
   "size": 1189289,
-  "sha256": "6894a81777bda6d6674d8faaa303035a466e306ec3fb088ac82cbfcc8c297115",
-  "notes": "检查更新区持续显示上次检查时间与结果",
+  "sha256": "502f73844571ebf20bd09cb3cd0a95ec5cd632ea4a673a5740bf1a9892915cb1",
+  "notes": "背单词例句选前隐藏，选完或看答案后显示",
   "signerSha256": "40bd6d8583418d218707979fc5c22fb431161e652db6fbb9c0d6b058a630cf2f",
-  "signature": "MEUCIQCBCBRwvquN5qgLB5hIj8DP++rObxyUOUNnU5+CDEdY6AIgG2aGKJO3Hlhg5XFmwkmJRC2IZ2owkF4IUiNvjSy/hsg="
+  "signature": "MEQCID/GBCXx6Y10DCarj1G8G0qp5MObKQsfByK136Gobqy0AiBb2fhflHARs6suLdlVdmvRCEH5JT/YoNprraEl14cp6Q=="
 }
