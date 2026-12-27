@@ -400,7 +400,8 @@ public class MainActivity extends Activity {
         if (url.equals("https://home.jxeea.cn/") || url.startsWith("https://home.jxeea.cn/")
                 || url.equals("https://www.jxeea.cn/") || url.startsWith("https://www.jxeea.cn/")
                 || url.equals("https://jyt.jiangxi.gov.cn/")
-                || url.startsWith("https://jyt.jiangxi.gov.cn/")) return true;
+                || url.startsWith("https://jyt.jiangxi.gov.cn/")
+                || url.equals("https://zjc.jxit.edu.cn/info/1230/29117.htm")) return true;
         String[] pkgs = {"com.iflytek.vflynote", "com.google.android.tts"};
         for (String pkg : pkgs) {
             if (url.equals("market://details?id=" + pkg)) return true;
