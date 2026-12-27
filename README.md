@@ -1,160 +1,105 @@
 <div align="center">
 
-<img src="icon.svg" width="96" height="96" alt="专升本图标">
+<img src="icon.svg" width="88" height="88" alt="专升本图标">
 
-# 🎓 专升本（适用江西）
+# 专升本（适用江西）
 
-**江西普通高校专升本备考应用 · 离线刷题 / 错题本 / 必背默写 / AI 评价**
+**江西普通高校专升本备考应用**
 
-一个为江西专升本考生做的免费开源工具：不用联网、不用翻墙、无广告，
-安卓装上 APK 就能断网刷题，苹果添加到主屏幕也能用。
+离线刷题 · 错题本 · 必背默写 · 背单词 · 模拟考试
 
-[![GitHub stars](https://img.shields.io/github/stars/Msk-L/jiangxi-zhuanshengben?style=for-the-badge&logo=github&label=Star%20支持)](https://github.com/Msk-L/jiangxi-zhuanshengben/stargazers)
-[![License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.10.20-6d7cff?style=for-the-badge)](version.json)
-[![Platform](https://img.shields.io/badge/Android%20APK%20%7C%20iOS%20网页版-离线可用-22c55e?style=for-the-badge)](#下载与安装)
+不用联网、无广告。安卓装 APK 断网可用，苹果添加到主屏幕也能用。
 
-### [⬇️ 下载安卓 APK](https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk)　·　[⭐ 点个 Star 支持一下](https://github.com/Msk-L/jiangxi-zhuanshengben)　·　[📖 安装说明](#下载与安装)
+[![Version](https://img.shields.io/badge/version-1.10.20-6d7cff?style=flat-square)](version.json)
+[![Platform](https://img.shields.io/badge/Android%20APK%20%7C%20iOS%20网页版-离线可用-22c55e?style=flat-square)](#下载与安装)
+[![License](https://img.shields.io/badge/code-MIT-blue?style=flat-square)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/Msk-L/jiangxi-zhuanshengben?style=flat-square&logo=github&label=Star)](https://github.com/Msk-L/jiangxi-zhuanshengben/stargazers)
 
-![专升本（适用江西）](docs/banner.svg)
+### [⬇️ 下载安卓 APK](https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk)　·　[🌐 打开网页版](https://msk-l.github.io/jiangxi-zhuanshengben/)　·　[⭐ 点个 Star](https://github.com/Msk-L/jiangxi-zhuanshengben)
+
+<img src="docs/banner.svg" width="720" alt="专升本（适用江西）">
 
 </div>
-
-> ⭐ **如果这个工具帮到了你，欢迎点个 Star。** 它能让更多江西考生在 GitHub 搜到这个项目，也是作者持续更新题库和功能的动力。完全自愿，不影响任何功能。
 
 ---
 
-## ✨ 为什么用它
+## 功能一览
 
-| 亮点 | 说明 |
+| | |
 |---|---|
-| 📚 **题量够刷** | 12 科客观题共 **11,319 题，每科 800+**，抽题优先未刷/少刷，一轮内不重复 |
-| 📴 **真离线** | 单文件、零外部资源（无 CDN、无网络字体、无统计脚本），断网、大陆网络都能用 |
-| 🎯 **按江西考纲** | 科目、范围、题型按《江西省 2027 年普通高等学校专升本考试各科目考试说明》整理 |
-| 📝 **错题本** | 答错自动收录，点科目直接随机重刷，选答案点「确定」立即看对错与解析 |
-| 🧠 **全科必背** | 共 2,460 条，遮挡自测、逐字默写、艾宾浩斯记忆曲线复习 |
-| 🎨 **全新界面** | 1.7.0 明亮浅蓝白底、蓝紫渐变倒计时主卡、大圆角卡片、悬浮毛玻璃底栏、微动效，深浅色可切换 |
-| 🤖 **AI 批主观题** | 180 道主观题，拍照上传答题步骤，配置自己的 API 后由视觉模型评价 |
-| 🔄 **应用内更新** | 有新版弹窗提示，覆盖安装保留账号与进度 |
-| 🆓 **免费开源** | 代码 MIT 协议（内容版权见 NOTICE.md（词书等内容限制分发，见说明）），无广告、无付费墙，进度只存在本机 |
+| 📚 **刷题** | 12 科共 **11,319 题、每科 800+**，优先抽未刷/少刷，一轮不重复；即时判分、解析、掌握程度估计 |
+| 📝 **错题本** | 答错自动收录，点科目直接重刷，立即看对错与解析；同考点变式重练 |
+| 🧠 **必背** | 全科 **2,460 条**，逐条学习、关键词挖空、逐字默写、记忆曲线复习 |
+| 🔤 **背单词** | 内置词书 **4,344 词**（原书顺序、双语例句、词组搭配、同族词），今日复习、拼写自测、自动朗读；可导入自己的单词书 |
+| 📄 **模拟考试** | 公共合卷 150 分钟/300 分、专业科目 120 分钟/150 分，计时、答题卡、自动判分估分 |
+| 🤖 **AI 评价** | 180 道主观题，拍照上传步骤，配置自己的 API 后由视觉模型评价（费用自理） |
+| 📅 **倒计时与节点** | 2027 / 2028 / 2029 三选一；报名、志愿、考试等关键节点提醒，打开应用自动核对官方信息 |
+| 📴 **离线与隐私** | 单文件、零外部资源；账号与进度只存本机，无广告、无统计 |
 
 <div align="center">
-
-![刷题与错题本](docs/preview-quiz.svg)
-![必背与主观题](docs/preview-study.svg)
-
+<img src="docs/preview-quiz.svg" width="360" alt="刷题与错题本">
+<img src="docs/preview-study.svg" width="360" alt="必背与主观题">
 </div>
 
-## 👥 适合谁
+## 科目
 
-- 备考 **江西普通高校专升本**的考生（考试年份三选一：2027 / 2028 / 2029，随时间滚动更新）
-- 公共课：政治 + 英语 + 信息技术；专业课九选一：
-  大学语文及应用文写作 / 经济学基础与应用 / 法律基础与法律实务 / 教育学及教学设计 /
-  **高等数学及其应用** / 化学基础与分析检验 / 人体解剖学 / 管理学原理及应用 / 艺术概论与欣赏
-- 想在通勤、宿舍、没网时也能刷题背知识点的人
-- 老师、学长学姐想分享给学弟学妹的：直接转发 APK 或 `index.html` 单个文件即可
+公共基础合卷（必考）：**政治 + 英语 + 信息技术**（150 分钟，共 300 分）
 
-> ⚠️ **如实说明**：题库与必背为按考试范围**自编整理的练习内容，不是历年真题、不是官方资料**，不代表官方命题；请以当年官方考试说明和教材为准。AI 评价需自备 API Key，费用由自己的 API 账户承担。
+专业科目九选一（150 分，120 分钟）：
 
-## 🚀 快速开始
+> 大学语文及应用文写作 · 经济学基础与应用 · 法律基础与法律实务 · 教育学及教学设计 · **高等数学及其应用** · 化学基础与分析检验 · 人体解剖学 · 管理学原理及应用 · 艺术概论与欣赏
 
-1. 安卓：下载 APK 安装（见下），首次进入一键注册，保存账号凭证图片到相册。
-2. 选择考试年份和专业科目，开始刷题；首页倒计时、掌握预测、错题本、必背都在底部导航。
-3. 定期在「我的」导出备份——账号和进度只存本机，没有云端。
+首次进入选考试年份和专业科目，之后可更换，更换不清除公共课进度。
 
 ---
 
 ## 下载与安装
 
-### 安卓手机（APK，推荐）
+### 安卓（推荐）
 
-1. 点这里直接下载：[jiangxi-zhuanshengben.apk](https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk)（应用名「专升本」，版本 1.10.20）。
-2. 下载后点开 APK 安装。安卓可能提示「未知来源」或自签名风险，这是因为 APK 未上架应用商店、由开发者自签名；确认文件来自本仓库后，允许本次安装即可。不放心的话用下面的网页版，功能完全一致。
-3. 装好后断网也能用：选科、刷题、错题本、必背默写、账号与备份都在本机，不加载任何外部资源。
-4. 升级时直接覆盖安装新版 APK，**不要先卸载旧版**（卸载会清掉账号和进度）；升级前建议先在「我的」里导出一份备份。1.4.0 起应用内会提示更新。
+1. [下载 APK](https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk) 并安装。提示「未知来源」是因为未上架应用商店、开发者自签名，确认来自本仓库后允许本次安装即可；不放心可用网页版，功能一致。
+2. 升级直接**覆盖安装，不要先卸载**（卸载会清掉账号和进度），升级前建议先导出备份。
 
-### 苹果手机 iPhone / iPad（网页版添加到主屏幕）
+### 苹果 iPhone / iPad
 
-苹果没有可直接下载安装的安装包（原因见下一节），请用 Safari 把网页版添加到主屏幕，效果接近一个应用，支持离线缓存：
+没有可直接安装的 IPA（需苹果开发者账号签名，本项目暂无，也不会放装不上的假包）。用 **Safari** 打开[网页版](https://msk-l.github.io/jiangxi-zhuanshengben/) → 分享 → **添加到主屏幕**，首次联网打开后可离线使用。不要清理 Safari 网站数据，否则进度丢失。
 
-1. 用 **Safari** 打开本仓库的网页版地址（GitHub Pages 地址，或请朋友转发 `index.html` 后用 Safari 打开；添加到主屏幕与离线缓存需要通过 https 网址访问，本地文件只能直接打开使用）。
-2. 点 Safari 底部中间的「分享」按钮（方框加向上箭头）。
-3. 在菜单里往下滑，点「添加到主屏幕」。
-4. 名称保持「专升本」，点右上角「添加」。
-5. 回到主屏幕点「专升本」图标打开。首次联网打开后会缓存页面，之后断网也能进入使用（进度保存在本机浏览器里）。
-6. 注意：不要在 Safari 里清理网站数据，否则账号和进度会丢失；请定期在「我的」里导出备份。
+### 电脑 / 其他
 
-### 为什么没有苹果 IPA 安装包
+打开[网页版](https://msk-l.github.io/jiangxi-zhuanshengben/)，或下载 `index.html` 单个文件用浏览器打开。
 
-iOS 的 IPA 必须用苹果开发者账号签名，并用 Mac 上的 Xcode 构建；没有开发者账号签名的 IPA 在普通 iPhone 上装不上。本项目目前没有苹果开发者账号，构建环境也不是 Mac，所以**无法提供可直接安装的 IPA，也不会放一个装不上的假包**。苹果用户请用上面的 Safari 添加到主屏幕方式，功能与安卓版一致。
+> GitHub 在部分网络下较慢，可多刷新几次，或请朋友直接转发 APK / `index.html`，转发后离线即可使用。
 
-### 电脑 / 其他手机（网页版）
+## 账号与备份（重要）
 
-下载 `index.html` 单个文件，用浏览器打开即可，无需安装；通过 https 网址（GitHub Pages）访问时支持添加到主屏幕/桌面与离线缓存（PWA）。
+- 一键注册，无需手机号和验证码；注册后**必须保存账号凭证图片**才能进入，图片印有明文账号密码，请妥善保管、不要发给陌生人。
+- 账号和进度**只存本机、没有云端**：删应用、清数据、换手机都会丢失；凭证图片只能找回账号密码，找不回进度。
+- 请定期在「我的」导出备份，推荐**加密备份**（密码忘了无法恢复）；明文备份含 API Key 原文。导入前会自动留回滚快照，可撤销上次导入。
 
-> 中国大陆用户提示：GitHub 在部分网络下打开较慢，可多刷新几次，或请已下载的朋友直接转发 APK / `index.html` 单个文件，转发后离线即可使用，不依赖 GitHub。
+---
 
-## 账号、凭证图片与备份（重要）
+## 内容说明（如实标注）
 
-- 首次进入先登录/注册：注册不用手机号和验证码，点「一键注册」自动生成账号和密码。
-- 注册后会弹窗显示账号密码，**必须点「保存账号图片到相册」才能进入**。图片上同时印有明文账号密码和二维码，请保存好，丢失后无法找回（应用里只存密码的加盐哈希）。
-- 登录时可以手动输入账号密码，也可以点「上传账号凭证图片自动登录」，离线识别二维码自动登录。
-- 账号和进度只存在这台手机本地，**没有云端**：删掉应用、清理数据或换手机都会丢失。凭证图片只能找回账号密码，找不回刷题进度。
-- 请定期到「我的」里**导出备份**：推荐**加密备份**（自设密码加密，导入需同一密码，忘了无法恢复）；明文备份含 API Key 原文。应用会在超过两周没备份时在首页提醒。导入前会自动保存回滚快照，导错了可在「我的」撤销上次导入。备份不含账号密码，不要把账号图片和备份发给陌生人（账号图片印有明文密码）。
+- 科目范围、题型与分值按《江西省 2027 年普通高等学校专升本考试各科目考试说明》整理；所选年份以当年官方说明为准，倒计时日期未公布时为预估并明确标注。
+- **题库与必背为自编练习内容，不是历年真题、不是官方资料**，不代表官方命题。
+- 内置词书整理自《专升本英语 你还在背单词吗》，**未取得授权确认，仅供个人学习，不得抽取再分发**；权利归原作者/出版方。
+- 代码为 MIT License；内容不在 MIT 范围内，详见 [NOTICE.md](NOTICE.md)。
 
-## 科目说明（先选专业科目）
+## 参与与分享
 
-江西专升本考试 = 公共基础合卷「政治+英语+信息技术」（150 分钟、共 300 分、每门 100 分，必考）+ 一门专业科目（150 分、120 分钟，九选一）。
+- 觉得好用，点个 ⭐ Star 或转发给备考的同学，就是最好的支持（完全自愿，不影响功能）。
+- 发现错题或解析有误，欢迎提 [Issue](https://github.com/Msk-L/jiangxi-zhuanshengben/issues)，注明科目和题目。
+- 分享文案可直接复制：[docs/share.md](docs/share.md)
 
-登录后选择考试年份与专业科目，选定后首页显示你的四科；之后可更换专业科目，更换不清除公共课进度。每门专业科目都包含考试范围/章节顺序、题型、分值时长（按 2027 年考试说明提取）、自编练习题刷题、掌握程度预测、错题本。
+<details>
+<summary>开发与发版说明（维护者）</summary>
 
-## 功能
+- 单文件 `index.html` 即全部应用逻辑；推送 `main`（`index.html` / `android/**` 变更）后 GitHub Actions 自动打包签名 APK 并发布到 Releases，应用内更新直连 `releases/latest/download/jiangxi-zhuanshengben.apk`。
+- 版本号以 `index.html` 中 `APP_VERSION_CODE` / `APP_VERSION_NAME` 为准，发版同步更新签名 `version.json` 与 README 版本徽章。
+- 签名 Secrets 在仓库 Settings → Secrets and variables → Actions 配置，密钥文件绝不提交到仓库。
+- Fork 后在 Settings → Pages 选择 `main` 分支根目录，即可得到自己的在线访问地址。
 
-- **模拟考试**：公共合卷 150 分钟 300 分 / 专业科目 120 分钟 150 分，计时整卷、答题卡、自动判分估分（自编练习非真题）
-- **学习计划**：按倒计时排每日刷题/必背任务，落后提醒与补量
-- **难度分层 · 错题变式 · 薄弱点专项组卷**
-- **必背朗读 · 挖空填空**
-- **数据统计**：正确率趋势与考点热力图
-- **背单词**：内置《专升本英语 你还在背单词吗》原书 4,344 词（按原书顺序，每词带双语例句）；选义自测、今日复习（首页与背单词页醒目入口，只来到期词、逾期优先、答错本轮再现，记忆曲线 1→2→4→7→15→30→60→90 天）、拼写自测（只测已背过的词，检查前只给中文释义与听发音按钮，不显示英文单词和音标，检查后才揭晓单词/音标/双语例句/原书助记（联想·谐音·构词，覆盖 1,483 词）/逐词不同的同族词）、记忆曲线复习；目标日期用应用内日历选择器（无原生弹窗）；每词进入与点「下一词」自动朗读单词发音（拼写模式自动读读音作提示），安卓应用内朗读（自动朗读/拼写听发音/例句/必背）走系统原生语音，不依赖浏览器语音；也可导入自己的单词书（txt/csv/粘贴）并导入导出
-
-- 自选考试年份备考（最近 3 个考试年份，当前为 2027 / 2028 / 2029，随时间滚动；已选超出范围年份自动迁移到最近选项并保留进度）：倒计时默认所选年份 3 月 26 日（预估，确切日期以官方公布为准，可自行修改）；政治时事政治范围按所选年份推算，以当年官方考试说明为准
-- 四科刷题（公共三科 + 所选专业科目），掌握程度预测与复习建议
-- 题库按 2027 年考试说明范围出题（自编练习，非真题）：12 科客观题共 11319 题（政治 916、英语 1064、信息技术 955、高等数学 1027、大学语文 876、经济学 822、法律 922、教育学 915、化学 942、人体解剖学 1070、管理学 896、艺术概论 914），抽题优先未刷/少刷题目，一轮内不重复
-- 主观题 180 道（每科 15 道）：纸上写步骤拍照上传，配置 API 后由视觉模型评价步骤正确性、错误点、参考解法与得分估计；未配置可对照参考答案自评
-- AI 评价 API 配置（「我的」页）：预设 DeepSeek 视觉（V4.1 Flash）/通义千问 VL/智谱 GLM-4V 等 OpenAI 兼容接口，API Key 只存本机
-- 错题本：答错自动收录；点科目直接随机刷该科错题，立即显示对错、正确答案与解析
-- 全部科目必背知识点共 2,460 条（政治 260 条，其余每科 200 条；按 2027 年考试说明各科范围/章节自编整理，非官方原文）：筛选、搜索、自测遮挡、已背打勾、逐字默写、记忆曲线复习
-- 本地账号与底部导航：首页 / 错题本 / 必背 / 我的；不同账号进度隔离，密码只存加盐哈希
-- 「我的」里可导出加密/明文备份、导入恢复（带校验与撤销回滚）、修改密码、退出登录、检查更新；密码以 PBKDF2-HMAC-SHA256 加盐哈希保存，保存失败与数据损坏都会明确提示并隔离损坏原文
-- 界面支持深色/浅色切换；使用一段时间后可能出现一次 GitHub Star 支持弹窗，可关闭、选「已点 Star」后永不再弹，完全自愿
-
-## 内容说明
-
-- 科目范围、章节顺序、题型与分值依据《江西省 2027 年普通高等学校专升本考试各科目考试说明》整理；所选考试年份以当年官方考试说明为准。
-- 题库为自编练习题，不是历年真题，也不代表官方命题。
-- 必背要点为学习整理材料，请以官方教材与考试说明原文为准。
-
-## 🤝 参与与分享
-
-- 觉得好用：点个 ⭐ Star、转发给同校备考的同学，就是最好的支持。
-- 发现错题、答案或解析有误：欢迎提 [Issue](https://github.com/Msk-L/jiangxi-zhuanshengben/issues)，注明科目和题目。
-- 想改代码：Fork 后提 Pull Request；单文件 `index.html` 即全部应用逻辑。
-- 分享文案可直接复制：见 [docs/share.md](docs/share.md)。
-
-## GitHub Pages 部署（可选）
-
-Fork 本仓库后，在仓库 **Settings → Pages** 中选择 `main` 分支根目录发布，即可得到在线访问地址。进度同样只存在访问者自己的浏览器本地。
-
-## 开源协议与内容版权
-
-应用**代码**为 MIT License，见 [LICENSE](LICENSE)。**内容不在 MIT 范围内**：
-单词书整理自《专升本英语 你还在背单词吗》，权利归原作者/出版方；
-考试说明整理、例句来源、第三方库许可等详见 [NOTICE.md](NOTICE.md)。
-作者：CN.Chen。
-
-## 发版说明（维护者）
-
-每次发布新版 APK 时，同步更新仓库根目录 `version.json`（versionCode、versionName、apkUrl、notes）与 README 版本号，并把新版 APK 上传覆盖仓库根目录；旧版应用启动时会读取 version.json 并弹窗提示更新。
+</details>
 
 ---
 
@@ -162,19 +107,8 @@ Fork 本仓库后，在仓库 **Settings → Pages** 中选择 `main` 分支根�
 
 **备考路上不孤单，祝上岸。** 🎓
 
-[⬇️ 下载 APK](https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk) · [⭐ Star 支持](https://github.com/Msk-L/jiangxi-zhuanshengben) · [🐛 反馈问题](https://github.com/Msk-L/jiangxi-zhuanshengben/issues)
+[⬇️ 下载 APK](https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk) · [🌐 网页版](https://msk-l.github.io/jiangxi-zhuanshengben/) · [🐛 反馈问题](https://github.com/Msk-L/jiangxi-zhuanshengben/issues)
+
+作者：CN.Chen
 
 </div>
-
-## GitHub Actions 自动发布
-
-代码推送到 `main`（`index.html` / `android/**` 变更）或手动运行 workflow 后，GitHub Actions 会自动打包签名 APK 并发布到 Releases，应用内更新直连 `releases/latest/download/jiangxi-zhuanshengben.apk`，不再需要手动上传 APK。
-
-首次启用需仓库管理员在 Settings → Secrets and variables → Actions 添加签名 Secrets（密钥文件绝不提交到仓库）：
-
-- `KEYSTORE_BASE64`：`release.keystore` 文件的 base64 内容
-- `KEYSTORE_PASSWORD`：keystore 密码
-- `KEY_ALIAS`：密钥别名
-- `KEY_PASSWORD`：密钥密码
-
-版本号以 `index.html` 中 `APP_VERSION_CODE` / `APP_VERSION_NAME` 为准，Release 标签为 `v<versionName>`；发新版时同步更新 `version.json`。
