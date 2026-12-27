@@ -1,6 +1,6 @@
 {
-  "versionCode": 57,
-  "versionName": "1.10.16",
+  "versionCode": 58,
+  "versionName": "1.10.17",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
   "mirrors": [
     "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
@@ -8,8 +8,8 @@
     "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk"
   ],
   "size": 1185193,
-  "sha256": "78cc06d3f4b4525bea2defe5f8e4f14cad300db48d122199d6670feb5acacb78",
-  "notes": "倒计时真高对比白字：浅色深蓝紫渐变、深色更深渐变，数字/单位/标签纯白含刷新恢复深色",
+  "sha256": "f7169c0320101ce90f71b1a2014d265f2b8a4a509983bc45f42a433f7f068083",
+  "notes": "关键节点按2027官方报名通知校准：报名1月8-13日仅6天、130元志愿填报期缴、补截止提醒",
   "signerSha256": "40bd6d8583418d218707979fc5c22fb431161e652db6fbb9c0d6b058a630cf2f",
-  "signature": "MEUCIQD8LZweQ0mdk9elZx8v31SP1En5VUz0UkeEdMWpoORqPQIgLC7A1BnaP3o4lewTLDxrianC0GQzugjb+0s8MBQbuO4="
+  "signature": "MEUCIH6R3AhA/mISk+erZJ1tLDFJspFDI6OMxMLj56myR7kSAiEAlm1yEtRkU5FYM00zd/nr6svGubJvYPT0I/7/Q32w9HM="
 }
