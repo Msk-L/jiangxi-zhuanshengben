@@ -57,7 +57,7 @@
 
 ### 安卓（推荐）
 
-1. [下载 APK](https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk) 并安装。提示「未知来源」是因为未上架应用商店、开发者自签名，确认来自本仓库后允许本次安装即可；不放心可用网页版，功能一致。
+1. [下载 APK（版本 1.10.20）](https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk) 并安装。提示「未知来源」是因为未上架应用商店、开发者自签名，确认来自本仓库后允许本次安装即可；不放心可用网页版，功能一致。
 2. 升级直接**覆盖安装，不要先卸载**（卸载会清掉账号和进度），升级前建议先导出备份。
 
 ### 苹果 iPhone / iPad
