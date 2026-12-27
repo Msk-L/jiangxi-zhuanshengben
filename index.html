@@ -7420,6 +7420,7 @@ function importBackupFile(file){
     var payload;
     try{ payload=JSON.parse(String(reader.result||"")); }
     catch(e){ appNotice("导入备份","这个文件不是有效的专升本备份，请选择之前导出的 JSON 备份文件。当前进度没有被改动。"); return; }
+    if(payload&&payload.type==="zsb-personal-plan"){ confirmPersonalPlan(payload); return; }
     if(payload&&payload.type==="zsb-backup-encrypted"){
       appPasswordPrompt("导入加密备份","这个备份已加密，请输入导出时自设的备份口令。密码只在本机用来解密，不会上传。","","解密并导入",function(pw){
         appNotice("导入备份","正在解密备份，请稍候…");
@@ -7972,7 +7973,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 61, APP_VERSION_NAME="1.10.20";
+var APP_VERSION_CODE = 62, APP_VERSION_NAME="1.10.21";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
