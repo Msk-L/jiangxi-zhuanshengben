@@ -7973,7 +7973,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 63, APP_VERSION_NAME="1.10.22";
+var APP_VERSION_CODE = 64, APP_VERSION_NAME="1.10.23";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -8233,6 +8233,13 @@ var NODES_CHECK_KEY="zsb-nodes-check-v1";
 function recordNodesCheck(result,updatedAt){
   try{ localStorage.setItem(NODES_CHECK_KEY,JSON.stringify(
     {at:Date.now(),result:result,updatedAt:updatedAt||""})); }catch(e){}
+  refreshNodesCheckStatusUi();
+}
+function refreshNodesCheckStatusUi(){
+  try{
+    var txt=nodesCheckStatusText();
+    document.querySelectorAll("[data-nodes-check-status]").forEach(function(el){ el.textContent=txt; });
+  }catch(e){}
 }
 function nodesCheckStatus(){
   try{
@@ -8241,7 +8248,7 @@ function nodesCheckStatus(){
   }catch(e){}
   return null;
 }
-function nodesCheckStatusHtml(){
+function nodesCheckStatusText(){
   var o=nodesCheckStatus(), txt;
   if(!o) txt="最近核对：尚未核对（打开应用后约 3 秒自动核对节点数据，签名校验通过才采用）";
   else{
@@ -8254,8 +8261,12 @@ function nodesCheckStatusHtml(){
     txt="最近核对："+when+" · 结果："+res
       +(o.updatedAt?"（节点数据更新于 "+o.updatedAt+"）":"");
   }
-  return '<p class="dim small" id="nodes-check-status" style="line-height:1.7">'
-    +esc(txt)+'</p>'
+  return txt;
+}
+window.__zsbNodesCheckText=nodesCheckStatusText;
+function nodesCheckStatusHtml(){
+  return '<p class="dim small" id="nodes-check-status" data-nodes-check-status style="line-height:1.7">'
+    +esc(nodesCheckStatusText())+'</p>'
     +'<p class="row" style="margin:0 0 4px"><button type="button" class="btn" id="nodes-check-now">立即核对节点</button></p>';
 }
 var nodesChecking=false;
@@ -8425,9 +8436,12 @@ function renderMine(){
     +'<p class="red-warn" style="line-height:1.7">账号和进度只存在这台手机本地，没有云端。删掉应用、清理数据或换手机都会丢失，必须靠备份文件恢复。</p>'
     +'<p class="dim small" style="line-height:1.7">'+backupStatusText()+'建议每两周导出一次备份并保存好文件；重装后先注册/登录，再在这里导入备份即可恢复选科、进度和 API 配置（含 API Key）。备份不含账号密码。<b>加密备份</b>用你设置的密码加密（导入需同一密码，忘了无法恢复）；明文备份含 API Key 原文，拿到文件的人也能用你的 Key，不要外发。覆盖安装（不删旧版）则账号、进度和 API 配置都会保留。</p>'
     +'<p class="row" style="flex-wrap:wrap"><button class="btn btn-p" id="export-backup-enc">导出加密备份</button><button class="btn" id="export-backup">导出明文备份</button>'
-    +'<label class="btn" for="import-file" style="cursor:pointer">导入备份 / 个人计划</label>'
+    +'<label class="btn" for="import-file" style="cursor:pointer">导入备份（恢复全部进度）</label>'
+    +'<label class="btn" for="plan-import-file-mine" style="cursor:pointer">导入个人计划（只合并计划）</label>'
     +(readImportRollback()?'<button class="btn" id="undo-import">撤销上次导入</button>':'')
-    +'<input type="file" id="import-file" accept=".json,application/json" style="display:none"></p></section></div>'
+    +'<input type="file" id="import-file" accept=".json,application/json" style="display:none">'
+    +'<input type="file" id="plan-import-file-mine" accept=".json,application/json" style="display:none"></p>'
+    +'<p class="dim small" style="line-height:1.7">两个入口别混：<b>导入备份</b>恢复选科与全部进度，会覆盖当前账号；<b>导入个人计划</b>只合并学习计划到当前账号，不覆盖任何进度，其他账号不受影响。</p></section></div>'
     +aiCfgHtml()
     +'<section class="card"><h2>修改密码</h2>'
     +'<label class="field"><span>原密码</span><input id="pw-old" type="password" autocomplete="current-password"></label>'
@@ -8461,6 +8475,8 @@ function renderMine(){
   var undoBtn=document.getElementById("undo-import");
   if(undoBtn) undoBtn.onclick=undoLastImport;
   document.getElementById("import-file").onchange=function(){ if(this.files&&this.files[0]) importBackupFile(this.files[0]); this.value=""; };
+  var planMine=document.getElementById("plan-import-file-mine");
+  if(planMine) planMine.onchange=function(){ if(this.files&&this.files[0]) importBackupFile(this.files[0]); this.value=""; };
   document.getElementById("change-pw").onclick=function(){
     var err=document.getElementById("pw-error");
     var n1=document.getElementById("pw-new").value, n2=document.getElementById("pw-new2").value;
@@ -8960,7 +8976,7 @@ function renderHomeExtras(){
     var _tgp=document.getElementById("today-go-plan"); if(_tgp)_tgp.onclick=function(){view={name:"plan"};render();};
     try{var nn=(window.__zsbSession&&__zsbSession.keyNodes?__zsbSession.keyNodes():[]).filter(function(n){return n.st&&(n.st.state==="open"||n.st.state==="soon"||n.st.state==="future");})[0];
       if(nn){var nd=document.createElement("button");nd.type="button";nd.className="next-node";nd.id="next-node-card";
-      nd.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" class="nn-ic"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="nn-tx"><b>下一个节点 · '+esc(nn.label)+(nn.st.state==="open"?" · 时段已开始":" · 还有 "+nn.st.daysTo+" 天")+'</b><span>日期以江西省教育考试院官方通知为准，临近时铃铛提醒</span></span>';
+      nd.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" class="nn-ic"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="nn-tx"><b>下一个节点 · '+esc(nn.label)+(nn.st.state==="open"?" · 时段已开始":" · 还有 "+nn.st.daysTo+" 天")+'</b><span>日期以江西省教育考试院官方通知为准，临近时铃铛提醒</span><span data-nodes-check-status style="display:block;margin-top:2px">'+esc(window.__zsbNodesCheckText?window.__zsbNodesCheckText():'最近核对：尚未核对')+'</span></span>';
       var head2=app.querySelector(".p-head");
       if(head2&&head2.nextSibling) app.insertBefore(nd,head2.nextSibling); else app.insertBefore(nd,tc);
       nd.onclick=function(){if(window.__zsbSession&&__zsbSession.openKeyNodes)__zsbSession.openKeyNodes();};}}catch(e){}
