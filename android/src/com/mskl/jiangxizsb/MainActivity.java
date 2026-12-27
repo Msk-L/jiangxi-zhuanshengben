@@ -397,7 +397,8 @@ public class MainActivity extends Activity {
         if (url == null) return false;
         if (url.equals("https://github.com/Msk-L/jiangxi-zhuanshengben")
                 || url.startsWith("https://github.com/Msk-L/jiangxi-zhuanshengben/")) return true;
-        if (url.equals("https://www.jxeea.cn/") || url.startsWith("https://www.jxeea.cn/")
+        if (url.equals("https://home.jxeea.cn/") || url.startsWith("https://home.jxeea.cn/")
+                || url.equals("https://www.jxeea.cn/") || url.startsWith("https://www.jxeea.cn/")
                 || url.equals("https://jyt.jiangxi.gov.cn/")
                 || url.startsWith("https://jyt.jiangxi.gov.cn/")) return true;
         String[] pkgs = {"com.iflytek.vflynote", "com.google.android.tts"};

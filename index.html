@@ -7914,7 +7914,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 57, APP_VERSION_NAME="1.10.16";
+var APP_VERSION_CODE = 58, APP_VERSION_NAME="1.10.17";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -9699,10 +9699,13 @@ function renderResumeCard(){
 function keyNodes(){
   var y=examYear();
   var nodes=[
-    {id:"plan",date:(y-1)+"-12-01",end:(y-1)+"-12-31",label:"关注实施方案公布",
-     desc:"江西省教育厅发布 "+y+" 年专升本实施方案后，核对科目、报名与考试安排。",est:true,url:"https://jyt.jiangxi.gov.cn/",urlLabel:"江西省教育厅官网"},
-    {id:"register",date:y+"-01-01",end:y+"-01-31",label:"网上报名与缴费",
-     desc:"预估时段：在江西省教育考试院官网「专升本管理系统」报名，报名考试费 130 元/人，错过一般不补报。",est:true,url:"https://www.jxeea.cn/",urlLabel:"江西省教育考试院官网"},
+    {id:"plan",date:(y-1)+"-12-15",end:(y-1)+"-12-31",label:"关注实施方案公布",
+     desc:"江西省教育厅发布 "+y+" 年专升本实施方案后，核对科目、报名与考试安排（参考：2027 年实施方案 2026 年 12 月 22 日公布、报名通知 12 月 24 日公布）。",est:true,url:"https://jyt.jiangxi.gov.cn/",urlLabel:"江西省教育厅官网"},
+    {id:"register",date:y+"-01-08",end:y+"-01-13",label:"网上报名",deadline:true,
+     desc:y===2027
+       ?"官方窗口：2027 年 1 月 8 日 9:00 至 1 月 13 日 17:00，仅约 6 天，逾期视为自动放弃报考资格。入口为江西教育考试智慧服务平台（首次登录需注册）→「专升本管理系统」，上传照片、填个人信息，资格审核与报名同步。报名费不在此时缴，志愿填报期间统一缴 130 元/人。"
+       :"预估窗口：按 2027 年官方窗口（1 月 8 日 9:00 至 13 日 17:00，仅约 6 天）同日推算，"+y+" 年官方尚未公布，逾期一般视为放弃。入口预计为江西教育考试智慧服务平台（首次登录需注册）→「专升本管理系统」，提前备好照片与信息，资格审核与报名同步。报名费不在报名时缴，志愿填报期间缴 130 元/人。",
+     est:y!==2027,official:y===2027,url:"https://home.jxeea.cn/",urlLabel:"江西教育考试智慧服务平台"},
     {id:"ticket",date:addDays(state.targetDate,-7),end:addDays(state.targetDate,-1),label:"准考证打印",
      desc:"预估考前一周左右开放打印，提前确认考点、考场与考试时间。",est:true},
     {id:"exam",date:state.targetDate,end:state.targetDate,label:"考试日",
@@ -9711,10 +9714,12 @@ function keyNodes(){
     {id:"result",date:addDays(state.targetDate,30),end:addDays(state.targetDate,45),label:"成绩查询",
      desc:"预估考后约一个月公布成绩，在江西省教育考试院官网查询。",est:true,
      url:"https://www.jxeea.cn/",urlLabel:"江西省教育考试院官网"},
-    {id:"volunteer",date:addDays(state.targetDate,40),end:addDays(state.targetDate,55),label:"志愿填报",
-     desc:"预估成绩公布后填报志愿（具体时间、批次与入口以官方通知为准），在江西省教育考试院官网「专升本管理系统」填报，错过一般不补报。",
-     est:true,url:"https://www.jxeea.cn/",urlLabel:"江西省教育考试院官网"},
-    {id:"admit",date:addDays(state.targetDate,55),end:addDays(state.targetDate,90),label:"录取与报到关注",
+    {id:"volunteer",date:addDays(state.targetDate,-25),end:addDays(state.targetDate,-10),label:"志愿填报与缴费",deadline:true,
+     desc:y===2027
+       ?"官方节奏：2027 年 3 月集中填报志愿期间在「专升本管理系统」填报志愿并缴纳报名费 130 元/人（缴后不退），具体起止时间另行通知，此处时段为预估，错过一般不补报。"
+       :"预估时段：按 2027 年官方节奏（3 月集中填报志愿期间填报并缴纳报名费 130 元/人，缴后不退）推算为考前，"+y+" 年官方尚未公布，具体时间、批次与入口以官方通知为准，错过一般不补报。",
+     est:true,url:"https://home.jxeea.cn/",urlLabel:"江西教育考试智慧服务平台"},
+    {id:"admit",date:addDays(state.targetDate,45),end:addDays(state.targetDate,75),label:"录取与报到关注",
      desc:"预估志愿填报后关注录取结果、录取通知书与报到安排。",est:true,
      url:"https://www.jxeea.cn/",urlLabel:"江西省教育考试院官网"}
   ];
@@ -9737,12 +9742,13 @@ function nodeStatus(n){
   var t=todayStr();
   var daysTo=Math.round((new Date(n.date+"T12:00:00Z")-new Date(t+"T12:00:00Z"))/86400000);
   var stateName=done?"done":(t>n.end?"past":(t>=n.date?"open":(daysTo<=30?"soon":"future")));
-  return {done:done,daysTo:daysTo,state:stateName};
+  var daysToEnd=Math.round((new Date(n.end+"T12:00:00Z")-new Date(t+"T12:00:00Z"))/86400000);
+  return {done:done,daysTo:daysTo,daysToEnd:daysToEnd,state:stateName};
 }
 function nodeDateLabel(n){
   var p=n.date.split("-"),label=Number(p[0])+" 年 "+Number(p[1])+" 月 "+Number(p[2])+" 日";
-  if(n.end!==n.date){ var e=n.end.split("-"); label+=" 起（预估时段至 "+Number(e[1])+" 月 "+Number(e[2])+" 日）"; }
-  return label+(n.custom?" · 已按官方通知手动修改":n.est?" · 预估":"");
+  if(n.end!==n.date){ var e=n.end.split("-"); label+=" 起（"+(n.est?"预估时段至 ":"时段至 ")+Number(e[1])+" 月 "+Number(e[2])+" 日）"; }
+  return label+(n.custom?" · 已按官方通知手动修改":n.est?" · 预估":n.official?" · 官方":"");
 }
 /* ---------- 系统通知提醒（安卓原生闹钟+通知；网页版打开时提醒） ---------- */
 function notifyBridge(){ return (window.AndroidBridge&&AndroidBridge.scheduleReminders)?AndroidBridge:null; }
@@ -9765,6 +9771,17 @@ function reminderList(){
         body:nodeDateLabel(n)+"。"+n.desc+" 请以江西省教育厅、江西省教育考试院官方通知为准。",
         at:at});
     });
+    if(n.deadline&&n.end!==n.date){
+      [1,0].forEach(function(off,j){
+        var d=addDays(n.end,-off);
+        var at=new Date(d+"T09:00:00").getTime();
+        if(at<=now) return;
+        out.push({id:2000+examYear()%100*100+idx*10+3+j,
+          title:"专升本关键节点截止："+n.label+(off?"（明天截止）":"（今天截止）"),
+          body:nodeDateLabel(n)+"。"+n.desc+" 请以江西省教育厅、江西省教育考试院官方通知为准。",
+          at:at});
+      });
+    }
   });
   return out;
 }
@@ -9778,7 +9795,7 @@ function notifyHtml(){
   var on=supported&&!!state.notifyOn;
   return '<div style="border-top:1px solid var(--border);padding:12px 0">'
     +'<p style="margin:0"><b>系统通知提醒</b> '+(supported?(on?'<span class="chip">已开启</span>':'<span class="chip dim">未开启</span>'):'<span class="chip dim">网页版不支持</span>')+'</p>'
-    +'<p class="dim small" style="margin:6px 0 10px;line-height:1.7">开启后，每个关键节点提前 7 天、提前 1 天和当天上午 9 点发系统通知（预估时段同样标注预估，以官方通知为准）。'
+    +'<p class="dim small" style="margin:6px 0 10px;line-height:1.7">开启后，每个关键节点提前 7 天、提前 1 天和当天上午 9 点发系统通知；报名、志愿等短窗口节点另在截止前 1 天和截止日上午 9 点提醒（预估时段同样标注预估，以官方通知为准）。'
     +esc(notifyStatusText())+'。</p>'
     +'<p class="row" style="margin:0"><button type="button" class="btn'+(on||!supported?"":" btn-p")+'" id="notify-toggle"'+(supported?"":" disabled aria-disabled=\"true\"")+'>'
     +(supported?(on?"关闭系统通知提醒":"开启系统通知提醒"):"网页版不支持系统通知")+'</button></p></div>';
@@ -9793,7 +9810,7 @@ function bindNotifyToggle(){
     if(b){
       if(b.requestNotificationPermission) try{b.requestNotificationPermission();}catch(e){}
       state.notifyOn=true; save(); syncReminders();
-      appNotice("系统通知提醒","已开启：关键节点提前 7 天、提前 1 天和当天上午 9 点提醒。若系统弹出通知权限请求，请点允许；没允许的话通知发不出来，可到手机设置→应用→专升本→通知里打开。");
+      appNotice("系统通知提醒","已开启：关键节点提前 7 天、提前 1 天和当天上午 9 点提醒，报名、志愿等短窗口另有截止提醒。若系统弹出通知权限请求，请点允许；没允许的话通知发不出来，可到手机设置→应用→专升本→通知里打开。");
       render();
     }else{
       appNotice("系统通知提醒","当前环境不支持系统通知，应用内关键节点清单照常提醒；安卓 APK 里可以开启系统通知。");
@@ -9816,7 +9833,7 @@ function keyNodesHtml(nodes){
     : "本年度关键节点已全部过去或已标记完成。";
   return '<h2 style="margin-top:0">关键节点提醒</h2>'
     +'<p class="small" style="line-height:1.7">'+head+'</p>'
-    +'<p class="dim small" style="line-height:1.7">报名、缴费、准考证等时段为按往年节奏推算的预估提醒，不是官方日期；请以江西省教育厅、江西省教育考试院官方通知为准。30 天内未处理的节点会计入首页铃铛角标。</p>'
+    +'<p class="dim small" style="line-height:1.7">2027 年报名为官方窗口（1 月 8 日 9:00–13 日 17:00）；其余年份与志愿、准考证等时段为按 2027 年官方节奏推算的预估提醒，不是官方日期。报名费 130 元/人在志愿填报期间缴纳。请以江西省教育厅、江西省教育考试院官方通知为准。30 天内未处理的节点会计入首页铃铛角标。</p>'
     +notifyHtml()
     +nodes.map(function(n){
       var badge=n.st.state==="done"?'<span class="chip">已完成</span>'
@@ -9913,12 +9930,16 @@ function maybeKeyNodeUrgentPopup(){
   var today=todayStr();
   if(state.keyNodePopupDate===today) return;
   var urgent=keyNodesWithStatus().filter(function(n){
-    return !n.st.done&&n.st.state!=="past"&&(n.st.daysTo===7||n.st.daysTo===1||n.st.daysTo===0);
+    return !n.st.done&&n.st.state!=="past"&&((n.st.daysTo===7||n.st.daysTo===1||n.st.daysTo===0)
+      ||(n.deadline&&(n.st.daysToEnd===1||n.st.daysToEnd===0)));
   });
   if(!urgent.length) return;
   state.keyNodePopupDate=today; save();
   var lines=urgent.map(function(n){
-    return "· "+n.label+"："+(n.st.daysTo===0?"今天开始":("还有 "+n.st.daysTo+" 天"))+"（"+nodeDateLabel(n)+"）";
+    var when=(n.deadline&&n.st.daysToEnd===0)?"今天截止"
+      :(n.deadline&&n.st.daysToEnd===1&&n.st.daysTo<0)?"明天截止"
+      :n.st.daysTo===0?"今天开始":("还有 "+n.st.daysTo+" 天");
+    return "· "+n.label+"："+when+"（"+nodeDateLabel(n)+"）";
   }).join("\n");
   appNotice("关键节点临近",lines+"\n\n点首页右上角铃铛可看完整列表、标记完成或按官方通知改日期。预估时段以江西省教育厅、江西省教育考试院官方通知为准。");
 }
@@ -9988,7 +10009,7 @@ window.__zsbSession={renderExtras:renderSessionExtras,snapshot:snapshot,loadSess
    题目、必背、主观题为自编练习/整理，不是官方真题或原文。 */
 (function(){
 "use strict";
-var BASIS_DATE="2026-12-22", LABEL_DATE="2026-12-26";
+var BASIS_DATE="2026-12-22", LABEL_DATE="2026-12-27";
 function validity(){
   if(todayStr()>state.targetDate)
     return {label:"已过期（"+examYear()+" 年考试日已过）",color:"#fb7185"};
@@ -10009,11 +10030,11 @@ var SOURCE_CATALOG={
   countdownManual:{source:"手动设置的考试日期"},
   countdownEstimate:{source:"按往年 3 月底前考试节奏推算的预估日期"},
   "node-plan":{source:"江西省教育厅实施方案（公布后核对）",basis:LABEL_DATE,valid:VALID_ESTIMATE},
-  "node-register":{source:"往年报名节奏推算，报名入口为江西省教育考试院官网",basis:LABEL_DATE,valid:VALID_ESTIMATE},
+  "node-register":{source:"2027 年官方报名通知（2026-12-24 公布：1 月 8 日 9:00–13 日 17:00，入口江西教育考试智慧服务平台）；2028 年起为同日推算预估，官方公布后更新",basis:"2026-12-24",valid:VALID_ESTIMATE},
   "node-ticket":{source:"往年考前节奏推算",basis:LABEL_DATE,valid:VALID_ESTIMATE},
   "node-exam":{source:"考试日期（见倒计时状态）",basis:LABEL_DATE,valid:VALID_ESTIMATE},
   "node-result":{source:"往年考后节奏推算",basis:LABEL_DATE,valid:VALID_ESTIMATE},
-  "node-volunteer":{source:"往年志愿填报节奏推算，入口为江西省教育考试院官网",basis:LABEL_DATE,valid:VALID_ESTIMATE},
+  "node-volunteer":{source:"2027 年官方报名通知（2026-12-24 公布：3 月集中填报志愿期间缴报名费 130 元/人，具体时段另行通知）；此处时段为预估，官方公布后更新",basis:"2026-12-24",valid:VALID_ESTIMATE},
   "node-admit":{source:"往年录取节奏推算",basis:LABEL_DATE,valid:VALID_ESTIMATE},
   "node-default":{source:"往年节奏推算",basis:LABEL_DATE,valid:VALID_ESTIMATE}
 };
@@ -10061,8 +10082,11 @@ function renderKeyNodeMeta(){
   if(!card) return;
   card.querySelectorAll("[data-node-toggle]").forEach(function(b){
     var row=b.closest("div"); if(!row) return;
-    addMeta(row,SOURCE_CATALOG["node-"+b.getAttribute("data-node-toggle")]
-      ||SOURCE_CATALOG["node-default"]);
+    var entry=SOURCE_CATALOG["node-"+b.getAttribute("data-node-toggle")]
+      ||SOURCE_CATALOG["node-default"];
+    if(b.getAttribute("data-node-toggle")==="register"&&examYear()===2027)
+      entry=Object.assign({},entry,{valid:{label:"有效（2027 年官方报名窗口）",color:"#34d399"}});
+    addMeta(row,entry);
   });
 }
 function renderOutlineMeta(rule){
