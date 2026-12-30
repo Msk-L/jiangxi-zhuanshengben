@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-27",
-  "note": "节点数据维护说明：2027年报名窗口与志愿缴费节奏据江西科技学院招生就业处转载的江西省教育考试院通知核对（通知落款2026-12-24，考试院官网原文未直读，转载链接见各节点sourceUrl）；实施方案据江西省教育厅官网。其余为按2027年节奏推算的预估，官方公布后更新。打开应用自动核对，签名校验通过才采用。",
+  "updatedAt": "2026-12-30",
+  "note": "节点数据维护说明：2027年报名窗口与志愿缴费节奏据江西省教育考试院官网通知核对（2026-12-24发布，官网原文链接见各节点sourceUrl）；实施方案据江西省教育厅官网。其余为据2027年官网通知同日推算的预估，官方公布后更新。打开应用自动核对，签名校验通过才采用。",
   "years": {
     "2027": {
       "nodes": [
@@ -25,12 +25,12 @@
           "label": "网上报名",
           "official": true,
           "deadline": true,
-          "desc": "报名窗口（据转载通知核对，考试院官网原文未直读）：2027 年 1 月 8 日 9:00 至 1 月 13 日 17:00，仅约 6 天，逾期视为自动放弃报考资格。入口为江西教育考试智慧服务平台（首次登录需注册）→「专升本管理系统」，上传照片、填个人信息，资格审核与报名同步。报名费不在此时缴，志愿填报期间统一缴 130 元/人。",
+          "desc": "报名窗口（据江西省教育考试院官网通知，2026-12-24 发布）：2027 年 1 月 8 日 9:00 至 1 月 13 日 17:00，仅约 6 天，逾期视为自动放弃报考资格。入口为江西教育考试智慧服务平台（首次登录需注册）→「专升本管理系统」，上传照片、填个人信息，资格审核与报名同步。报名费不在此时缴，志愿填报期间统一缴 130 元/人。",
           "url": "https://home.jxeea.cn/",
           "urlLabel": "江西教育考试智慧服务平台",
-          "sourceUrl": "https://zjc.jxit.edu.cn/info/1230/29117.htm",
-          "sourceLabel": "江西科技学院转载的考试院通知（官网原文未直读）",
-          "sourceKind": "repost"
+          "sourceUrl": "https://www.jxeea.cn/jxsjyksy/tzgg14/content/content_2136365535746818048.html",
+          "sourceLabel": "江西省教育考试院官网通知（2026-12-24发布）",
+          "sourceKind": "official"
         },
         {
           "id": "volunteer",
@@ -39,12 +39,12 @@
           "label": "志愿填报与缴费",
           "official": false,
           "deadline": true,
-          "desc": "据转载通知：2027 年 3 月集中填报志愿期间在「专升本管理系统」填报志愿并缴纳报名费 130 元/人（缴后不退），具体起止时间另行通知，此处时段为预估，错过一般不补报。",
+          "desc": "据江西省教育考试院官网通知（2026-12-24 发布）：2027 年 3 月集中填报志愿期间在「专升本管理系统」填报志愿并缴纳报名费 130 元/人（缴后不退），具体起止时间另行通知，此处时段为预估，错过一般不补报。",
           "url": "https://home.jxeea.cn/",
           "urlLabel": "江西教育考试智慧服务平台",
-          "sourceUrl": "https://zjc.jxit.edu.cn/info/1230/29117.htm",
-          "sourceLabel": "江西科技学院转载的考试院通知（官网原文未直读）",
-          "sourceKind": "repost"
+          "sourceUrl": "https://www.jxeea.cn/jxsjyksy/tzgg14/content/content_2136365535746818048.html",
+          "sourceLabel": "江西省教育考试院官网通知（2026-12-24发布）",
+          "sourceKind": "official"
         },
         {
           "id": "ticket",
@@ -114,12 +114,12 @@
           "label": "网上报名",
           "official": false,
           "deadline": true,
-          "desc": "预估窗口：按 2027 年报名窗口（据转载通知核对）（1 月 8 日 9:00 至 13 日 17:00，仅约 6 天）同日推算，2028 年官方尚未公布，逾期一般视为放弃。入口预计为江西教育考试智慧服务平台（首次登录需注册）→「专升本管理系统」，提前备好照片与信息，资格审核与报名同步。报名费不在报名时缴，志愿填报期间缴 130 元/人。",
+          "desc": "预估窗口：据 2027 年官网通知报名窗口（1 月 8 日 9:00 至 13 日 17:00，仅约 6 天）同日推算，2028 年官方尚未公布，逾期一般视为放弃。入口预计为江西教育考试智慧服务平台（首次登录需注册）→「专升本管理系统」，提前备好照片与信息，资格审核与报名同步。报名费不在报名时缴，志愿填报期间缴 130 元/人。",
           "url": "https://home.jxeea.cn/",
           "urlLabel": "江西教育考试智慧服务平台",
-          "sourceUrl": "https://zjc.jxit.edu.cn/info/1230/29117.htm",
-          "sourceLabel": "江西科技学院转载的考试院通知（官网原文未直读）",
-          "sourceKind": "repost"
+          "sourceUrl": "https://www.jxeea.cn/jxsjyksy/tzgg14/content/content_2136365535746818048.html",
+          "sourceLabel": "江西省教育考试院官网通知（2026-12-24发布）",
+          "sourceKind": "official"
         },
         {
           "id": "volunteer",
@@ -128,12 +128,12 @@
           "label": "志愿填报与缴费",
           "official": false,
           "deadline": true,
-          "desc": "预估时段：按 2027 年节奏（据转载通知）（3 月集中填报志愿期间填报并缴纳报名费 130 元/人，缴后不退）推算为考前，2028 年官方尚未公布，具体时间、批次与入口以官方通知为准，错过一般不补报。",
+          "desc": "预估时段：据 2027 年官网通知节奏（3 月集中填报志愿期间填报并缴纳报名费 130 元/人，缴后不退）推算为考前，2028 年官方尚未公布，具体时间、批次与入口以官方通知为准，错过一般不补报。",
           "url": "https://home.jxeea.cn/",
           "urlLabel": "江西教育考试智慧服务平台",
-          "sourceUrl": "https://zjc.jxit.edu.cn/info/1230/29117.htm",
-          "sourceLabel": "江西科技学院转载的考试院通知（官网原文未直读）",
-          "sourceKind": "repost"
+          "sourceUrl": "https://www.jxeea.cn/jxsjyksy/tzgg14/content/content_2136365535746818048.html",
+          "sourceLabel": "江西省教育考试院官网通知（2026-12-24发布）",
+          "sourceKind": "official"
         },
         {
           "id": "ticket",
@@ -203,12 +203,12 @@
           "label": "网上报名",
           "official": false,
           "deadline": true,
-          "desc": "预估窗口：按 2027 年报名窗口（据转载通知核对）（1 月 8 日 9:00 至 13 日 17:00，仅约 6 天）同日推算，2029 年官方尚未公布，逾期一般视为放弃。入口预计为江西教育考试智慧服务平台（首次登录需注册）→「专升本管理系统」，提前备好照片与信息，资格审核与报名同步。报名费不在报名时缴，志愿填报期间缴 130 元/人。",
+          "desc": "预估窗口：据 2027 年官网通知报名窗口（1 月 8 日 9:00 至 13 日 17:00，仅约 6 天）同日推算，2029 年官方尚未公布，逾期一般视为放弃。入口预计为江西教育考试智慧服务平台（首次登录需注册）→「专升本管理系统」，提前备好照片与信息，资格审核与报名同步。报名费不在报名时缴，志愿填报期间缴 130 元/人。",
           "url": "https://home.jxeea.cn/",
           "urlLabel": "江西教育考试智慧服务平台",
-          "sourceUrl": "https://zjc.jxit.edu.cn/info/1230/29117.htm",
-          "sourceLabel": "江西科技学院转载的考试院通知（官网原文未直读）",
-          "sourceKind": "repost"
+          "sourceUrl": "https://www.jxeea.cn/jxsjyksy/tzgg14/content/content_2136365535746818048.html",
+          "sourceLabel": "江西省教育考试院官网通知（2026-12-24发布）",
+          "sourceKind": "official"
         },
         {
           "id": "volunteer",
@@ -217,12 +217,12 @@
           "label": "志愿填报与缴费",
           "official": false,
           "deadline": true,
-          "desc": "预估时段：按 2027 年节奏（据转载通知）（3 月集中填报志愿期间填报并缴纳报名费 130 元/人，缴后不退）推算为考前，2029 年官方尚未公布，具体时间、批次与入口以官方通知为准，错过一般不补报。",
+          "desc": "预估时段：据 2027 年官网通知节奏（3 月集中填报志愿期间填报并缴纳报名费 130 元/人，缴后不退）推算为考前，2029 年官方尚未公布，具体时间、批次与入口以官方通知为准，错过一般不补报。",
           "url": "https://home.jxeea.cn/",
           "urlLabel": "江西教育考试智慧服务平台",
-          "sourceUrl": "https://zjc.jxit.edu.cn/info/1230/29117.htm",
-          "sourceLabel": "江西科技学院转载的考试院通知（官网原文未直读）",
-          "sourceKind": "repost"
+          "sourceUrl": "https://www.jxeea.cn/jxsjyksy/tzgg14/content/content_2136365535746818048.html",
+          "sourceLabel": "江西省教育考试院官网通知（2026-12-24发布）",
+          "sourceKind": "official"
         },
         {
           "id": "ticket",
@@ -271,5 +271,5 @@
       ]
     }
   },
-  "signature": "MEQCIHJQsOa/qjEYa47HFYqrhm4z3122Juwe7Ll9tXI6m8utAiAl2eytcabgGKJEeNhG2opp8HhpLSZNI907Tz8qKm5rog=="
+  "signature": "MEUCIQDrCjzKe9SmiF/GFvdRj/YUYnPv1m+7lb8VrcjBjJ2r+gIgG43kNpYAFUHTjTPNdMnVQ9CsiHyuN/vcpoTmn4d2uLY="
 }

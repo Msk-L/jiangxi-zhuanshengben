@@ -7973,7 +7973,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 66, APP_VERSION_NAME="1.10.25";
+var APP_VERSION_CODE = 67, APP_VERSION_NAME="1.10.26";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -8179,7 +8179,7 @@ function nodeUrlOk(u){
   return typeof u==="string"&&/^https:\/\/(jyt\.jiangxi\.gov\.cn|www\.jxeea\.cn|home\.jxeea\.cn|jxeea\.cn)(\/|$)/.test(u);
 }
 function nodeSourceUrlOk(u){
-  return nodeUrlOk(u)||(typeof u==="string"&&/^https:\/\/(zjc\.jxit\.edu\.cn|www\.jxgdw\.com)(\/|$)/.test(u));
+  return nodeUrlOk(u)||(typeof u==="string"&&/^https:\/\/(www\.jxgdw\.com)(\/|$)/.test(u));
 }
 function validNodesData(d){
   if(!d||typeof d!=="object"||d.schema!==1||!d.years||typeof d.years!=="object") return false;
@@ -8198,7 +8198,7 @@ function validNodesData(d){
       if(typeof n.desc!=="string"||n.desc.length>600) return false;
       if(n.url&&!nodeUrlOk(n.url)) return false;
       if(n.sourceUrl&&!nodeSourceUrlOk(n.sourceUrl)) return false;
-      if(n.sourceKind&&n.sourceKind!=="repost"&&n.sourceKind!=="official") return false;
+      if(n.sourceKind&&n.sourceKind!=="official") return false;
     }
   }
   return true;
@@ -8303,7 +8303,7 @@ function checkOfficialNodes(){
       after.forEach(function(n){
         var b=before.filter(function(x){return x.id===n.id;})[0];
         if(!b||b.date!==n.date||b.end!==n.end||b.official!==!!n.official){
-          changes.push("· "+n.label+"："+n.date+(n.end&&n.end!==n.date?(" 至 "+n.end):"")+(n.official?"（官方窗口·转载核对）":"（预估）"));
+          changes.push("· "+n.label+"："+n.date+(n.end&&n.end!==n.date?(" 至 "+n.end):"")+(n.official?"（官方窗口）":"（预估）"));
         }
       });
       recordNodesCheck(changes.length?"ok-updated":"ok-unchanged",d.updatedAt||"");
@@ -8313,7 +8313,7 @@ function checkOfficialNodes(){
         appNotice("官方节点已更新",
           "打开应用自动核对官方节点发现变化，已更新倒计时、关键节点和提醒：\n"
           +changes.join("\n")
-          +"\n\n节点数据经签名校验；报名窗口据转载的考试院通知核对（官网原文未直读），标“预估”的仍是推算，不是官方日期。点首页铃铛可看完整列表与最近核对结果。");
+          +"\n\n节点数据经签名校验；2027 年报名窗口据江西省教育考试院官网通知（2026-12-24 发布）核对，标“预估”的仍是推算，不是官方日期。点首页铃铛可看完整列表与最近核对结果。");
       }
     });
   }).catch(function(){ nodesChecking=false;
@@ -9999,9 +9999,9 @@ function keyNodes(){
      desc:"江西省教育厅发布 "+y+" 年专升本实施方案后，核对科目、报名与考试安排（参考：2027 年实施方案 2026 年 12 月 22 日公布、报名通知 12 月 24 日公布）。",est:true,url:"https://jyt.jiangxi.gov.cn/",urlLabel:"江西省教育厅官网"},
     {id:"register",date:y+"-01-08",end:y+"-01-13",label:"网上报名",deadline:true,
      desc:y===2027
-       ?"报名窗口（据江西科技学院转载的江西省教育考试院通知核对，考试院官网原文未直读）：2027 年 1 月 8 日 9:00 至 1 月 13 日 17:00，仅约 6 天，逾期视为自动放弃报考资格。入口为江西教育考试智慧服务平台（首次登录需注册）→「专升本管理系统」，上传照片、填个人信息，资格审核与报名同步。报名费不在此时缴，志愿填报期间统一缴 130 元/人。"
-        :"预估窗口：按 2027 年报名窗口（据转载通知核对，1 月 8 日 9:00 至 13 日 17:00，仅约 6 天）同日推算，"+y+" 年官方尚未公布，逾期一般视为放弃。入口预计为江西教育考试智慧服务平台（首次登录需注册）→「专升本管理系统」，提前备好照片与信息，资格审核与报名同步。报名费不在报名时缴，志愿填报期间缴 130 元/人。",
-     est:y!==2027,official:y===2027,sourceKind:"repost",sourceUrl:"https://zjc.jxit.edu.cn/info/1230/29117.htm",sourceLabel:"江西科技学院转载的考试院通知（官网原文未直读）",url:"https://home.jxeea.cn/",urlLabel:"江西教育考试智慧服务平台"},
+       ?"报名窗口（据江西省教育考试院官网通知，2026-12-24 发布）：2027 年 1 月 8 日 9:00 至 1 月 13 日 17:00，仅约 6 天，逾期视为自动放弃报考资格。入口为江西教育考试智慧服务平台（首次登录需注册）→「专升本管理系统」，上传照片、填个人信息，资格审核与报名同步。报名费不在此时缴，志愿填报期间统一缴 130 元/人。"
+        :"预估窗口：据 2027 年官网通知报名窗口（1 月 8 日 9:00 至 13 日 17:00，仅约 6 天）同日推算，"+y+" 年官方尚未公布，逾期一般视为放弃。入口预计为江西教育考试智慧服务平台（首次登录需注册）→「专升本管理系统」，提前备好照片与信息，资格审核与报名同步。报名费不在报名时缴，志愿填报期间缴 130 元/人。",
+     est:y!==2027,official:y===2027,sourceKind:"official",sourceUrl:"https://www.jxeea.cn/jxsjyksy/tzgg14/content/content_2136365535746818048.html",sourceLabel:"江西省教育考试院官网通知（2026-12-24发布）",url:"https://home.jxeea.cn/",urlLabel:"江西教育考试智慧服务平台"},
     {id:"ticket",date:addDays(state.targetDate,-7),end:addDays(state.targetDate,-1),label:"准考证打印",
      desc:"预估考前一周左右开放打印，提前确认考点、考场与考试时间。",est:true},
     {id:"exam",date:state.targetDate,end:state.targetDate,label:"考试日",
@@ -10012,9 +10012,9 @@ function keyNodes(){
      url:"https://www.jxeea.cn/",urlLabel:"江西省教育考试院官网"},
     {id:"volunteer",date:addDays(state.targetDate,-25),end:addDays(state.targetDate,-10),label:"志愿填报与缴费",deadline:true,
      desc:y===2027
-       ?"据转载通知：2027 年 3 月集中填报志愿期间在「专升本管理系统」填报志愿并缴纳报名费 130 元/人（缴后不退），具体起止时间另行通知，此处时段为预估，错过一般不补报。"
-        :"预估时段：按 2027 年节奏（据转载通知，3 月集中填报志愿期间填报并缴纳报名费 130 元/人，缴后不退）推算为考前，"+y+" 年官方尚未公布，具体时间、批次与入口以官方通知为准，错过一般不补报。",
-     est:true,sourceKind:"repost",sourceUrl:"https://zjc.jxit.edu.cn/info/1230/29117.htm",sourceLabel:"江西科技学院转载的考试院通知（官网原文未直读）",url:"https://home.jxeea.cn/",urlLabel:"江西教育考试智慧服务平台"},
+       ?"据江西省教育考试院官网通知（2026-12-24 发布）：2027 年 3 月集中填报志愿期间在「专升本管理系统」填报志愿并缴纳报名费 130 元/人（缴后不退），具体起止时间另行通知，此处时段为预估，错过一般不补报。"
+        :"预估时段：据 2027 年官网通知节奏（3 月集中填报志愿期间填报并缴纳报名费 130 元/人，缴后不退）推算为考前，"+y+" 年官方尚未公布，具体时间、批次与入口以官方通知为准，错过一般不补报。",
+     est:true,sourceKind:"official",sourceUrl:"https://www.jxeea.cn/jxsjyksy/tzgg14/content/content_2136365535746818048.html",sourceLabel:"江西省教育考试院官网通知（2026-12-24发布）",url:"https://home.jxeea.cn/",urlLabel:"江西教育考试智慧服务平台"},
     {id:"admit",date:addDays(state.targetDate,45),end:addDays(state.targetDate,75),label:"录取与报到关注",
      desc:"预估志愿填报后关注录取结果、录取通知书与报到安排。",est:true,
      url:"https://www.jxeea.cn/",urlLabel:"江西省教育考试院官网"}
@@ -10058,7 +10058,7 @@ function nodeStatus(n){
 function nodeDateLabel(n){
   var p=n.date.split("-"),label=Number(p[0])+" 年 "+Number(p[1])+" 月 "+Number(p[2])+" 日";
   if(n.end!==n.date){ var e=n.end.split("-"); label+=" 起（"+(n.est?"预估时段至 ":"时段至 ")+Number(e[1])+" 月 "+Number(e[2])+" 日）"; }
-  return label+(n.custom?" · 已按官方通知手动修改":n.est?" · 预估":n.official?(n.sourceKind==="repost"?" · 官方窗口（转载核对）":" · 官方"):"");
+  return label+(n.custom?" · 已按官方通知手动修改":n.est?" · 预估":n.official?" · 官方窗口":"");
 }
 /* ---------- 系统通知提醒（安卓原生闹钟+通知；网页版打开时提醒） ---------- */
 function notifyBridge(){ return (window.AndroidBridge&&AndroidBridge.scheduleReminders)?AndroidBridge:null; }
@@ -10143,7 +10143,7 @@ function keyNodesHtml(nodes){
     : "本年度关键节点已全部过去或已标记完成。";
   return '<h2 style="margin-top:0">关键节点提醒</h2>'
     +'<p class="small" style="line-height:1.7">'+head+'</p>'
-    +'<p class="dim small" style="line-height:1.7">2027 年报名窗口（1 月 8 日 9:00–13 日 17:00）据江西科技学院招生就业处转载的江西省教育考试院通知核对，考试院官网原文未直读到，来源按钮可打开转载原文；其余年份与志愿、准考证等时段为按 2027 年节奏推算的预估提醒，不是官方日期。报名费 130 元/人在志愿填报期间缴纳。打开应用会自动核对节点数据（签名校验），有变化会更新并弹窗；无网时用本地节点。请以江西省教育厅、江西省教育考试院官方通知为准。30 天内未处理的节点会计入首页铃铛角标。</p>'
+    +'<p class="dim small" style="line-height:1.7">2027 年报名窗口（1 月 8 日 9:00–13 日 17:00）据江西省教育考试院官网通知（2026-12-24 发布）核对，来源按钮可打开官网原文；其余年份与志愿、准考证等时段为据 2027 年官网通知同日推算的预估提醒，不是官方日期。报名费 130 元/人在志愿填报期间缴纳。打开应用会自动核对节点数据（签名校验），有变化会更新并弹窗；无网时用本地节点。请以江西省教育厅、江西省教育考试院官方通知为准。30 天内未处理的节点会计入首页铃铛角标。</p>'
     +nodesCheckStatusHtml()
     +notifyHtml()
     +nodes.map(function(n){
@@ -10357,11 +10357,11 @@ var SOURCE_CATALOG={
   countdownManual:{source:"手动设置的考试日期"},
   countdownEstimate:{source:"按往年 3 月底前考试节奏推算的预估日期"},
   "node-plan":{source:"江西省教育厅实施方案（公布后核对）",basis:LABEL_DATE,valid:VALID_ESTIMATE},
-  "node-register":{source:"2027 年报名通知据江西科技学院招生就业处转载的江西省教育考试院通知核对（落款 2026-12-24：1 月 8 日 9:00–13 日 17:00，入口江西教育考试智慧服务平台；考试院官网原文未直读）；2028 年起为同日推算预估，官方公布后更新",basis:"2026-12-24",valid:VALID_ESTIMATE},
+  "node-register":{source:"2027 年报名通知据江西省教育考试院官网通知核对（2026-12-24 发布：1 月 8 日 9:00–13 日 17:00，入口江西教育考试智慧服务平台）；2028 年起为据 2027 年官网通知同日推算预估，官方公布后更新",basis:"2026-12-24",valid:VALID_ESTIMATE},
   "node-ticket":{source:"往年考前节奏推算",basis:LABEL_DATE,valid:VALID_ESTIMATE},
   "node-exam":{source:"考试日期（见倒计时状态）",basis:LABEL_DATE,valid:VALID_ESTIMATE},
   "node-result":{source:"往年考后节奏推算",basis:LABEL_DATE,valid:VALID_ESTIMATE},
-  "node-volunteer":{source:"2027 年报名通知据江西科技学院转载的江西省教育考试院通知核对（落款 2026-12-24：3 月集中填报志愿期间缴报名费 130 元/人，具体时段另行通知；考试院官网原文未直读）；此处时段为预估，官方公布后更新",basis:"2026-12-24",valid:VALID_ESTIMATE},
+  "node-volunteer":{source:"2027 年报名通知据江西省教育考试院官网通知核对（2026-12-24 发布：3 月集中填报志愿期间缴报名费 130 元/人，具体时段另行通知）；此处时段为预估，官方公布后更新",basis:"2026-12-24",valid:VALID_ESTIMATE},
   "node-admit":{source:"往年录取节奏推算",basis:LABEL_DATE,valid:VALID_ESTIMATE},
   "node-default":{source:"往年节奏推算",basis:LABEL_DATE,valid:VALID_ESTIMATE}
 };
@@ -10412,7 +10412,7 @@ function renderKeyNodeMeta(){
     var entry=SOURCE_CATALOG["node-"+b.getAttribute("data-node-toggle")]
       ||SOURCE_CATALOG["node-default"];
     if(b.getAttribute("data-node-toggle")==="register"&&examYear()===2027)
-      entry=Object.assign({},entry,{valid:{label:"有效（2027 年报名窗口，据转载通知核对）",color:"#fbbf24"}});
+      entry=Object.assign({},entry,{valid:{label:"有效（2027 年报名窗口，官网通知核对）",color:"#34d399"}});
     addMeta(row,entry);
   });
 }
