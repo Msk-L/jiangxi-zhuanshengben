@@ -1,6 +1,6 @@
 {
-  "versionCode": 66,
-  "versionName": "1.10.25",
+  "versionCode": 67,
+  "versionName": "1.10.26",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
   "mirrors": [
     "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
@@ -8,8 +8,8 @@
     "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk"
   ],
   "size": 1189289,
-  "sha256": "502f73844571ebf20bd09cb3cd0a95ec5cd632ea4a673a5740bf1a9892915cb1",
-  "notes": "背单词例句选前隐藏，选完或看答案后显示",
+  "sha256": "a8a93dfb534286b6a3cdc7a2031c0adb076215e17924134a7fc89db9484a5470",
+  "notes": "2027报名来源标注升级为江西省教育考试院官网原文（2026-12-24发布），节点与日期不变",
   "signerSha256": "40bd6d8583418d218707979fc5c22fb431161e652db6fbb9c0d6b058a630cf2f",
-  "signature": "MEQCID/GBCXx6Y10DCarj1G8G0qp5MObKQsfByK136Gobqy0AiBb2fhflHARs6suLdlVdmvRCEH5JT/YoNprraEl14cp6Q=="
+  "signature": "MEQCIA0VymMeTLvx8j74Mayi9G9ErmTuO0YpTVNJ/zP6Wl4OAiAqnILn7RnfqAOHEXkpk0ghssh+2RthEeOHmyYDTTvZtQ=="
 }
