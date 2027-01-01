@@ -962,6 +962,57 @@ main{padding-bottom:calc(128px + env(safe-area-inset-bottom))}
 .src-details{margin-top:10px;font-size:12.5px;color:#667085;line-height:1.65}
 .src-details summary{cursor:pointer;font-size:11.5px;color:#98A2B3;list-style:none}
 .src-details summary::-webkit-details-marker{display:none}
+
+/* 1.10.36 Xme逐屏清单：严重5项+层次优化 */
+:root{--radius-card:20px;--radius-btn:14px;--dim:#52607A;--p-sub:#52607A}
+.p-head .eyebrow,.tl-labels,.stats3 span,.src-line,.src-details summary,#bottom-nav button{font-size:12px}
+.card,.fold,.vocab-card,.next-node,.star-banner{border-radius:var(--radius-card)}
+.btn,.opt,.vocab-opt,.subj-act{border-radius:var(--radius-btn)}
+.p-head,.bento,.sec,.quick,.week,.wrong-hero,.pick-grid,.fixed3,.auth-wrap,.subj{animation-duration:.18s!important;animation-delay:0s!important}
+.bar{background:color-mix(in srgb,#2563EB 15%,#fff)!important}
+:root[data-theme=dark] .bar{background:color-mix(in srgb,#7FB0FF 20%,#171C26)!important}
+.card.count .track{background:rgba(255,255,255,.16)}
+.timeline i{width:9px;height:9px}
+.tl-labels{display:grid;grid-template-columns:repeat(4,1fr);text-align:center}
+.tl-labels span:first-child{text-align:left}.tl-labels span:last-child{text-align:right}
+.card.count .lbl{font-size:12px;color:#AFC0DE!important}
+.clock{font-variant-numeric:tabular-nums;opacity:.85}
+.vocab-hero,.review-banner{background:var(--p-card)!important;color:var(--p-ink)!important;border:1px solid var(--p-line)!important;box-shadow:inset 0 1px 0 #fff,0 12px 28px -18px rgba(20,24,31,.28)!important;padding:20px;margin-top:14px;border-radius:22px}
+:root[data-theme=dark] .vocab-hero,:root[data-theme=dark] .review-banner{background:#171C26!important;color:#F2F4F7!important;border-color:rgba(255,255,255,.12)!important}
+.vocab-hero h3{color:var(--p-ink)} .vocab-hero .vh-sub{color:var(--p-sub);font-size:12.5px}
+.vocab-hero .vh-ic{background:#EFF4FF;border-color:#D3E0FD}.vocab-hero .vh-ic svg{stroke:#2563EB}
+.vocab-hero .vh-badge{background:#EFF4FF;color:#1D4ED8;box-shadow:none}
+.vocab-hero .vh-stat{background:#F8FAFC;border-color:#E4E7EC;backdrop-filter:none}
+:root[data-theme=dark] .vocab-hero .vh-stat{background:#1E2532;border-color:rgba(255,255,255,.12)}
+.vocab-hero .vh-stat span{color:var(--p-sub);font-size:12px}
+.vocab-hero .vh-bar{background:color-mix(in srgb,#2563EB 15%,#fff)}
+.vocab-hero .vh-bar i{background:#2563EB;box-shadow:none}
+.vocab-hero .vh-row{flex-direction:column;align-items:stretch;gap:12px}
+.vocab-hero .vh-task{flex:none;width:100%;color:var(--p-sub);font-size:13px}
+.vocab-hero .vh-task b{color:var(--p-ink)}
+.vocab-hero .vh-btns{display:grid;grid-template-columns:1fr 1fr;width:100%}
+.vocab-hero .vh-go{background:#2563EB;color:#fff;box-shadow:none}
+.vocab-hero .vh-review{background:#FFFAEB;color:#B54708;border:1px solid #FEDF89;box-shadow:none}
+.review-banner h2{color:var(--p-ink)} .review-banner .rb-sub{color:var(--p-sub)}
+.rb-go{background:#2563EB!important;color:#fff!important;border-radius:14px;box-shadow:none!important}
+.phon-capsule{background:#EFF4FF;border:1px solid #B9CFFB;border-radius:999px;padding:7px 15px 7px 13px;font-size:15px;color:#1D3A8A;font-weight:650;font-family:"Segoe UI","Noto Sans",system-ui,sans-serif;letter-spacing:.01em}
+:root[data-theme=dark] .phon-capsule{background:#1D2A45;border-color:rgba(127,176,255,.4);color:#DCE5F5}
+.vocab-head{align-items:center}
+.vocab-say.speak{border-radius:50%;width:46px;height:46px}
+.vocab-say.inline{border-radius:50%}
+.src-details summary{font-size:12.5px;color:#344054;font-weight:650;display:flex;align-items:center;gap:6px;min-height:32px}
+.src-details summary::after{content:"›";display:inline-block;transition:transform .18s;font-size:16px}
+.src-details[open] summary::after{transform:rotate(90deg)}
+:root[data-theme=dark] .src-details summary{color:#DCE5F5}
+.subj-act{background:#EFF4FF;color:#1D4ED8}
+.subj-act:not(.primary){background:#F8FAFC;color:#344054;border:1px solid #E4E7EC}
+:root[data-theme=dark] .subj-act:not(.primary){background:#1E2532;color:#DCE5F5;border-color:rgba(255,255,255,.12)}
+.chip.hot{color:#93370D}
+.stats3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.star-banner{box-shadow:none!important}
+h1{font-size:25px;line-height:1.2}
+.vocab-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
+.vocab-actions .btn{width:100%}
 </style>
 </head>
 <body>
@@ -6278,7 +6329,7 @@ function renderHome(){
   html += '<div class="bento">'
     + '<div class="card count span2"><div class="lbl">距离 '+examYear()+' 江西专升本考试（'+statusText+'）</div>'
     + '<div class="days"><span class="num" id="cd-days">'+r.days+'</span><span class="unit">天</span></div>'
-    + '<p class="date meta">目标日 '+targetParts[0]+'-'+targetParts[1]+'-'+targetParts[2]+'（'+statusText+'，以官方公布为准） · <span class="clock" id="cd-hms">'+pad(r.hours)+':'+pad(r.minutes)+':'+pad(r.seconds)+'</span></p>'
+    + '<p class="date meta">目标日 '+targetParts[0]+'-'+targetParts[1]+'-'+targetParts[2]+'（'+statusText+'，以官方公布为准） · <span class="clock" id="cd-hms">'+pad(r.hours)+':'+pad(r.minutes)+'</span></p>'
     + '<div class="track"><i style="width:'+trackPct+'%"></i></div>'
     + '<div class="timeline"><i class="done"></i><em></em><i></i><em></em><i></i><em></em><i></i></div><div class="tl-labels"><span>报名</span><span>志愿填报</span><span>缴费 130 元</span><span>考试</span></div>'
     + '</div>'
@@ -6329,7 +6380,7 @@ function renderHome(){
   html += '<section class="card"><h2>离线版说明</h2><p class="dim small" style="line-height:1.7">这个文件不加载任何网络资源，断网、飞行模式都能用。账号和进度只存在本机，删掉应用或清理数据会丢失，请定期在「我的」里导出备份。</p>'
     + '<p class="row"><button class="btn" id="reset">恢复为导出时的快照</button></p></section>';
   app.innerHTML = html;
-  timer = setInterval(function(){ var rr=remaining(); var d=document.getElementById("cd-days"); var h=document.getElementById("cd-hms"); if(d)d.textContent=rr.days; if(h)h.textContent=pad(rr.hours)+":"+pad(rr.minutes)+":"+pad(rr.seconds); },1000);
+  timer = setInterval(function(){ var rr=remaining(); var d=document.getElementById("cd-days"); var h=document.getElementById("cd-hms"); if(d)d.textContent=rr.days; if(h)h.textContent=pad(rr.hours)+":"+pad(rr.minutes); },1000);
   bindYearPicker();
   document.getElementById("avatar-mine").onclick=function(){ var t=document.getElementById("theme-toggle"); if(t)t.click(); };
   var hb=document.getElementById("home-backup");
@@ -6433,8 +6484,14 @@ function renderQuizHome(){
       + '<button type="button" class="subj-act primary" data-quiz-subject="'+s.key+'" aria-label="'+esc(s.name)+'刷题">'+uiIcon('play')+'开始刷题</button>'
       + '</span></div>';
   });
-  html += '</div>';
+  html += '</div><div class="sec"><h3>其他练习</h3></div><div class="card quick">'
+    + '<button type="button" class="q-row" id="quiz-wrong"><span class="q-tx"><b>错题本</b><span>集中重练做错的题</span></span><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>'
+    + '<button type="button" class="q-row" id="quiz-mock"><span class="q-tx"><b>模拟考试</b><span>按题型分值整卷练习</span></span><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>'
+    + '<button type="button" class="q-row" id="quiz-points"><span class="q-tx"><b>必背知识点</b><span>逐条背诵与默写复习</span></span><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></div>';
   app.innerHTML = html;
+  document.getElementById("quiz-wrong").onclick=function(){view={name:"wrong",showMastered:false,revealed:{}};render();};
+  document.getElementById("quiz-mock").onclick=function(){view={name:"mockSetup"};render();};
+  document.getElementById("quiz-points").onclick=function(){view={name:"points",key:"zhengzhi",query:"",onlyUn:false};render();};
   app.querySelectorAll("[data-quiz-subject]").forEach(function(b){ b.onclick=function(){
     view={name:"subject",key:b.getAttribute("data-quiz-subject"),mode:"random",count:10};
     render();
@@ -8177,7 +8234,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 76, APP_VERSION_NAME="1.10.35";
+var APP_VERSION_CODE = 77, APP_VERSION_NAME="1.10.36";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -9429,10 +9486,9 @@ function renderVocab(){
     +'</p></div>'
     +(agg.due?'<button type="button" class="rb-go" id="review-go">开始复习 '+Math.min(20,agg.due)+' 词 →</button>':'')
     +'</div></section>'
-    +'<section class="card"><h2>《专升本英语 你还在背单词吗》</h2><p class="dim small" style="line-height:1.7">原书完整导入（未取得授权确认，仅供个人学习，不得抽取再分发）：Unit 1-10 词以群记 + Unit 11-12 词以序记，共 '+bst.total+' 词，按原书顺序。已学 '+bst.learned+' · 今日待复习 '+bst.due+' · 未学 '+bst.fresh+'</p>'
+    +'<section class="card"><h2>《专升本英语 你还在背单词吗》</h2><p class="dim small" style="line-height:1.7">共 '+bst.total+' 词 · 已学 '+bst.learned+' · 今日待复习 '+bst.due+' · 未学 '+bst.fresh+'</p><details class="src-details"><summary>来源说明</summary><p style="margin:6px 0 0">原书完整导入（未取得授权确认，仅供个人学习，不得抽取再分发）：Unit 1-10 词以群记 + Unit 11-12 词以序记，按原书顺序。</p></details>'
     +'<div class="bar"><i style="width:'+(bst.total?Math.round(bst.learned/bst.total*100):0)+'%"></i></div>'
-    +'<p class="row" style="margin-top:14px">'
-    +(bst.due?'<button class="btn btn-review" data-review="builtin-zsb">今日复习 '+bst.due+' 词</button>':"")
+    +'<p class="vocab-actions">'
     +'<button class="btn btn-p" data-study="builtin-zsb">背新词</button><button class="btn" data-choice="builtin-zsb">选义自测</button><button class="btn" data-spell="builtin-zsb">拼写自测（已背）</button><button class="btn" data-list="builtin-zsb">词表</button></p></section>';
   html+='<section class="card"><h2>导入我的单词书</h2>'
     +'<p class="dim small" style="line-height:1.7">支持 txt / csv 文件或直接粘贴文本，每行一个词：<br>act, 行动；表演<br>abandon\t放弃<br>ability | 能力<br>逗号、制表符、竖线、冒号、空格分隔均可，自动去重。单词书只存在本机当前账号下，随备份一起导出。</p>'
@@ -10551,10 +10607,10 @@ function validity(){
   if(todayStr()>state.targetDate)
     return {label:"已过期（"+examYear()+" 年考试日已过）",color:"#fb7185"};
   if(examYear()===2027)
-    return {label:"有效（2027 年考试说明）",color:"#34d399"};
-  return {label:"参考（待 "+examYear()+" 年说明公布，可能过期）",color:"#fbbf24"};
+    return {label:"有效（2027 年考试说明）",color:"#067647"};
+  return {label:"参考（待 "+examYear()+" 年说明公布，可能过期）",color:"#B54708"};
 }
-var VALID_ESTIMATE={label:"预估提醒，官方公布后更新",color:"#fbbf24"};
+var VALID_ESTIMATE={label:"预估提醒，官方公布后更新",color:"#B54708"};
 var SOURCE_CATALOG={
   syllabus:{source:"《江西省2027年专升本考试各科目考试说明》整理",basis:BASIS_DATE},
   quiz:{source:"自编练习题（非官方真题），按2027年考试说明范围与题型",basis:BASIS_DATE},
@@ -10562,7 +10618,7 @@ var SOURCE_CATALOG={
   subjective:{source:"自编主观题与参考答案（非官方真题），按2027年考试说明题型",basis:BASIS_DATE},
   mockSetup:{source:"组卷结构按2027年实施方案与考试说明（合卷300分/专业150分），题目为自编练习非真题",basis:BASIS_DATE},
   vocab:{source:"《专升本英语 你还在背单词吗》原书完整导入（OCR，个别释义/音标可能有误）；未取得授权确认，仅供个人学习，不得抽取再分发",
-    basis:"2026-12-24",valid:{label:"有效（原书词表）",color:"#34d399"}},
+    basis:"2026-12-24",valid:{label:"有效（原书词表）",color:"#067647"}},
   countdownOfficial:{source:"官方公布的考试日期"},
   countdownManual:{source:"手动设置的考试日期"},
   countdownEstimate:{source:"按往年 3 月底前考试节奏推算的预估日期"},
@@ -10592,7 +10648,8 @@ function addMeta(el,entry){
   if(!el||el.querySelector(":scope > .info-meta")) return;
   var div=document.createElement("div");
   div.innerHTML=metaHtml(entry);
-  el.appendChild(div.firstChild);
+  var det=el.querySelector(":scope > details.src-details");
+  (det||el).appendChild(div.firstChild);
 }
 /* 规则表：views 命中时，对 selector 选中的元素按 mode 标注。
    mode: first=只标第一个，each=逐个标，outline=考试范围小节逐段标。 */
@@ -10611,7 +10668,7 @@ function renderCountdownMeta(){
     :state.status==="manual"?"countdownManual":"countdownEstimate";
   var e=Object.assign({},SOURCE_CATALOG[entry],{basis:state.targetDate});
   if(state.status==="official"&&todayStr()<=state.targetDate)
-    e.valid={label:"有效（官方日期）",color:"#34d399"};
+    e.valid={label:"有效（官方日期）",color:"#067647"};
   addMeta(app.querySelector(".card.count"),e);
 }
 function renderKeyNodeMeta(){
@@ -10622,7 +10679,7 @@ function renderKeyNodeMeta(){
     var entry=SOURCE_CATALOG["node-"+b.getAttribute("data-node-toggle")]
       ||SOURCE_CATALOG["node-default"];
     if(b.getAttribute("data-node-toggle")==="register"&&examYear()===2027)
-      entry=Object.assign({},entry,{valid:{label:"有效（2027 年报名窗口，官网通知核对）",color:"#34d399"}});
+      entry=Object.assign({},entry,{valid:{label:"有效（2027 年报名窗口，官网通知核对）",color:"#067647"}});
     addMeta(row,entry);
   });
 }
