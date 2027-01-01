@@ -1,6 +1,6 @@
 {
-  "versionCode": 78,
-  "versionName": "1.10.37",
+  "versionCode": 79,
+  "versionName": "1.10.38",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
   "mirrors": [
     "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
@@ -8,8 +8,8 @@
     "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk"
   ],
   "size": 1197481,
-  "sha256": "563cf29a77f1dcbaa1e04b0291637a848f24154f1067f925c0b2b0808937ef04",
-  "notes": "Xme复测五项：必背单箭头、错题空状态、单词单主按钮、Star降亮、深色小字对比",
+  "sha256": "c73f4ed93fff72adcb45b46180c4ae3797994751fa2876482f0678f993fa0f33",
+  "notes": "Xme剩余三项：刷题错题入口空状态、背新词0/20去重、深色小字对比",
   "signerSha256": "40bd6d8583418d218707979fc5c22fb431161e652db6fbb9c0d6b058a630cf2f",
-  "signature": "MEYCIQCRtTpC40WhF7W6otxUzD+vfZq1XpBVD/IzEKk4XIaHqAIhANNyGOdwwSvakfk6V9DSXBelRztRxOp+5pDxSZtWboG0"
+  "signature": "MEYCIQCNabPQMCR7qrTW1if7m3SNmCjrw7x1f8KKUng0gXOf8wIhALkLGU1TKF1dMVQldOMry7tnnuHaO6zIlJrNTnNbMiQv"
 }
