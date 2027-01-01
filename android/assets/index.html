@@ -8056,7 +8056,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 73, APP_VERSION_NAME="1.10.32";
+var APP_VERSION_CODE = 74, APP_VERSION_NAME="1.10.33";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -9076,11 +9076,15 @@ function renderHomeExtras(){
       +'<div class="task-row"><div class="t"><b>必背 '+p.todayP+' / '+p.dailyPoints+'</b><span>填空全对或默写正确计入'+(dueN?' · 今日待复习 '+dueN+' 条':'')+'</span><div class="bar"><i style="width:'+pPct+'%"></i></div></div>'
       +'<button type="button" class="btn btn-soft" id="today-go-points">去背必背</button></div>'
       +(personalPlanTodayText()?'<p class="dim small" id="today-personal-plan" style="line-height:1.7;margin:10px 0 0">'+esc(personalPlanTodayText())+'</p>':'');
-    var headEl=app.querySelector(".p-head");
-    if(headEl&&headEl.nextSibling) app.insertBefore(tc,headEl.nextSibling); else app.appendChild(tc);
+    var countBento=app.querySelector(".bento");
+    if(countBento&&countBento.nextSibling) app.insertBefore(tc,countBento.nextSibling);
+    else if(countBento) app.appendChild(tc);
+    else app.appendChild(tc);
     var miniBelow=app.querySelector(".home-mini-below");
     if(miniBelow){ miniBelow.style.display=""; miniBelow.style.marginTop="14px";
-      if(tc.nextSibling) app.insertBefore(miniBelow,tc.nextSibling); }
+      var secs=app.querySelectorAll(".sec"); var weekSec=null;
+      secs.forEach(function(x){ if(x.textContent.indexOf("本周学习")>=0) weekSec=x; });
+      if(weekSec) app.insertBefore(miniBelow,weekSec); }
     document.getElementById("today-go-quiz").onclick=function(){
       var key=state.professional||"zhengzhi";
       view={name:"quiz",key:key,mode:"random",count:10,questions:pick(key,"random",10),answers:{},current:0,started:Date.now()};
@@ -9091,8 +9095,8 @@ function renderHomeExtras(){
     try{var nn=(window.__zsbSession&&__zsbSession.keyNodes?__zsbSession.keyNodes():[]).filter(function(n){return n.st&&(n.st.state==="open"||n.st.state==="soon"||n.st.state==="future");})[0];
       if(nn){var nd=document.createElement("button");nd.type="button";nd.className="next-node";nd.id="next-node-card";
       nd.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" class="nn-ic"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="nn-tx"><b>下一个节点 · '+esc(nn.label)+(nn.st.state==="open"?" · 时段已开始":" · 还有 "+nn.st.daysTo+" 天")+'</b><span>日期以江西省教育考试院官方通知为准，临近时铃铛提醒</span><span data-nodes-check-status style="display:block;margin-top:2px">'+esc(window.__zsbNodesCheckText?window.__zsbNodesCheckText():'最近核对：尚未核对')+'</span></span>';
-      var anchor=app.querySelector(".home-mini-below")||tc;
-      if(anchor&&anchor.nextSibling) app.insertBefore(nd,anchor.nextSibling); else app.appendChild(nd);
+      var head2=app.querySelector(".p-head");
+      if(head2&&head2.nextSibling) app.insertBefore(nd,head2.nextSibling); else app.insertBefore(nd,tc);
       nd.onclick=function(){if(window.__zsbSession&&__zsbSession.openKeyNodes)__zsbSession.openKeyNodes();};}}catch(e){}
   }
   var quick=app.querySelector(".card.quick");
