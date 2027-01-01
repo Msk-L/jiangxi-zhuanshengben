@@ -1026,6 +1026,13 @@ h1{font-size:25px;line-height:1.2}
 :root[data-theme=dark] .chip{color:#D7E1F2}
 :root[data-theme=dark] .chip.hot{color:#FCD34D}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--dim:#CBD6EA;--p-sub:#CBD6EA}}
+/* 1.10.38 Xme剩余：错题入口空状态/0/20去重/深色小字对比 */
+.q-row.is-empty{cursor:default;opacity:.72}
+.q-row.is-empty:hover{transform:none}
+.qmeta{color:var(--p-sub)}
+:root[data-theme=dark] .qmeta,:root[data-theme=dark] .vocab-prompt{color:#D7E1F2!important}
+:root[data-theme=dark] .chip.acc{color:#BFDBFE!important;background:rgba(127,176,255,.22)!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .qmeta,:root:not([data-theme=light]) .vocab-prompt{color:#D7E1F2!important}:root:not([data-theme=light]) .chip.acc{color:#BFDBFE!important;background:rgba(127,176,255,.22)!important}}
 </style>
 </head>
 <body>
@@ -6497,12 +6504,15 @@ function renderQuizHome(){
       + '<button type="button" class="subj-act primary" data-quiz-subject="'+s.key+'" aria-label="'+esc(s.name)+'刷题">'+uiIcon('play')+'开始刷题</button>'
       + '</span></div>';
   });
+  var totalWrong = wrongItems(false).length;
   html += '</div><div class="sec"><h3>其他练习</h3></div><div class="card quick">'
-    + '<button type="button" class="q-row" id="quiz-wrong"><span class="q-tx"><b>错题本</b><span>集中重练做错的题</span></span><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>'
+    + (totalWrong
+      ? '<button type="button" class="q-row" id="quiz-wrong"><span class="q-tx"><b>错题本</b><span>集中重练做错的题 · 待刷 '+totalWrong+' 道</span></span><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>'
+      : '<button type="button" class="q-row is-empty" id="quiz-wrong" disabled aria-disabled="true"><span class="q-tx"><b>错题本</b><span>暂无错题，答错的题会自动收进来</span></span></button>')
     + '<button type="button" class="q-row" id="quiz-mock"><span class="q-tx"><b>模拟考试</b><span>按题型分值整卷练习</span></span><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>'
     + '<button type="button" class="q-row" id="quiz-points"><span class="q-tx"><b>必背知识点</b><span>逐条背诵与默写复习</span></span><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></div>';
   app.innerHTML = html;
-  document.getElementById("quiz-wrong").onclick=function(){view={name:"wrong",showMastered:false,revealed:{}};render();};
+  var qw=document.getElementById("quiz-wrong"); if(qw&&!qw.disabled)qw.onclick=function(){view={name:"wrong",showMastered:false,revealed:{}};render();};
   document.getElementById("quiz-mock").onclick=function(){view={name:"mockSetup"};render();};
   document.getElementById("quiz-points").onclick=function(){view={name:"points",key:"zhengzhi",query:"",onlyUn:false};render();};
   app.querySelectorAll("[data-quiz-subject]").forEach(function(b){ b.onclick=function(){
@@ -6542,7 +6552,7 @@ function renderSubject(){
     + '<p class="dim small">题目为按 2027 年考试说明范围与题型自编的练习题，不是官方真题；交卷后有逐题解析。</p></section>';
   var subjWrong = wrongItems(false).filter(function(i){return i.w.key===view.key;}).length;
   html += '<section class="card"><h2>主观题 · 上传图片 AI 评价</h2><p class="dim small">简答/计算/证明等主观题共 '+subjList(view.key).length+' 道：在纸上写步骤拍照上传，配置 API 后由视觉模型评价步骤、错误点与得分；未配置可对照参考答案自评。</p><button class="btn btn-p" id="to-subj">打开主观题</button></section>';
-  html += '<section class="card"><h2>错题本 <span class="dim small" style="font-weight:400">待刷 '+subjWrong+' 道</span></h2><p class="dim small">这科答错的题都在这里，点进去直接随机刷，逐题看解析，答对后可移出标记已掌握。</p><button class="btn'+(subjWrong?' btn-p':'')+'" id="to-wrong">打开'+esc(s.name)+'错题本</button></section>';
+  html += '<section class="card"><h2>错题本 <span class="dim small" style="font-weight:400">待刷 '+subjWrong+' 道</span></h2><p class="dim small">这科答错的题都在这里，点进去直接随机刷，逐题看解析，答对后可移出标记已掌握。</p><button class="btn'+(subjWrong?' btn-p':'')+'" id="to-wrong"'+(subjWrong?'':' disabled aria-disabled="true"')+'>'+(subjWrong?('打开'+esc(s.name)+'错题本'):'暂无错题')+'</button></section>';
   html += '<section class="card"><h2>必背知识点</h2><p class="dim small">共 '+allPoints(view.key).length+' 条，按考试范围顺序背诵，背完只给大标题默写，按记忆曲线推复习。'+(view.key==='zhengzhi'?'时事政治范围按 '+shizhengRange()+' 推算，刷题中也可刷到时事政治题。':'自编整理，不是官方原文。')+'</p><button class="btn btn-p" id="to-points">打开必背知识点</button></section>';
   app.innerHTML = html;
   document.getElementById("back").onclick=function(){ view={name:"home"}; render(); };
@@ -8247,7 +8257,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 78, APP_VERSION_NAME="1.10.37";
+var APP_VERSION_CODE = 79, APP_VERSION_NAME="1.10.38";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -9926,7 +9936,7 @@ function renderVocabStudy(){
     html+=head();
     if(!view.checked){
       /* 例句与翻译选完/看答案后才在 detail() 显示，选前显示会直接泄义。 */
-      html+='<div class="qmeta"><span>选择正确释义</span><span class="bar"><i style="width:'+pct+'%"></i></span><span>'+view.index+'/'+view.items.length+'</span></div>'
+      html+='<div class="qmeta"><span>选择正确释义</span><span class="bar"><i style="width:'+pct+'%"></i></span></div>'
         +'<p class="vocab-prompt">先回想词义再选择，想不起来「看答案」</p><div class="vocab-opts">'
         +view.choiceOpts.map(function(o,i){
           var mm=String(o.m).match(/^((?:n|v|vt|vi|adj|adv|prep|conj|pron|num)\.)\s*(.*)$/);
