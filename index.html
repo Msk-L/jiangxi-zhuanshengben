@@ -912,6 +912,56 @@ main{max-width:430px;padding:24px 16px calc(132px + env(safe-area-inset-bottom))
 .vocab-hero::after{display:none}
 .btn-review{background:#2563EB!important;color:#fff!important;border:1px solid #1D4ED8!important;border-radius:14px}
 :root[data-theme=dark] .card.count{background:#121826!important;border-color:#2A3550!important}
+
+/* 1.10.35 继续优化空间预览原样移植（用户确认）：单词页七项/时间线/三数统计/分段控件/来源收起 */
+main{padding-bottom:calc(128px + env(safe-area-inset-bottom))}
+.vocab-word{font-size:36px!important}
+.vocab-head{display:flex;align-items:flex-start;gap:12px}
+.vocab-phon{display:flex;align-items:center;gap:9px;margin-top:7px;flex-wrap:wrap}
+.phon-capsule{display:inline-block;background:#F2F4F7;border:1px solid #E4E7EC;border-radius:999px;padding:3px 11px;font-size:14px;color:#344054;font-weight:600}
+:root[data-theme=dark] .phon-capsule{background:#1E2532;border-color:rgba(255,255,255,.12);color:#DCE5F5}
+.vocab-say.speak{width:46px;height:46px;min-height:46px;border-radius:15px;border:1px solid #D3E0FD;background:#EFF4FF;color:#1D4ED8;display:grid;place-items:center;cursor:pointer;flex:none;margin-left:auto;padding:0}
+.vocab-say.speak svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.vocab-say.inline{display:inline-grid;place-items:center;width:38px;height:38px;min-height:38px;border-radius:11px;vertical-align:middle;padding:0}
+.vocab-say.inline svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.qmeta{display:flex;align-items:center;gap:9px;margin-top:13px;font-size:12.5px;color:#667085}
+.qmeta .bar{flex:1;margin-top:0}
+.vocab-opts{margin-top:4px}
+.vocab-opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:52px;padding:10px 13px;margin-top:8px;font-size:15.5px;border-radius:14px}
+.vocab-opt .letter{flex:none;width:29px;height:29px;border-radius:9px;background:#F2F4F7;border:1px solid #E4E7EC;display:grid;place-items:center;font-size:13px;font-weight:700;color:#667085}
+.vocab-opt .pos{color:#98A2B3;font-weight:600}
+.vocab-opt.right{border-color:#12B76A!important;background:#ECFDF3!important;font-weight:700;color:#054F31;box-shadow:inset 0 0 0 1px #12B76A!important}
+.vocab-opt.right .letter{background:#12B76A;border-color:#12B76A;color:#fff}
+.vocab-opt.right .check{margin-left:auto;color:#067647;font-size:13px;display:flex;align-items:center;gap:4px;flex:none}
+.vocab-opt.wrong{border-color:#F04438!important;background:#FEF3F2!important;color:#7A271A;box-shadow:inset 0 0 0 1px #F04438!important}
+.vocab-opt.wrong .letter{background:#F04438;border-color:#F04438;color:#fff}
+.vocab-opt.dimmed{opacity:.55}
+:root[data-theme=dark] .vocab-opt.right{background:#0B2E22!important;color:#A6F4C5}
+:root[data-theme=dark] .vocab-opt.wrong{background:#3A1712!important;color:#FECDCA}
+.vocab-prompt.right{color:#067647;font-weight:700}
+.vocab-prompt.wrong{color:#B42318;font-weight:700}
+.vocab-card{padding:15px 16px;margin-top:12px}
+.vocab-card.example-card{border-left:3px solid #12B76A!important;background:#F6FEF9!important;border-radius:0 14px 14px 0;padding:11px 14px}
+:root[data-theme=dark] .vocab-card.example-card{background:#0B2E22!important}
+.vocab-ex b{color:#067647}
+.vocab-next{margin-top:11px;padding:12px;min-height:48px}
+.timeline{display:flex;align-items:center;margin-top:16px;position:relative;z-index:1}
+.timeline i{width:7px;height:7px;border-radius:50%;background:#5B8DEF;flex:none}
+.timeline i.done{background:#32D583}
+.timeline em{flex:1;height:2px;background:rgba(255,255,255,.16)}
+.tl-labels{display:flex;justify-content:space-between;font-size:11px;color:#93A4C4;margin-top:6px}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:6px}
+.stats3 div+div{border-left:1px solid #EEF0F3}
+.stats3 b{display:block;font-size:21px;font-variant-numeric:tabular-nums}
+.stats3 span{font-size:11.5px;color:#667085}
+.segctl{display:flex;background:#F2F4F7;border:1px solid #E4E7EC;border-radius:999px;padding:4px;gap:4px;margin-top:8px}
+.segctl button{flex:1;border:0;background:none;border-radius:999px;padding:8px 0;font-size:13.5px;font-weight:650;color:#667085;min-height:38px;font-family:inherit;cursor:pointer}
+.segctl button.on{background:#2563EB;color:#fff}
+:root[data-theme=dark] .segctl{background:#1E2532;border-color:rgba(255,255,255,.12)}
+.src-line{margin-top:12px;padding-top:10px;border-top:1px solid #EEF0F3;font-size:11.5px;color:#98A2B3;display:flex;gap:7px;align-items:center}
+.src-details{margin-top:10px;font-size:12.5px;color:#667085;line-height:1.65}
+.src-details summary{cursor:pointer;font-size:11.5px;color:#98A2B3;list-style:none}
+.src-details summary::-webkit-details-marker{display:none}
 </style>
 </head>
 <body>
@@ -5954,9 +6004,9 @@ function setExamYear(y){
   render();
 }
 function yearPickerHtml(id){
-  return '<p class="row" style="margin:12px 0 0"><span class="dim small">考试年份</span>'
-    + yearOptions().map(function(y){ return '<button class="btn'+(y===examYear()?' btn-p':'')+'" data-year="'+y+'">'+y+' 年</button>'; }).join('')
-    + '</p><p class="dim small" style="line-height:1.7">按所选年份备考：倒计时默认该年 3 月 26 日（预估，官方公布后可手动改日期）；时事政治范围按 '+shizhengRange()+' 推算，以 '+examYear()+' 年官方考试说明为准。</p>';
+  return '<div class="label" style="margin-top:16px">考试年份</div><div class="segctl">'
+    + yearOptions().map(function(y){ return '<button type="button" class="'+(y===examYear()?'on':'')+'" data-year="'+y+'">'+y+' 年</button>'; }).join('')
+    + '</div><p class="dim small" style="line-height:1.7">按所选年份备考：倒计时默认该年 3 月 26 日（预估，官方公布后可手动改日期）；时事政治范围按 '+shizhengRange()+' 推算，以 '+examYear()+' 年官方考试说明为准。</p>';
 }
 function bindYearPicker(){
   app.querySelectorAll('[data-year]').forEach(function(b){ b.onclick=function(){ setExamYear(Number(b.getAttribute('data-year'))); }; });
@@ -6230,6 +6280,7 @@ function renderHome(){
     + '<div class="days"><span class="num" id="cd-days">'+r.days+'</span><span class="unit">天</span></div>'
     + '<p class="date meta">目标日 '+targetParts[0]+'-'+targetParts[1]+'-'+targetParts[2]+'（'+statusText+'，以官方公布为准） · <span class="clock" id="cd-hms">'+pad(r.hours)+':'+pad(r.minutes)+':'+pad(r.seconds)+'</span></p>'
     + '<div class="track"><i style="width:'+trackPct+'%"></i></div>'
+    + '<div class="timeline"><i class="done"></i><em></em><i></i><em></em><i></i><em></em><i></i></div><div class="tl-labels"><span>报名</span><span>志愿填报</span><span>缴费 130 元</span><span>考试</span></div>'
     + '</div>'
     + '</div><div class="bento home-mini-below" style="display:none"><button type="button" class="card mini" id="mini-review"><span class="m-ic tint-rose">'+uiIcon('refresh')+'</span>'
     + '<span class="m-num">'+(due+fresh)+' <small>条</small></span><span class="m-lab">今日待复习'+uiIcon('chev')+'</span></button>'
@@ -6668,7 +6719,7 @@ function renderPoints(){
   html += '<section class="card"><p class="dim small" style="margin:0">必背进度</p>'
     + '<p style="margin:6px 0"><span style="font-size:48px;font-weight:650">'+done+'</span><span class="dim" style="font-size:22px">/'+total+' 条</span> <span class="chip acc">已背 '+Math.round(done/total*100)+'%</span></p>'
     + '<div class="bar"><i style="width:'+(done/total*100)+'%"></i></div>'
-    + '<p class="dim small" style="line-height:1.7">'+(view.key==='zhengzhi'?'顺序按《江西省 2027 年普通高等学校专升本考试各科目考试说明》中《政治》科目的考试范围排列，第五块时事政治按所选 '+examYear()+' 年动态推算范围（'+shizhengRange()+'），以当年说明为准。':'按《江西省 2027 年普通高等学校专升本考试各科目考试说明》范围自编整理，不是官方原文，'+examYear()+' 年以当年说明为准。')+'点一个板块进入逐条背诵：先看知识点，点「已经记住了」做填空，再选下一个知识点或进入默写；默写只给大标题、要点须逐字一致，系统按记忆曲线（1→2→4→7→15→30→60→90 天）推下一次复习。</p></section>';
+    + '<details class="src-details"><summary>顺序与来源说明 ›</summary><p style="margin:6px 0 0">'+(view.key==='zhengzhi'?'顺序按《江西省 2027 年普通高等学校专升本考试各科目考试说明》中《政治》科目的考试范围排列，第五块时事政治按所选 '+examYear()+' 年动态推算范围（'+shizhengRange()+'），以当年说明为准。':'按《江西省 2027 年普通高等学校专升本考试各科目考试说明》范围自编整理，不是官方原文，'+examYear()+' 年以当年说明为准。')+'点一个板块进入逐条背诵：先看知识点，点「已经记住了」做填空，再选下一个知识点或进入默写；默写只给大标题、要点须逐字一致，系统按记忆曲线（1→2→4→7→15→30→60→90 天）推下一次复习。</p></details></section>';
   html += '<section class="card"><h2>默写 · 记忆曲线复习</h2>'
     + '<p class="small">今日待复习 <b class="gold">'+due.length+' 条</b> · 已背待首次默写 <b>'+fresh.length+' 条</b></p>'
     + '<p class="row"><button class="btn btn-p" id="due"'+(due.length?"":" disabled")+'>开始今日复习'+(due.length?"（"+Math.min(due.length,20)+" 条）":"")+'</button>'
@@ -8126,7 +8177,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 75, APP_VERSION_NAME="1.10.34";
+var APP_VERSION_CODE = 76, APP_VERSION_NAME="1.10.35";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -8617,7 +8668,8 @@ function renderMine(){
     +'<h1 style="margin-top:20px;font-size:28px">'+esc(a?a.username:"")+'</h1>'
     +'<p class="dim small">注册于 '+(a?esc(fmtTime(a.createdAt)):"")+' · 专业科目：'+(pro?esc(pro.fullName):"尚未选择")+'</p>'
     +'<div class="grid"><section class="card" style="margin-top:0"><h2>我的进度</h2>'
-    +'<p class="dim small" style="line-height:1.9">累计刷题 '+answered+' 题<br>错题本待刷 '+wrongPending+' 道<br>全科必背已背 '+allPoints().filter(function(p){return state.memorized.indexOf(p.id)>=0;}).length+' / '+allPoints().length+' 条（政治 260 条，其余每科 200 条）<br>考试年份 '+examYear()+' 年 · 时政范围 '+shizhengRange()+'</p>'
+    +'<div class="stats3"><div><b>'+answered+'</b><span>累计刷题</span></div><div><b>'+wrongPending+'</b><span>错题待刷</span></div><div><b>'+allPoints().filter(function(p){return state.memorized.indexOf(p.id)>=0;}).length+'/'+allPoints().length+'</b><span>全科必背</span></div></div>'
+    +'<p class="dim small" style="line-height:1.7;margin-top:10px">政治 260 条，其余每科 200 条 · 考试年份 '+examYear()+' 年 · 时政范围 '+shizhengRange()+'</p>'
     +yearPickerHtml()
     +'<p class="row"><button class="btn" id="mine-home">回首页</button><button class="btn" id="mine-picker">更换专业科目</button></p></section>'
     +'</div><button type="button" class="star-banner" id="mine-star-go"><svg viewBox="0 0 24 24" aria-hidden="true" class="star-svg"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.6 19.6l1.1-6L3.2 9.4l6.1-.8Z"/></svg>觉得好用？去 GitHub 点个 Star<span class="arr">›</span></button><div class="grid"><section class="card" style="margin-top:0"><h2>数据备份（重要）</h2>'
@@ -9145,7 +9197,8 @@ function renderHomeExtras(){
       +'<button type="button" class="btn btn-p" id="today-go-quiz">去刷题</button></div>'
       +'<div class="task-row"><div class="t"><b>必背 '+p.todayP+' / '+p.dailyPoints+'</b><span>填空全对或默写正确计入'+(dueN?' · 今日待复习 '+dueN+' 条':'')+'</span><div class="bar"><i style="width:'+pPct+'%"></i></div></div>'
       +'<button type="button" class="btn btn-soft" id="today-go-points">去背必背</button></div>'
-      +(personalPlanTodayText()?'<p class="dim small" id="today-personal-plan" style="line-height:1.7;margin:10px 0 0">'+esc(personalPlanTodayText())+'</p>':'');
+       +(personalPlanTodayText()?'<p class="dim small" id="today-personal-plan" style="line-height:1.7;margin:10px 0 0">'+esc(personalPlanTodayText())+'</p>':'')
+      +'<div class="src-line"><span>来源与核对状态</span><span style="margin-left:auto">›</span></div>';
     var countBento=app.querySelector(".bento");
     if(countBento&&countBento.nextSibling) app.insertBefore(tc,countBento.nextSibling);
     else if(countBento) app.appendChild(tc);
@@ -9356,6 +9409,8 @@ function importBook(name,words){
     name:name||"我的单词书",words:words,createdAt:new Date().toISOString(),source:"user"};
   state.vocabBooks.push(book); save(); return book;
 }
+var SPEAK_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
+function displayPhon(p){return String(p||"").replace(/△/g,"ʌ").replace(/\^/g,"ʌ").replace(/'/g,"ˈ").replace(/ei/g,"eɪ").replace(/ai/g,"aɪ").replace(/au/g,"aʊ").replace(/oi/g,"ɔɪ");}
 function renderVocab(){
   ensureVocab();
   var bb=builtinBook(),bst=bookStats(bb);
@@ -9365,7 +9420,7 @@ function renderVocab(){
     if(st.nextDue&&(!agg.nextDue||st.nextDue<agg.nextDue))agg.nextDue=st.nextDue; });
   var html='<button class="btn" id="back">← 返回首页</button><h1 style="margin-top:18px">背单词</h1>'
     +'<section class="review-banner"><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">'
-    +'<div style="flex:1;min-width:200px"><h2>🔁 今日复习</h2>'
+    +'<div style="flex:1;min-width:200px"><h2>今日复习</h2>'
     +'<p style="margin:6px 0 0"><span class="rb-num">'+agg.due+'</span> <b>词到期</b>'
     +(agg.overdue?' · 其中逾期 '+agg.overdue+' 词':'')+'</p>'
     +'<p class="rb-sub" style="margin:6px 0 0"><b>今日进度 '+todayWordCount()+'/20 词</b></p>'
@@ -9377,7 +9432,7 @@ function renderVocab(){
     +'<section class="card"><h2>《专升本英语 你还在背单词吗》</h2><p class="dim small" style="line-height:1.7">原书完整导入（未取得授权确认，仅供个人学习，不得抽取再分发）：Unit 1-10 词以群记 + Unit 11-12 词以序记，共 '+bst.total+' 词，按原书顺序。已学 '+bst.learned+' · 今日待复习 '+bst.due+' · 未学 '+bst.fresh+'</p>'
     +'<div class="bar"><i style="width:'+(bst.total?Math.round(bst.learned/bst.total*100):0)+'%"></i></div>'
     +'<p class="row" style="margin-top:14px">'
-    +(bst.due?'<button class="btn btn-review" data-review="builtin-zsb">🔁 今日复习 '+bst.due+' 词</button>':"")
+    +(bst.due?'<button class="btn btn-review" data-review="builtin-zsb">今日复习 '+bst.due+' 词</button>':"")
     +'<button class="btn btn-p" data-study="builtin-zsb">背新词</button><button class="btn" data-choice="builtin-zsb">选义自测</button><button class="btn" data-spell="builtin-zsb">拼写自测（已背）</button><button class="btn" data-list="builtin-zsb">词表</button></p></section>';
   html+='<section class="card"><h2>导入我的单词书</h2>'
     +'<p class="dim small" style="line-height:1.7">支持 txt / csv 文件或直接粘贴文本，每行一个词：<br>act, 行动；表演<br>abandon\t放弃<br>ability | 能力<br>逗号、制表符、竖线、冒号、空格分隔均可，自动去重。单词书只存在本机当前账号下，随备份一起导出。</p>'
@@ -9395,7 +9450,7 @@ function renderVocab(){
         +'<p class="dim small">共 '+st.total+' 词 · 已学 '+st.learned+' · 今日待复习 '+st.due+' · 未学 '+st.fresh+'</p>'
         +'<div class="bar"><i style="width:'+(st.total?Math.round(st.learned/st.total*100):0)+'%"></i></div>'
         +'<p class="row" style="margin-top:14px">'
-        +(st.due?'<button class="btn btn-review" data-review="'+b.id+'">🔁 今日复习 '+st.due+' 词</button>':"")
+        +(st.due?'<button class="btn btn-review" data-review="'+b.id+'">今日复习 '+st.due+' 词</button>':"")
         +'<button class="btn btn-p" data-study="'+b.id+'">背新词</button>'
         +'<button class="btn" data-choice="'+b.id+'">选义自测</button>'
         +'<button class="btn" data-spell="'+b.id+'">拼写自测（已背）</button>'
@@ -9751,20 +9806,20 @@ function renderVocabStudy(){
   var html='<div class="vocab-top"><button class="vocab-back" id="exit" aria-label="退出">‹</button>'
     +'<span class="dim" style="font-weight:650">'+view.index+'/'+view.items.length+'</span>'
     +'<span class="vocab-prog bar"><i style="width:'+pct+'%"></i></span>'
-    +'<span class="chip gold">'+(view.review?"🔁 今日复习":esc(book.name))+'</span></div>'
+    +'<span class="chip gold">'+(view.review?"今日复习":esc(book.name))+'</span></div>'
     +(view.review?'<p class="dim small" style="margin:8px 2px 0">记忆曲线第 '+((item.stage||0)+1)+' 轮复习 · '
       +(item.due<todayStr()?"已逾期，到期日 "+esc(item.due):"今天到期")+' · 答对拉长间隔，答错明天再来</p>':"");
   function head(){
-    return '<p class="vocab-word">'+esc(word.w)+'</p>'
-      +'<div class="vocab-phon"><button class="vocab-say" id="speak">美 🔊</button>'
-      +(word.p?'<span>/'+esc(word.p)+'/</span>':'<span>暂无音标</span>')+'</div>';
+    return '<div class="vocab-head"><div><p class="vocab-word">'+esc(word.w)+'</p>'
+      +'<div class="vocab-phon">'+(word.p?'<span class="phon-capsule"><b>/'+esc(displayPhon(word.p))+'/</b></span>':'<span class="phon-capsule">暂无音标</span>')+'</div></div>'
+      +'<button type="button" class="vocab-say speak" id="speak" aria-label="朗读 '+esc(word.w)+'">'+SPEAK_SVG+'</button></div>';
   }
-  function detail(){
+  function detail(showMean){
     var fam=vocabFamily(book,word);
     var enHtml=esc(ex.en).replace(new RegExp("("+word.w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\w*)","i"),"<b>$1</b>");
-    return '<p class="vocab-mean">'+esc(cleanMeaning(word.m))+'</p>'
-      +'<section class="vocab-card"><h3>例句</h3><p class="vocab-ex">'+enHtml
-      +' <button class="vocab-say" id="speak-ex">🔊 朗读</button></p>'
+    return (showMean===false?'':'<p class="vocab-mean">'+esc(cleanMeaning(word.m))+'</p>')
+      +'<section class="vocab-card example-card"><h3>例句</h3><p class="vocab-ex">'+enHtml
+      +' <button type="button" class="vocab-say inline" id="speak-ex" aria-label="朗读例句">'+SPEAK_SVG+'</button></p>'
       +(ex.zh?'<p class="vocab-exzh">'+esc(ex.zh)+'</p>':"")+'</section>'
       +(word.mn?'<section class="vocab-card"><h3>原书助记</h3><p class="vocab-exzh" style="color:var(--text)">'+esc(word.mn)+'</p></section>':"")
       +(function(){var cols=vocabCollocations(word,ex);return cols.length?'<section class="vocab-card"><h3>词组搭配</h3><div class="vocab-fam">'
@@ -9783,7 +9838,7 @@ function renderVocabStudy(){
          也不显示音标文本（音标同样会泄题），点喇叭听读音再拼。 */
       html+='<p class="vocab-prompt" style="text-align:center">根据中文释义和读音，拼出这个单词</p>'
         +'<p class="vocab-mean" style="text-align:center;font-size:30px;font-weight:800;line-height:1.45">'+esc(spellPromptMeaning(word))+'</p>'
-        +'<p style="text-align:center;margin:16px 0 4px"><button class="vocab-say" id="speak" aria-label="听发音" style="font-size:16px;padding:10px 22px">🔊 听发音</button></p>'
+        +'<p style="text-align:center;margin:16px 0 4px"><button type="button" class="vocab-say speak" id="speak" aria-label="听发音" style="margin:0 auto">'+SPEAK_SVG+'</button></p>'
         +'<input id="spell-in" placeholder="输入英文单词" aria-label="拼写单词" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" value="'+esc(view.spellGot||"")+'" style="width:100%;text-align:center;font-size:22px;padding:14px;border-radius:16px;border:1px solid var(--border);background:var(--chip);color:var(--text);margin-top:14px">'
         +'<div id="fb" role="status"></div>'
         +'<button class="btn btn-p vocab-next" id="check">检查拼写</button>'
@@ -9803,22 +9858,24 @@ function renderVocabStudy(){
     html+=head();
     if(!view.checked){
       /* 例句与翻译选完/看答案后才在 detail() 显示，选前显示会直接泄义。 */
-      html+='<p class="vocab-prompt">先回想词义再选择，想不起来「看答案」</p><div class="vocab-opts">'
+      html+='<div class="qmeta"><span>选择正确释义</span><span class="bar"><i style="width:'+pct+'%"></i></span><span>'+view.index+'/'+view.items.length+'</span></div>'
+        +'<p class="vocab-prompt">先回想词义再选择，想不起来「看答案」</p><div class="vocab-opts">'
         +view.choiceOpts.map(function(o,i){
           var mm=String(o.m).match(/^((?:n|v|vt|vi|adj|adv|prep|conj|pron|num)\.)\s*(.*)$/);
-          return '<button type="button" class="vocab-opt" data-choice-opt="'+i+'">'
+          return '<button type="button" class="vocab-opt" data-choice-opt="'+i+'"><span class="letter">'+'ABCD'[i]+'</span>'
             +(mm?'<span class="pos">'+esc(mm[1])+'</span> '+esc(cleanMeaning(mm[2])):esc(cleanMeaning(o.m)))+'</button>';
         }).join("")+'</div>'
         +'<button class="vocab-show" id="show">看答案<i></i></button>';
     } else {
-      html+='<p class="vocab-prompt">'+(view.choiceRight?"✓ 选对了":(view.choicePicked==null?"已看答案，明天再背":"✗ 选错了，记住正确释义"))+'</p>'
+      html+='<p class="vocab-prompt '+(view.choiceRight?"right":(view.choicePicked==null?"":"wrong"))+'">'+(view.choiceRight?"✓ 答对了":(view.choicePicked==null?"已看答案，明天再背":"✗ 选错了，记住正确释义"))+'</p>'
         +'<div class="vocab-opts">'
         +view.choiceOpts.map(function(o,i){
           var cls=o.w===word.w?" right":(view.choicePicked===i?" wrong":" dimmed");
           var mm=String(o.m).match(/^((?:n|v|vt|vi|adj|adv|prep|conj|pron|num)\.)\s*(.*)$/);
-          return '<button type="button" class="vocab-opt'+cls+'" disabled>'
-            +(mm?'<span class="pos">'+esc(mm[1])+'</span> '+esc(cleanMeaning(mm[2])):esc(cleanMeaning(o.m)))+'</button>';
-        }).join("")+'</div>'+detail();
+          return '<button type="button" class="vocab-opt'+cls+'" disabled><span class="letter">'+'ABCD'[i]+'</span>'
+            +(mm?'<span class="pos">'+esc(mm[1])+'</span> '+esc(cleanMeaning(mm[2])):esc(cleanMeaning(o.m)))
+            +(o.w===word.w?'<span class="check">✓ '+(view.choiceRight?'答对了':'正确答案')+'</span>':'')+'</button>';
+        }).join("")+'</div>'+detail(false);
     }
   }
   app.innerHTML=html;
