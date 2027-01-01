@@ -1,15 +1,15 @@
 {
-  "versionCode": 76,
-  "versionName": "1.10.35",
+  "versionCode": 77,
+  "versionName": "1.10.36",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
   "mirrors": [
     "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
     "https://gh-proxy.com/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
     "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk"
   ],
-  "size": 1193385,
-  "sha256": "44c22f42dde166389dc8707869d58f29ca64255a1e02fd3bf9943aea88785c0f",
-  "notes": "继续优化：单词页音标朗读字母答对状态、首页时间线、我的三数统计年份分段，玻璃导航与Star保留",
+  "size": 1197481,
+  "sha256": "f935962a1edfcdd6b0ecf1d654f892b2cc2ab8c120493e937d730a18ebf5f180",
+  "notes": "Xme逐屏清单：背单词卡全宽、hero浅色、进度条轨道、来源真收起、音标胶囊圆形喇叭与层次优化",
   "signerSha256": "40bd6d8583418d218707979fc5c22fb431161e652db6fbb9c0d6b058a630cf2f",
-  "signature": "MEYCIQCsWNUNGJl8IXTXLW5BO8ZxLi0ppaV0zgOh6Q5cW94IUQIhALx8RmA6KhifULMO9Dj/+9x32RL4am+/oybnRlXYXErG"
+  "signature": "MEQCIF0Q0+1jA8eN5zouW/59/JzUO6wegf75jT3m2ihn9mjhAiAM4QC5czl1yiXiUxrLNT8rWY9mr0jTty21KdwcJ/wYzA=="
 }
