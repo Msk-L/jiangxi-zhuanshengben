@@ -741,7 +741,9 @@ button{font:inherit}
 .vocab-card{border-radius:24px;padding:18px;background:var(--p-card);border:1px solid var(--p-line);box-shadow:none}
 .vocab-word{font-size:34px;font-weight:800;margin:0;letter-spacing:.01em}
 .vocab-phon{display:flex;align-items:center;gap:10px;margin-top:6px;color:var(--p-sub);font-size:15px}
-.vocab-say{width:48px;height:48px;border-radius:50%;background:var(--p-soft);display:grid;place-items:center;color:var(--accent);border:0;cursor:pointer}
+/* 1.10.29 Xme复测：朗读按钮含文字改胶囊，不再挤进48px圆 */
+.vocab-say{min-width:48px;height:48px;padding:0 16px;border-radius:999px;background:var(--p-soft);display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--accent);border:0;cursor:pointer;white-space:nowrap;font-size:14px;font-weight:650;line-height:1}
+.vocab-phon{flex-wrap:wrap}
 .vocab-say svg{width:21px;height:21px}
 .vocab-mean{font-size:15.5px;margin-top:14px;line-height:1.6}
 .vocab-ex{margin-top:14px;padding-top:14px;border-top:1px solid var(--p-line);font-size:14.5px;line-height:1.7}
@@ -8024,7 +8026,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 69, APP_VERSION_NAME="1.10.28";
+var APP_VERSION_CODE = 70, APP_VERSION_NAME="1.10.29";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
