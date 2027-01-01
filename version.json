@@ -1,15 +1,15 @@
 {
-  "versionCode": 69,
-  "versionName": "1.10.28",
+  "versionCode": 72,
+  "versionName": "1.10.31",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
   "mirrors": [
     "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
     "https://gh-proxy.com/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
     "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk"
   ],
-  "size": 1189289,
-  "sha256": "0166f33d2f7916d2712a99fa1b26cb3ea584a20cfc09fed6916f07e5214e6508",
-  "notes": "液态玻璃UI：墨滴迁移磨砂透镜底部导航，五屏玻璃语言统一",
+  "size": 1193385,
+  "sha256": "6764bd6c99dcd4c5d55dad34f561b7490d0a4ed6d05f5e75fbdcf9e0afd12769",
+  "notes": "新设计预览应用：今日任务置顶，液态玻璃通透高光透镜，朗读按钮胶囊",
   "signerSha256": "40bd6d8583418d218707979fc5c22fb431161e652db6fbb9c0d6b058a630cf2f",
-  "signature": "MEQCIDrEouF20gHCF9goerC3UtH/taop2osFOG8O+gJ9ho9KAiBJmLq5GQVdfOC36yTzvOkF7rx0A4FN3MNLZplhNGrtjQ=="
+  "signature": "MEUCIGdr8qpAL9tBdzslYQ5vYojdszzh4gOBO4pldrDCxB85AiEAxS1uLZgSe/7H8wcRrbSyBd8I33KqOUrE8tqjQmkk6UE="
 }
