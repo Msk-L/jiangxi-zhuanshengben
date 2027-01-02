@@ -1048,7 +1048,40 @@ body.immersive #app{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .subject-startbar{position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:25;display:flex;gap:8px;align-items:center;background:var(--nav);backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:18px;padding:8px;margin:12px 0}
 .subject-startbar .btn-p{flex:1}
 .pick-grid[role=radiogroup] .pick-card[aria-checked=true]{outline:2px solid var(--accent)}
-.answer-card summary{cursor:pointer;list-style:none}.answer-card[open]{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));width:min(488px,calc(100% - 32px));z-index:60;max-height:55vh;overflow:auto;box-shadow:0 24px 60px -20px rgba(0,0,0,.45)}</style>
+.answer-card summary{cursor:pointer;list-style:none}.answer-card[open]{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));width:min(488px,calc(100% - 32px));z-index:60;max-height:55vh;overflow:auto;box-shadow:0 24px 60px -20px rgba(0,0,0,.45)}
+/* 1.10.45 Apple HIG 预览原样移植（zhuan-sheng-ben-ping-guo-feng-ge-yu-lan 数值） */
+:root{--bg:#F2F2F7!important;--bg2:#F2F2F7!important;--card:#FFFFFF!important;--card2:#FFFFFF!important;--text:#000!important;--dim:rgba(60,60,67,.62)!important;--border:rgba(60,60,67,.16)!important;--line2:rgba(60,60,67,.16)!important;--accent:#007AFF!important;--accent2:#007AFF!important;--chip:rgba(120,120,128,.12)!important;--track:rgba(120,120,128,.12)!important;--nav:rgba(249,249,251,.72)!important;--p-ink:#000!important;--p-sub:rgba(60,60,67,.62)!important;--p-card:#FFF!important;--p-line:rgba(60,60,67,.16)!important;--p-soft:#F2F2F7!important;--grad:#007AFF!important;--radius-card:20px!important}
+:root[data-theme=dark]{--bg:#000!important;--bg2:#000!important;--card:#1C1C1E!important;--card2:#1C1C1E!important;--text:#FFF!important;--dim:rgba(235,235,245,.62)!important;--border:rgba(84,84,88,.42)!important;--accent:#0A84FF!important;--accent2:#0A84FF!important;--chip:rgba(120,120,128,.24)!important;--track:rgba(120,120,128,.24)!important;--nav:rgba(28,28,30,.66)!important;--p-ink:#FFF!important;--p-sub:rgba(235,235,245,.62)!important;--p-card:#1C1C1E!important;--p-line:rgba(84,84,88,.42)!important;--p-soft:#2C2C2E!important;--grad:#0A84FF!important}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000!important;--card:#1C1C1E!important;--card2:#1C1C1E!important;--text:#FFF!important;--dim:rgba(235,235,245,.62)!important;--border:rgba(84,84,88,.42)!important;--accent:#0A84FF!important;--nav:rgba(28,28,30,.66)!important;--p-ink:#FFF!important;--p-sub:rgba(235,235,245,.62)!important;--p-card:#1C1C1E!important;--p-line:rgba(84,84,88,.42)!important;--p-soft:#2C2C2E!important}}
+body{background:var(--bg)!important;color:var(--text)!important;font-size:17px;letter-spacing:-.01em}
+body::before{display:none!important}
+main{max-width:430px!important;padding:6px 16px 110px!important}
+h1{font-size:34px!important;line-height:1.12!important;font-weight:700!important;letter-spacing:-.025em!important}
+h2{font-size:20px!important;font-weight:700;letter-spacing:-.02em}
+.card,.fold,.vocab-card,.today-card,#resume-card{background:var(--card)!important;border:0!important;border-radius:20px!important;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.05)!important;backdrop-filter:none!important;padding:18px!important}
+:root[data-theme=dark] .card{box-shadow:none!important}
+.card.count,.countdown-card,.hero{background:linear-gradient(145deg,#0A5CFF,#5856D6 78%)!important;color:#fff!important;border-radius:24px!important;box-shadow:0 14px 34px rgba(10,92,255,.30)!important}
+.btn{border-radius:14px!important;min-height:50px!important;font-size:17px!important;font-weight:600!important;background:rgba(0,122,255,.13)!important;color:#007AFF!important;border:0!important;box-shadow:none!important}
+:root[data-theme=dark] .btn{background:rgba(10,132,255,.16)!important;color:#0A84FF!important}
+.btn-p,.pick-start,.subj-act.primary,.vocab-next{background:#007AFF!important;color:#fff!important;border:0!important;border-radius:14px!important;min-height:50px!important;box-shadow:none!important}
+:root[data-theme=dark] .btn-p,:root[data-theme=dark] .pick-start{background:#0A84FF!important}
+.btn:active,.pick-start:active{transform:scale(.985);opacity:.88}
+.chip,.pill{background:var(--chip)!important;color:var(--dim)!important;border-radius:999px!important;border:0!important}
+.opt{background:var(--p-soft)!important;border:1.5px solid transparent!important;border-radius:14px!important;min-height:56px!important;font-size:16.5px!important;padding:14px 15px!important;box-shadow:none!important}
+.opt .letter{width:28px!important;height:28px!important;border-radius:50%!important;background:rgba(120,120,128,.18)!important}
+#bottom-nav{width:min(398px,calc(100vw - 32px))!important;max-width:398px!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;padding:6px!important;border-radius:999px!important;background:var(--nav)!important;border:.5px solid rgba(0,0,0,.08)!important;backdrop-filter:blur(26px) saturate(190%)!important;-webkit-backdrop-filter:blur(26px) saturate(190%)!important;box-shadow:0 12px 36px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.35)!important;outline:0!important}
+#bottom-nav button{min-height:52px!important;height:52px!important;border-radius:999px!important;color:var(--dim)!important;font-size:10.5px!important;font-weight:500!important;background:transparent!important}
+#bottom-nav button svg{width:24px!important;height:24px!important}
+#bottom-nav button.on{color:#007AFF!important;background:rgba(0,122,255,.14)!important;font-weight:600!important;text-shadow:none!important}
+:root[data-theme=dark] #bottom-nav button.on{color:#0A84FF!important;background:rgba(10,132,255,.18)!important}
+.answer-card[open]{border-radius:26px 26px 0 0!important;background:var(--card)!important;bottom:0!important;width:min(430px,100vw)!important}
+/* 我的：预览分组列表，Star 保留原位改分组行 */
+.star-banner{background:var(--card)!important;color:var(--text)!important;border:0!important;border-radius:14px!important;padding:11px 16px!important;min-height:52px!important;font-size:17px!important;font-weight:400!important;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.05)!important}
+.star-banner .star-svg{fill:#FFCC00!important;color:#FFCC00!important;width:30px!important;height:30px!important;background:#E8B400;border-radius:7.5px;padding:6px;box-sizing:border-box}
+.star-banner .arr{color:rgba(60,60,67,.34)!important;margin-left:auto}
+.stats3{background:var(--card);border-radius:20px;padding:16px 6px}
+input,select,textarea{background:var(--p-soft)!important;border:0!important;border-radius:12px!important;color:var(--text)!important}
+</style>
 </head>
 <body>
 <div class="theme-bar"><span>深浅色</span><button id="theme-toggle" aria-label="切换深浅色" title="切换深浅色"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button></div>
@@ -8295,7 +8328,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 85, APP_VERSION_NAME="1.10.44";
+var APP_VERSION_CODE = 86, APP_VERSION_NAME="1.10.45";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
