@@ -35,6 +35,12 @@ def main():
     path = sys.argv[2] if len(sys.argv) > 2 else "version.json"
     with open(path, encoding="utf-8") as f:
         v = json.load(f)
+    # apkUrl/mirrors must pin the version tag, never releases/latest:
+    # a newer release flipping "latest" mid-download makes the pinned
+    # sha256 mismatch forever (all APKs share one size). 2027-01-02.
+    for u in [v.get("apkUrl", "")] + list(v.get("mirrors", [])):
+        if "/releases/latest/" in u:
+            sys.exit(f"refusing to sign: unpinned latest URL {u}")
     payload = canonical(v).encode("utf-8")
     with tempfile.NamedTemporaryFile(delete=False) as t:
         t.write(payload)
