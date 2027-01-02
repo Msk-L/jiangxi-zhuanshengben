@@ -1087,6 +1087,126 @@ input,select,textarea{background:var(--p-soft)!important;border:0!important;bord
 .subj-act{white-space:nowrap!important}
 .subj-actions:has(>[data-quiz-subject]){grid-template-columns:1fr!important}
 .subj-actions>[data-quiz-subject]{justify-self:end;width:auto;padding-left:16px;padding-right:8px}
+
+/* 1.10.48 苹果预览确认版五屏结构原样（zhuan-sheng-ben-ping-guo-yu-lan-zhong-zuo-que-ren-ban） */
+.theme-bar{display:none}
+#app{max-width:520px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-area-inset-bottom))}
+.pv-eyebrow{font-size:15px;font-weight:600;color:var(--dim);margin:6px 2px 2px}
+.pv-title{font-size:34px;font-weight:800;letter-spacing:-.5px;margin:0 2px 16px;color:var(--text);line-height:1.15}
+.pv-headrow{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.pv-bell{flex:0 0 auto;width:40px;height:40px;border:0;background:transparent;color:var(--accent);cursor:pointer;display:grid;place-items:center}
+.pv-bell svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pv-sec{display:flex;align-items:baseline;justify-content:space-between;margin:22px 2px 10px}
+.pv-sec h3{font-size:22px;font-weight:800;margin:0;color:var(--text)}
+.pv-sec button,.pv-sec a{border:0;background:none;color:var(--accent);font-size:15px;font-weight:600;cursor:pointer;padding:4px 0}
+.pv-sec span{color:var(--dim);font-size:13px}
+.pv-card{background:var(--card);border-radius:24px;padding:20px;margin:0 0 14px;border:.5px solid var(--border)}
+.pv-count{background:linear-gradient(135deg,#0A5CFF,#5856D6);color:#fff;border-radius:28px;padding:22px;margin:0 0 6px;border:0}
+.pv-count .lbl{font-size:15px;font-weight:600;opacity:.92}
+.pv-count .days{display:flex;align-items:baseline;gap:8px;margin:2px 0}
+.pv-count .num{font-size:64px;font-weight:800;letter-spacing:-2px;line-height:1.05;font-variant-numeric:tabular-nums}
+.pv-count .unit{font-size:20px;font-weight:700}
+.pv-count .date{font-size:15px;opacity:.92;margin:2px 0}
+.pv-count .subs{font-size:15px;opacity:.92;margin:8px 0 0}
+.pv-prog3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pv-prog{border:.5px solid var(--border);background:var(--card);border-radius:20px;padding:14px 12px;text-align:left;cursor:pointer;color:var(--text);min-height:118px}
+.pv-prog .pl{font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+.pv-prog .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+.pv-prog .pv-num{font-size:24px;font-weight:800;margin:8px 0 2px;font-variant-numeric:tabular-nums}
+.pv-prog .pv-num small{font-size:13px;color:var(--dim);font-weight:600}
+.pv-prog .pv-left{font-size:12px;color:var(--dim);margin:0 0 10px}
+.pv-bar{height:5px;border-radius:99px;background:var(--chip);overflow:hidden}
+.pv-bar i{display:block;height:100%;border-radius:99px}
+.pv-caps{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}
+.pv-caps::-webkit-scrollbar{display:none}
+.pv-cap{flex:0 0 auto;border:0;border-radius:999px;padding:11px 20px;font-size:16px;font-weight:700;background:var(--chip);color:var(--text);cursor:pointer;min-height:44px}
+.pv-cap.on{background:var(--text);color:var(--bg)}
+.pv-prow{display:flex;align-items:center;gap:12px;margin:2px 2px 12px;font-size:15px;font-weight:600;color:var(--dim)}
+.pv-prow .pv-bar{flex:1}
+.pv-prow button{border:0;background:none;color:var(--accent);font-size:16px;font-weight:700;cursor:pointer;padding:6px 0}
+.pv-badge{flex:0 0 auto;font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(255,159,10,.18);color:#B25E00}
+:root[data-theme=dark] .pv-badge{color:#FF9F0A}
+.pv-badge.green{background:rgba(48,209,88,.16);color:#1B7F4B}
+:root[data-theme=dark] .pv-badge.green{color:#30D158}
+.pv-qcard{background:var(--card);border-radius:24px;padding:20px;border:.5px solid var(--border);margin:0 0 14px}
+.pv-qmeta{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.pv-chip{font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(0,122,255,.14);color:var(--accent)}
+.pv-chip.gray{background:var(--chip);color:var(--dim)}
+.pv-qtext{font-size:21px;font-weight:700;line-height:1.5;margin:0 0 16px;color:var(--text)}
+.pv-opts{display:grid;gap:10px}
+.pv-opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:0;border-radius:18px;background:var(--chip);color:var(--text);padding:16px;font-size:17px;font-weight:600;cursor:pointer;min-height:60px}
+.pv-opt .letter{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:rgba(120,120,128,.28);display:grid;place-items:center;font-size:15px;font-weight:700}
+.pv-opt.sel{outline:2px solid var(--accent)}
+.pv-opt.right{background:rgba(48,209,88,.2)}
+.pv-opt.right .letter{background:#30D158;color:#fff}
+.pv-opt.wrong{background:rgba(255,69,58,.18)}
+.pv-opt.wrong .letter{background:#FF453A;color:#fff}
+.pv-group{background:var(--card);border-radius:24px;border:.5px solid var(--border);overflow:hidden;margin:0 0 14px;padding:4px 0}
+.pv-row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:0;background:transparent;color:var(--text);padding:12px 16px;min-height:60px;cursor:pointer;font-size:17px}
+.pv-row+.pv-row{border-top:.5px solid var(--border)}
+.pv-ic{flex:0 0 auto;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#fff}
+.pv-ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pv-row .tx{flex:1;min-width:0}
+.pv-row .tx b{font-weight:600;display:block}
+.pv-row .tx span{display:block;font-size:13px;color:var(--dim);margin-top:2px}
+.pv-row .val{color:var(--dim);font-size:16px;flex:0 0 auto}
+.pv-row .chev{color:var(--dim);flex:0 0 auto}
+.pv-seg{display:flex;background:var(--chip);border-radius:14px;padding:3px;gap:3px;margin:4px 16px 14px}
+.pv-seg button{flex:1;border:0;border-radius:11px;padding:9px 0;font-size:15px;font-weight:600;background:transparent;color:var(--text);cursor:pointer;min-height:40px}
+.pv-seg button.on{background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.14)}
+.pv-acct{display:flex;align-items:center;gap:16px;background:var(--card);border-radius:24px;padding:18px;border:.5px solid var(--border);margin:0 0 14px;width:100%;text-align:left;cursor:pointer;color:var(--text)}
+.pv-ava{flex:0 0 auto;width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#64D2FF,#0A5CFF);color:#fff;display:grid;place-items:center;font-size:30px;font-weight:800}
+.pv-acct b{font-size:24px;display:block}
+.pv-acct span{color:var(--dim);font-size:15px;display:block;margin-top:3px;line-height:1.4}
+.pv-stats{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-radius:24px;border:.5px solid var(--border);padding:18px 6px;margin:0 0 6px;text-align:center}
+.pv-stats b{font-size:28px;font-weight:800;display:block;font-variant-numeric:tabular-nums}
+.pv-stats span{font-size:13px;color:var(--dim)}
+.pv-stats>div+div{border-left:.5px solid var(--border)}
+.pv-word{font-size:44px;font-weight:800;letter-spacing:-1px;margin:6px 0 2px;color:var(--text)}
+.pv-phon{font-size:18px;color:var(--dim);margin:0 0 14px}
+.pv-say{flex:0 0 auto;width:56px;height:56px;border-radius:50%;border:0;background:rgba(0,122,255,.16);color:var(--accent);cursor:pointer;display:grid;place-items:center}
+.pv-say svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pv-cloze{font-size:24px;font-weight:700;line-height:1.75;color:var(--text);margin:10px 0}
+.pv-blank{display:inline-block;min-width:110px;border-bottom:3px solid var(--accent);color:transparent;user-select:none}
+.pv-blank.shown{color:var(--accent);text-align:center}
+.pv-actions{display:flex;align-items:center;gap:12px;margin:14px 0}
+.pv-round{flex:0 0 auto;width:56px;height:56px;border-radius:50%;border:0;background:var(--chip);color:var(--text);font-size:22px;cursor:pointer}
+.pv-round:disabled{opacity:.35}
+.pv-main{flex:1;border:0;border-radius:18px;min-height:56px;font-size:18px;font-weight:700;background:#30D158;color:#fff;cursor:pointer;padding:12px}
+.pv-main.blue{background:var(--accent)}
+.pv-main:disabled{opacity:.45}
+.pv-switch{flex:0 0 auto;width:52px;height:32px;border-radius:999px;border:0;background:#30D158;position:relative;cursor:pointer}
+.pv-switch i{position:absolute;top:2px;right:2px;width:28px;height:28px;border-radius:50%;background:#fff;transition:.2s}
+.pv-switch.off{background:var(--chip)}
+.pv-switch.off i{right:auto;left:2px}
+.today-card,.vocab-hero,.next-node{border-radius:24px}
+.answer-card[open]{border-radius:26px 26px 0 0;bottom:0;width:min(520px,100%)}
+@media (max-width:380px){.pv-title{font-size:31px}.pv-prog .pv-num{font-size:20px}.pv-word{font-size:38px}.pv-cloze{font-size:21px}}
+
+/* 1.10.48 预览对齐修正 */
+.card.count.pv-count{background:linear-gradient(135deg,#0A5CFF,#5856D6)!important;color:#fff!important;border:0!important;border-radius:28px!important}
+.card.count.pv-count .lbl,.card.count.pv-count .date,.card.count.pv-count .subs{color:#fff!important}
+.today-card{background:var(--card)!important;border:.5px solid var(--border)!important;box-shadow:none!important}
+.qcard.pv-qcard{background:var(--card)!important;border:.5px solid var(--border)!important;box-shadow:none!important}
+.pv-opt{background:var(--chip)!important;color:var(--text)!important;border:0!important;box-shadow:none!important}
+.pv-opt.right{background:rgba(48,209,88,.22)!important}
+.pv-opt.wrong{background:rgba(255,69,58,.2)!important}
+.vocab-opt.pv-opt{width:100%}
+#bottom-nav{background:var(--nav)!important}
+
+:root[data-theme=dark] .card.count.pv-count,:root[data-theme=light] .card.count.pv-count{background:linear-gradient(135deg,#0A5CFF,#5856D6)!important}
+:root[data-theme=dark] .today-card,:root[data-theme=dark] .qcard.pv-qcard{background:#1C1C1E!important}
+:root[data-theme=light] .today-card,:root[data-theme=light] .qcard.pv-qcard{background:#FFFFFF!important}
+:root[data-theme=dark] .pv-opt{background:rgba(120,120,128,.24)!important}
+:root[data-theme=light] .pv-opt{background:rgba(120,120,128,.12)!important}
+:root[data-theme=dark] .pv-opt.right,:root[data-theme=light] .pv-opt.right{background:rgba(48,209,88,.25)!important}
+:root[data-theme=dark] .pv-opt.wrong,:root[data-theme=light] .pv-opt.wrong{background:rgba(255,69,58,.22)!important}
+.pv-acct b{color:var(--text)}
+.pv-ava{color:#fff!important}
+
+.pv-ava{display:flex!important;align-items:center;justify-content:center;text-align:center;line-height:1}
+.star-banner.pv-row .tx b{font-size:16px;white-space:nowrap}
+@media (max-width:380px){.star-banner.pv-row .tx b{font-size:14.5px}}
 </style>
 </head>
 <body>
@@ -6405,17 +6525,31 @@ function renderHome(){
   var weekMax = Math.max.apply(null,week.map(function(d){return d.count;}).concat([1]));
   var targetParts = state.targetDate.split('-');
   var trackPct = Math.max(2,Math.min(100,Math.round((365-Math.min(r.days,365))/365*100)));
-  var html = '<div class="p-head"><h2>备考概览</h2><span class="sp"></span>'
-    + '<button type="button" class="icon-btn" id="avatar-mine" aria-label="切换深浅色"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button></div>';
+  var _now=new Date(); var _wk=["日","一","二","三","四","五","六"][_now.getDay()];
+  var _plan=(window.__zsbImprove&&__zsbImprove.planCalc)?__zsbImprove.planCalc():{todayQ:0,dailyQ:20,todayP:0,dailyPoints:5};
+  var _act=(state.activity||{})[todayStr()]||{}; var _todayW=Array.isArray(_act.wordIds)?_act.wordIds.length:(_act.words||0);
+  var _pctAll=Math.round((Math.min(1,_plan.todayQ/Math.max(1,_plan.dailyQ))+Math.min(1,_plan.todayP/Math.max(1,_plan.dailyPoints))+Math.min(1,_todayW/20))/3*100);
+  function _progCard(id,label,color,val,total,unit,left){
+    var pct=Math.min(100,Math.round(val/Math.max(1,total)*100));
+    return '<button type="button" class="pv-prog" id="'+id+'"><span class="pl" style="color:'+color+'"><span class="dot" style="background:'+color+'"></span>'+label+'</span>'
+      +'<div class="pv-num">'+val+'<small>/'+total+' '+unit+'</small></div><p class="pv-left">'+left+'</p>'
+      +'<div class="pv-bar"><i style="width:'+pct+'%;background:'+color+'"></i></div></button>';
+  }
+  var html = '<div class="pv-headrow"><div><p class="pv-eyebrow">'+(_now.getMonth()+1)+'月'+_now.getDate()+'日 星期'+_wk+'</p><h1 class="pv-title">今天学什么</h1></div>'
+    + '<button type="button" class="pv-bell" id="avatar-mine" aria-label="切换深浅色"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button></div>';
   var backupHtml=backupDue()?'<section class="card notice-card" style="margin-top:16px"><h2>该导出备份了</h2><p class="dim small" style="line-height:1.7">'+backupStatusText()+'<b>账号和进度只存在本机</b>，删应用、清数据或换手机都会丢失。建议现在导出一份加密备份并保存好。</p><p class="row"><button class="btn btn-p" id="home-backup">去导出备份</button><button class="btn" id="home-backup-snooze">7 天后再提醒</button></p></section>':"";
-  html += '<div class="bento">'
-    + '<div class="card count span2"><div class="lbl">距离 '+examYear()+' 江西专升本考试（'+statusText+'）</div>'
-    + '<div class="days"><span class="num" id="cd-days">'+r.days+'</span><span class="unit">天</span></div>'
-    + '<p class="date meta">目标日 '+targetParts[0]+'-'+targetParts[1]+'-'+targetParts[2]+'（'+statusText+'，以官方公布为准） · <span class="clock" id="cd-hms">'+pad(r.hours)+':'+pad(r.minutes)+'</span></p>'
-    + '<div class="track"><i style="width:'+trackPct+'%"></i></div>'
-    + '<div class="timeline"><i class="done"></i><em></em><i></i><em></em><i></i><em></em><i></i></div><div class="tl-labels"><span>报名</span><span>志愿填报</span><span>缴费 130 元</span><span>考试</span></div>'
-    + '</div>'
-    + '</div>';
+  html += '<div class="bento pv-count-wrap">'
+    + '<div class="card count span2 pv-count"><div class="lbl">'+examYear()+' 江西专升本 · '+statusText+'</div>'
+    + '<div class="days"><span class="num" id="cd-days">'+r.days+'</span><span class="unit">天后考试</span></div>'
+    + '<p class="date meta">'+statusText+' '+targetParts[0]+' 年 '+Number(targetParts[1])+' 月 '+Number(targetParts[2])+' 日 · <span class="clock" id="cd-hms">'+pad(r.hours)+':'+pad(r.minutes)+'</span></p>'
+    + '<p class="subs">'+displayedSubjects().map(function(x){return esc(x.name);}).join(' · ')+'</p>'
+    + '</div></div>'
+    + '<div id="pv-progress-wrap"><div class="pv-sec"><h3>今日进度</h3><button type="button" id="pv-week">本周统计</button></div>'
+    + '<div class="pv-prog3">'
+    + _progCard("pv-go-quiz","刷题","#FF375F",_plan.todayQ,_plan.dailyQ,"题",_plan.todayQ>=_plan.dailyQ?"已达标":"还差 "+(_plan.dailyQ-_plan.todayQ)+" 题")
+    + _progCard("pv-go-points","必背","#30D158",_plan.todayP,_plan.dailyPoints,"条",_plan.todayP>=_plan.dailyPoints?"已达标":"还差 "+(_plan.dailyPoints-_plan.todayP)+" 条")
+    + _progCard("pv-go-vocab","单词","#64D2FF",_todayW,20,"词",_todayW>=20?"已达标":"还差 "+(20-_todayW)+" 词")
+    + '</div><p class="dim small" style="margin:8px 2px 0">已完成 '+_pctAll+'%</p></div>';
   html += '<details class="home-fold"><summary>我的科目与快捷入口 ›</summary><div class="sec"><h3>我的科目</h3><button type="button" id="change-pro">更换专业科目'+uiIcon('chev')+'</button></div>'
     + '<div class="bento">';
   displayedSubjects().forEach(function(s){
@@ -6462,6 +6596,10 @@ function renderHome(){
   timer = setInterval(function(){ var rr=remaining(); var d=document.getElementById("cd-days"); var h=document.getElementById("cd-hms"); if(d)d.textContent=rr.days; if(h)h.textContent=pad(rr.hours)+":"+pad(rr.minutes); },1000);
   bindYearPicker();
   document.getElementById("avatar-mine").onclick=function(){ var t=document.getElementById("theme-toggle"); if(t)t.click(); };
+  document.getElementById("pv-go-quiz").onclick=function(){ var key=state.professional||"zhengzhi"; view={name:"quiz",key:key,mode:"random",count:10,questions:pick(key,"random",10),answers:{},current:0,started:Date.now()}; render(); };
+  document.getElementById("pv-go-points").onclick=function(){ view={name:"points",key:"zhengzhi",query:"",onlyUn:false}; render(); };
+  document.getElementById("pv-go-vocab").onclick=function(){ view={name:"vocab"}; render(); };
+  document.getElementById("pv-week").onclick=function(){ view={name:"stats"}; render(); };
   var hb=document.getElementById("home-backup");
   if(hb) hb.onclick=function(){ view={name:"mine"}; render(); };
   var hbs=document.getElementById("home-backup-snooze");
@@ -6641,15 +6779,17 @@ function renderQuiz(){
   var answered = view.questions.filter(function(x){return view.answers[x.id]!==undefined;}).length;
   var letters=["A","B","C","D"]; var diff={1:"基础",2:"中等",3:"较难"};
   var instant0=!!state.instantGrade;
-  var html = '<div class="p-head"><button type="button" class="icon-btn" id="quit" aria-label="退出刷题"><svg viewBox="0 0 24 24" style="transform:rotate(180deg)"><path d="m9 6 6 6-6 6"/></svg></button>'
-    + '<h2>'+esc(subjectName(view.key))+' · 刷题</h2><span class="sp"></span>'
-    + '<span class="chip">第 '+(view.current+1)+' / '+view.questions.length+' 题</span></div>';
-  html += '<section class="card switch-card" style="margin-top:0"><div class="switch-row"><div class="t"><b>即时判分</b><span>开：选完立刻看对错与解析 · 关：交卷统一判分</span></div>'
-    + '<button type="button" class="sw" id="instant-toggle" role="switch" aria-checked="'+instant0+'" aria-label="即时判分"><i></i></button></div></section>';
-  html += '<div class="card qcard" data-qid="'+esc(q.id)+'"><div class="q-meta"><span class="chip">单选题</span><span class="chip">'+esc(q.topic)+'</span>'+((view.marked&&view.marked[q.id])?'<span class="chip hot">已标记待查</span>':'')+'</div>'
-    + '<p class="q-text q-stem">'+fmtMath(q.stem)+'</p>'+questionSourceHtml(q)+'<div class="opts">';
+  var html = '<p class="pv-eyebrow">练习 · 自编题</p><h1 class="pv-title">刷题</h1>'
+    + '<div class="pv-caps" role="tablist" aria-label="选择科目">'
+    + displayedSubjects().map(function(x){ return '<button type="button" class="pv-cap'+(x.key===view.key?' on':'')+'" data-pv-subject="'+x.key+'" role="tab" aria-selected="'+(x.key===view.key)+'">'+esc(x.name)+'</button>'; }).join('')
+    + '</div>'
+    + '<div class="pv-prow"><span>第 '+(view.current+1)+' / '+view.questions.length+' 题</span>'
+    + '<span class="pv-bar"><i style="width:'+Math.round((view.current+1)/view.questions.length*100)+'%;background:var(--accent)"></i></span>'
+    + '<button type="button" id="pv-answer-card">答题卡</button></div>';
+  html += '<div class="card qcard pv-qcard" data-qid="'+esc(q.id)+'"><div class="q-meta pv-qmeta"><span class="pv-chip">'+esc(subjectName(view.key))+' · 单选题</span><span class="pv-chip gray">'+esc(diff[q.difficulty||2]||"中等")+'</span>'+((view.marked&&view.marked[q.id])?'<span class="pv-chip">已标记待查</span>':'')+'</div>'
+    + '<p class="q-text q-stem pv-qtext">'+fmtMath(q.stem)+'</p>'+questionSourceHtml(q)+'<div class="opts pv-opts">';
   q.options.forEach(function(opt,i){
-    html += '<button type="button" class="opt'+(view.answers[q.id]===i?" sel":"")+(state.instantGrade&&view.answers[q.id]!==undefined?(i===q.answer?" right":view.answers[q.id]===i?" wrong":""):"")+'" data-opt="'+i+'"><span class="letter">'+letters[i]+'</span><span>'+fmtMath(opt)+'</span></button>';
+    html += '<button type="button" class="opt pv-opt'+(view.answers[q.id]===i?" sel":"")+(state.instantGrade&&view.answers[q.id]!==undefined?(i===q.answer?" right":view.answers[q.id]===i?" wrong":""):"")+'" data-opt="'+i+'"><span class="letter">'+letters[i]+'</span><span>'+fmtMath(opt)+'</span></button>';
   });
   var instant=!!state.instantGrade;
   if(instant&&view.answers[q.id]!==undefined){
@@ -6670,7 +6810,19 @@ function renderQuiz(){
   html += '</div>';
   if(view.current<view.questions.length-1 && answered===view.questions.length)
     html += '<div class="quiz-actions"><button type="button" class="pick-start" id="submit">交卷看结果</button></div>';
+  var _tw=wrongItems(false).length;
+  html += '<div class="pv-sec"><h3>其他练习</h3></div><div class="pv-group">'
+    + '<button type="button" class="pv-row" id="quit"><span class="pv-ic" style="background:#0A84FF">'+uiIcon('book')+'</span><span class="tx"><b>'+esc(subjectName(view.key))+'科目详情</b><span>掌握度 · 考试范围 · 难度分层</span></span><span class="chev">›</span></button>'
+    + '<button type="button" class="pv-row" id="pv-quiz-wrong"'+(_tw?'':' disabled style="opacity:.45"')+'><span class="pv-ic" style="background:#FF453A">'+uiIcon('xbook')+'</span><span class="tx"><b>错题本</b><span>'+(_tw?'待刷 '+_tw+' 道':'暂无错题')+'</span></span>'+(_tw?'<span class="chev">›</span>':'')+'</button>'
+    + '<button type="button" class="pv-row" id="pv-quiz-mock"><span class="pv-ic" style="background:#5856D6">'+uiIcon('clipboard')+'</span><span class="tx"><b>模拟考试</b><span>按题型分值整卷练习</span></span><span class="chev">›</span></button>'
+    + '<div class="pv-row"><span class="pv-ic" style="background:#30D158">'+uiIcon('target')+'</span><span class="tx"><b>即时判分</b><span>选完立刻看对错与解析</span></span>'
+    + '<button type="button" class="pv-switch'+(instant0?'':' off')+'" id="instant-toggle" role="switch" aria-checked="'+instant0+'" aria-label="即时判分"><i></i></button></div>'
+    + '</div>';
   app.innerHTML = html;
+  app.querySelectorAll("[data-pv-subject]").forEach(function(b){ b.onclick=function(){ var k=b.getAttribute("data-pv-subject"); if(k===view.key)return; view={name:"quiz",key:k,mode:"random",count:10,questions:pick(k,"random",10),answers:{},current:0,started:Date.now()}; render(); }; });
+  var _ac=document.getElementById("pv-answer-card"); if(_ac)_ac.onclick=function(){ var d=app.querySelector(".answer-card"); if(d){ d.open=!d.open; if(d.open)d.scrollIntoView({block:"end",behavior:"smooth"}); } };
+  var _qw=document.getElementById("pv-quiz-wrong"); if(_qw&&!_qw.disabled)_qw.onclick=function(){ view={name:"wrong",showMastered:false,revealed:{}}; render(); };
+  document.getElementById("pv-quiz-mock").onclick=function(){ view={name:"mockSetup"}; render(); };
   document.getElementById("quit").onclick=function(){ view={name:"subject",key:view.key,mode:view.mode,count:view.count}; render(); };
   app.querySelectorAll("[data-opt]").forEach(function(b){ b.onclick=function(){ view.answers[q.id]=Number(b.getAttribute("data-opt")); view.counted=view.counted||{}; if(!view.counted[q.id]){view.counted[q.id]=todayStr(); ensureActivityToday().q++; save();} renderQuizKeep(); if(state.instantGrade){var ex=app.querySelector(".explain"); if(ex) setTimeout(function(){ex.scrollIntoView({block:"center",behavior:"smooth"});},60);} }; });
   app.querySelectorAll("[data-jump]").forEach(function(b){b.onclick=function(){view.current=Number(b.getAttribute("data-jump"));renderQuizKeep();};});
@@ -6861,9 +7013,40 @@ function renderPoints(){
   var ptsAll=allPoints(view.key);
   var total = ptsAll.length; var done = ptsAll.filter(function(p){return mem[p.id];}).length;
   var due = duePoints(view.key); var fresh = newPoints(view.key);
-  var html = '<button class="btn" id="back">← 返回</button>';
-  html += '<h1 style="margin-top:18px">'+esc(subjectName(view.key))+' <span class="dim" style="font-size:16px;font-weight:400">必背知识点</span></h1>';
-  html += '<p class="row" style="margin:12px 0 0">'+displayedSubjects().map(function(sub){ return '<button class="btn'+(sub.key===view.key?' btn-p':'')+'" data-point-subject="'+sub.key+'">'+esc(sub.name)+'必背 · '+allPoints(sub.key).length+'条</button>'; }).join('')+'</p>';
+  var _queue=[]; var _seenQ={};
+  due.concat(fresh).concat(ptsAll.filter(function(x){return !mem[x.id];})).forEach(function(x){ if(x&&!_seenQ[x.id]){_seenQ[x.id]=1;_queue.push(x);} });
+  if(!_queue.length)_queue=ptsAll.slice(0,1);
+  var _qi=Math.min(view.pvIdx||0,_queue.length-1); if(_qi<0)_qi=0;
+  var _item=_queue[_qi];
+  var _parts=_item?pointClozeParts(_item.detail,_item.title):{segs:[],blanks:{}};
+  var _clozeHtml=""; _parts.segs.forEach(function(seg,i){
+    if(_parts.blanks[i]!==undefined) _clozeHtml+='<span class="pv-blank'+(view.pvShow?' shown':'')+'">'+esc(_parts.blanks[i])+'</span>';
+    else _clozeHtml+=fmtMath(seg);
+  });
+  var _todayP=((state.activity||{})[todayStr()]||{}).points||0;
+  var _dailyP=(state.plan&&state.plan.dailyPoints)||5;
+  var html = '<p class="pv-eyebrow">'+esc(subjectName(view.key))+' · 今日 '+_dailyP+' 条</p><h1 class="pv-title">必背</h1>';
+  html += '<div class="pv-prow"><span>第 '+(_qi+1)+' / '+Math.min(_queue.length,Math.max(1,_dailyP-_todayP))+' 条</span>'
+    + '<span class="pv-bar"><i style="width:'+Math.round((_qi+1)/Math.max(1,Math.min(_queue.length,Math.max(1,_dailyP-_todayP)))*100)+'%;background:#30D158"></i></span>'
+    + '<span class="pv-badge green">已背 '+done+' 条</span></div>';
+  if(_item){
+    html += '<section class="pv-qcard"><p class="dim small" style="margin:0">'+esc(_item.title)+'</p>'
+      + '<p class="pv-cloze">'+_clozeHtml+'</p>'
+      + '<p class="dim" style="line-height:1.6;margin:0">先在心里默念，再点「显示答案」核对挖空处。</p></section>'
+      + '<div class="pv-actions"><button type="button" class="pv-round" id="pv-pt-prev"'+(_qi===0?' disabled':'')+' aria-label="上一条">‹</button>'
+      + (view.pvShow
+          ? '<button type="button" class="pv-main" id="pv-pt-remembered">已经记住了</button>'
+          : '<button type="button" class="pv-main" id="pv-pt-show">显示答案</button>')
+      + '<button type="button" class="pv-round" id="pv-pt-next"'+(_qi>=_queue.length-1?' disabled':'')+' aria-label="下一条">›</button></div>';
+  }
+  html += '<div class="pv-sec"><h3>全部板块</h3><span>已背 '+done+'/'+total+'</span></div><div class="pv-group">'
+    + displayedSubjects().map(function(sub){
+        var sd=allPoints(sub.key).filter(function(x){return mem[x.id];}).length;
+        return '<button type="button" class="pv-row" data-point-subject="'+sub.key+'"><span class="pv-ic" style="background:'+(sub.key===view.key?'#0A84FF':'#8E8E93')+'">'+uiIcon('book')+'</span>'
+          + '<span class="tx"><b>'+esc(sub.name)+'</b><span>共 '+allPoints(sub.key).length+' 条 · 已背 '+sd+' 条</span></span>'
+          + (sub.key===view.key?'<span class="val">当前</span>':'')+'<span class="chev">›</span></button>';
+      }).join('')
+    + '</div>';
   html += '<section class="card"><p class="dim small" style="margin:0">必背进度</p>'
     + '<p style="margin:6px 0"><span style="font-size:48px;font-weight:650">'+done+'</span><span class="dim" style="font-size:22px">/'+total+' 条</span> <span class="chip acc">已背 '+Math.round(done/total*100)+'%</span></p>'
     + '<div class="bar"><i style="width:'+(done/total*100)+'%"></i></div>'
@@ -6899,7 +7082,14 @@ function renderPoints(){
   });
   if(query && html.indexOf("chapter-row")<0) html+='<section class="card"><p style="margin:0"><b>没有找到匹配的知识点</b></p><p class="dim small">换个关键词试试，或清空搜索看全部板块。</p></section>';
   app.innerHTML = html;
-  document.getElementById("back").onclick=function(){ view={name:"home"}; render(); };
+  var _ps=document.getElementById("pv-pt-show"); if(_ps)_ps.onclick=function(){ view.pvShow=true; var y=window.scrollY; renderPoints(); window.scrollTo(0,y); };
+  var _pp=document.getElementById("pv-pt-prev"); if(_pp)_pp.onclick=function(){ view.pvIdx=Math.max(0,(view.pvIdx||0)-1); view.pvShow=false; renderPoints(); window.scrollTo(0,0); };
+  var _pn=document.getElementById("pv-pt-next"); if(_pn)_pn.onclick=function(){ view.pvIdx=(view.pvIdx||0)+1; view.pvShow=false; renderPoints(); window.scrollTo(0,0); };
+  var _pr=document.getElementById("pv-pt-remembered"); if(_pr)_pr.onclick=function(){
+    var it=_queue[_qi]; if(!it)return;
+    view={name:"pointStudy",key:view.key,chapterTitle:it.title,items:[{id:it.id,title:it.title,detail:it.detail,subjectKey:view.key}],index:0,stage:"cloze",checked:false,currentCloze:null};
+    render();
+  };
   app.querySelectorAll("[data-point-subject]").forEach(function(b){ b.onclick=function(){ view={name:"points",key:b.getAttribute("data-point-subject"),query:"",onlyUn:false}; render(); }; });
   document.getElementById("due").onclick=function(){ view={name:"dictation",items:due.slice(0,20),index:0,label:"今日复习默写",results:[]}; render(); };
   document.getElementById("fresh").onclick=function(){ view={name:"dictation",items:fresh.slice(0,10),index:0,label:"首次默写",results:[]}; render(); };
@@ -7197,7 +7387,7 @@ function navIcon(name){
 }
 function renderBottomNav(){
   var old=document.getElementById("bottom-nav"); if(old) old.remove();
-  var immersive=["quiz","mock","wrongQuiz","variant","pointStudy","dictation","cloze","vocabStudy","subjective"].indexOf(view.name)>=0;
+  var immersive=["mock","wrongQuiz","variant","dictation","cloze","subjective"].indexOf(view.name)>=0;
   document.body.classList.toggle("immersive",immersive);
   if(immersive) return;
   if(!currentAccount()||pendingCred) return;
@@ -7247,8 +7437,8 @@ function renderBottomNav(){
   nav.querySelectorAll("[data-nav]").forEach(function(b){ b.onclick=function(){
     var k=b.getAttribute("data-nav");
     if(k==="home") view={name:state.professional?"home":"picker"};
-    else if(k==="quiz") view={name:"quizHome"};
-    else if(k==="points") view={name:"points",key:(view.key||(view.items&&view.items[0]&&view.items[0].subjectKey)||"zhengzhi"),query:"",onlyUn:false};
+    else if(k==="quiz"){ var qk=(view.key&&subjectOf(view.key))?view.key:(state.professional||"zhengzhi"); view={name:"quiz",key:qk,mode:"random",count:10,questions:pick(qk,"random",10),answers:{},current:0,started:Date.now()}; }
+    else if(k==="points") view={name:"points",key:"zhengzhi",query:"",onlyUn:false};
     else if(k==="vocab") view={name:"vocab"};
     else view={name:"mine"};
     render();
@@ -8334,7 +8524,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 88, APP_VERSION_NAME="1.10.47";
+var APP_VERSION_CODE = 89, APP_VERSION_NAME="1.10.48";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -8819,17 +9009,53 @@ setTimeout(function(){ checkUpdate(false); },1800);
 function renderMine(){
   var a=currentAccount();
   var answered=Object.keys(state.history).reduce(function(n,k){return n+(state.history[k]||[]).length;},0);
+  var correctN=Object.keys(state.history).reduce(function(n,k){return n+(state.history[k]||[]).filter(function(x){return x.correct;}).length;},0);
+  var acc=answered?Math.round(correctN/answered*100):0;
   var wrongPending=wrongItems(false).length;
   var pro=state.professional?subjectOf(state.professional):null;
-  var html='<div class="row"><span class="chip">我的</span><span class="chip acc">本地账号</span></div>'
-    +'<h1 style="margin-top:20px;font-size:28px">'+esc(a?a.username:"")+'</h1>'
-    +'<p class="dim small">注册于 '+(a?esc(fmtTime(a.createdAt)):"")+' · 专业科目：'+(pro?esc(pro.fullName):"尚未选择")+'</p>'
-    +'<div class="grid"><section class="card" style="margin-top:0"><h2>我的进度</h2>'
-    +'<div class="stats3"><div><b>'+answered+'</b><span>累计刷题</span></div><div><b>'+wrongPending+'</b><span>错题待刷</span></div><div><b>'+allPoints().filter(function(p){return state.memorized.indexOf(p.id)>=0;}).length+'/'+allPoints().length+'</b><span>全科必背</span></div></div>'
-    +'<p class="dim small" style="line-height:1.7;margin-top:10px">政治 260 条，其余每科 200 条 · 考试年份 '+examYear()+' 年 · 时政范围 '+shizhengRange()+'</p>'
-    +yearPickerHtml()
-    +'<p class="row"><button class="btn" id="mine-home">回首页</button><button class="btn" id="mine-picker">更换专业科目</button></p></section>'
-    +'</div><button type="button" class="star-banner" id="mine-star-go"><svg viewBox="0 0 24 24" aria-hidden="true" class="star-svg"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.6 19.6l1.1-6L3.2 9.4l6.1-.8Z"/></svg>觉得好用？去 GitHub 点个 Star<span class="arr">›</span></button><div class="grid"><section class="card" style="margin-top:0"><h2>数据备份（重要）</h2>'
+  var streak=0; (function(){ var d=todayStr(); var act=state.activity||{};
+    function has(x){ var v=act[x]; return v&&((v.q||0)>0||(v.points||0)>0||(v.words||0)>0||(Array.isArray(v.wordIds)&&v.wordIds.length>0)); }
+    if(!has(d)) d=addDays(d,-1);
+    while(has(d)){ streak++; d=addDays(d,-1); if(streak>3650)break; }
+  })();
+  var themePref="system"; try{ var _t=localStorage.getItem("zsb-theme"); if(_t==="dark"||_t==="light")themePref=_t; }catch(e){}
+  var ttsName="免费在线"; try{ var _tm=loadAiCfg().ttsMode; ttsName=_tm==="api"?"API 大模型":(_tm==="system"?"系统 TTS":"免费在线"); }catch(e){}
+  var dailyH=(state.plan&&state.plan.dailyQ>=30)?"每天 2 小时":"工作日 1 小时";
+  var remindOn=state.keyNodeReminder!==false;
+  function pvRow(id,color,icon,label,sub,val){
+    return '<button type="button" class="pv-row" id="'+id+'"><span class="pv-ic" style="background:'+color+'">'+icon+'</span>'
+      +'<span class="tx"><b>'+label+'</b>'+(sub?'<span>'+sub+'</span>':'')+'</span>'
+      +(val?'<span class="val">'+val+'</span>':'')+'<span class="chev">›</span></button>';
+  }
+  var html='<p class="pv-eyebrow">江西 · '+examYear()+' 年考试</p><h1 class="pv-title">我的</h1>'
+    +'<button type="button" class="pv-acct" id="mine-acct"><span class="pv-ava">'+esc((a&&a.username?a.username:"C").slice(0,1).toUpperCase())+'</span>'
+    +'<span style="flex:1;min-width:0"><b>'+esc(a?a.username:"")+'</b><span>'+esc(pro?pro.name:"尚未选择专业科目")+' · 已坚持学习 '+streak+' 天</span></span><span class="chev" style="color:var(--dim)">›</span></button>'
+    +'<div class="pv-stats"><div><b>'+answered.toLocaleString()+'</b><span>累计刷题</span></div><div><b>'+acc+'%</b><span>平均正确率</span></div><div><b>'+streak+' 天</b><span>连续学习</span></div></div>'
+    +'<div class="pv-sec"><h3>考试设置</h3></div><div class="pv-group">'
+    +pvRow("mine-year-row","#0A84FF",uiIcon('cal'),"考试年份","",""+examYear()+" 年")
+    +'<div id="mine-year-picker" hidden style="padding:0 16px 14px">'+yearPickerHtml()
+    +'<p class="dim small" style="line-height:1.7">政治 260 条，其余每科 200 条 · 时政范围 '+shizhengRange()+' · 注册于 '+(a?esc(fmtTime(a.createdAt)):"")+'</p></div>'
+    +pvRow("mine-picker","#BF5AF2",uiIcon('book'),"专业科目","",esc(pro?pro.name:"未选择"))
+    +'<div class="pv-row"><span class="pv-ic" style="background:#FF9F0A">'+uiIcon('cal')+'</span><span class="tx"><b>关键节点提醒</b><span>提前 7 天 / 1 天 / 当天</span></span>'
+    +'<button type="button" class="pv-switch'+(remindOn?'':' off')+'" id="mine-remind" role="switch" aria-checked="'+remindOn+'" aria-label="关键节点提醒"><i></i></button></div>'
+    +'</div>'
+    +'<div class="pv-group"><button type="button" class="star-banner pv-row" id="mine-star-go" style="width:100%"><span class="pv-ic" style="background:#FFCC00"><svg viewBox="0 0 24 24" aria-hidden="true" class="star-svg"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.6 19.6l1.1-6L3.2 9.4l6.1-.8Z"/></svg></span><span class="tx"><b>觉得好用？去 GitHub 点个 Star</b></span><span class="arr chev">›</span></button></div>'
+    +'<div class="pv-sec"><h3>外观与朗读</h3></div><div class="pv-group">'
+    +'<div style="padding:14px 16px 4px;font-size:17px;font-weight:600">外观</div>'
+    +'<div class="pv-seg" role="tablist" aria-label="外观">'
+    +'<button type="button" data-pv-theme="system" class="'+(themePref==="system"?"on":"")+'">跟随系统</button>'
+    +'<button type="button" data-pv-theme="light" class="'+(themePref==="light"?"on":"")+'">浅色</button>'
+    +'<button type="button" data-pv-theme="dark" class="'+(themePref==="dark"?"on":"")+'">深色</button></div>'
+    +pvRow("mine-tts-row","#30D158",uiIcon('target'),"朗读方式","",ttsName)
+    +pvRow("mine-plan-row","#FF375F",uiIcon('target'),"每日目标","",dailyH)
+    +'</div>'
+    +'<div class="pv-sec"><h3>数据</h3></div><div class="pv-group">'
+    +pvRow("mine-wrong-row","#FF453A",uiIcon('xbook'),"错题本","",wrongPending+" 题")
+    +pvRow("mine-mock-row","#5856D6",uiIcon('clipboard'),"模拟考试","自编练习，非真题","")
+    +pvRow("mine-backup-row","#8E8E93",uiIcon('book'),"备份与恢复","","")
+    +pvRow("mine-update-row","#64D2FF",uiIcon('cal'),"检查更新","",APP_VERSION_NAME)
+    +'</div>'
+    +'<div class="grid"><section class="card" style="margin-top:0"><h2>数据备份（重要）</h2>'
     +'<p class="red-warn" style="line-height:1.7">账号和进度只存在这台手机本地，没有云端。删掉应用、清理数据或换手机都会丢失，必须靠备份文件恢复。</p>'
     +'<p class="dim small" style="line-height:1.7">'+backupStatusText()+'建议每两周导出一次备份并保存好文件；重装后先注册/登录，再在这里导入备份即可恢复选科、进度和 API 配置（含 API Key）。备份不含账号密码。<b>加密备份</b>用你设置的密码加密（导入需同一密码，忘了无法恢复）；明文备份含 API Key 原文，拿到文件的人也能用你的 Key，不要外发。覆盖安装（不删旧版）则账号、进度和 API 配置都会保留。</p>'
     +'<p class="row" style="flex-wrap:wrap"><button class="btn btn-p" id="export-backup-enc">导出加密备份</button><button class="btn" id="export-backup">导出明文备份</button>'
@@ -8865,8 +9091,21 @@ function renderMine(){
     btn.onclick=function(){var open=body.style.display!=="none";body.style.display=open?"none":"";btn.lastChild.textContent=open?"▾":"▴";};
   });
   bindYearPicker(); bindAiCfg();
-  document.getElementById("mine-home").onclick=function(){ view={name:state.professional?"home":"picker"}; render(); };
   document.getElementById("mine-picker").onclick=function(){ view={name:"picker"}; render(); };
+  document.getElementById("mine-year-row").onclick=function(){ var d=document.getElementById("mine-year-picker"); d.hidden=!d.hidden; };
+  document.getElementById("mine-acct").onclick=function(){ var f=app.querySelectorAll(".fold"); if(f.length)f[f.length-2].scrollIntoView({behavior:"smooth",block:"start"}); };
+  document.getElementById("mine-remind").onclick=function(){ state.keyNodeReminder=!(state.keyNodeReminder!==false); save(); if(window.__zsbSession&&__zsbSession.syncReminders)__zsbSession.syncReminders(); renderMine(); };
+  app.querySelectorAll("[data-pv-theme]").forEach(function(b){ b.onclick=function(){ var t=b.getAttribute("data-pv-theme");
+    try{ if(t==="system"){ localStorage.removeItem("zsb-theme"); document.documentElement.removeAttribute("data-theme"); }
+    else { localStorage.setItem("zsb-theme",t); document.documentElement.setAttribute("data-theme",t); } }catch(e){}
+    renderMine(); }; });
+  function _openFold(label){ var btns=app.querySelectorAll(".fold > button"); for(var i=0;i<btns.length;i++){ if(btns[i].textContent.indexOf(label)>=0){ var body=btns[i].nextSibling; if(body&&body.style.display==="none")btns[i].click(); btns[i].scrollIntoView({behavior:"smooth",block:"start"}); return; } } }
+  document.getElementById("mine-tts-row").onclick=function(){ _openFold("AI 评价与朗读配置"); };
+  document.getElementById("mine-backup-row").onclick=function(){ _openFold("数据备份与恢复"); };
+  document.getElementById("mine-plan-row").onclick=function(){ view={name:"plan"}; render(); };
+  document.getElementById("mine-wrong-row").onclick=function(){ view={name:"wrong",showMastered:false,revealed:{}}; render(); };
+  document.getElementById("mine-mock-row").onclick=function(){ view={name:"mockSetup"}; render(); };
+  document.getElementById("mine-update-row").onclick=function(){ checkUpdate(true); };
   document.getElementById("export-backup").onclick=function(){ exportBackup(false); };
   document.getElementById("export-backup-enc").onclick=function(){ exportBackup(true); };
   var undoBtn=document.getElementById("undo-import");
@@ -9357,7 +9596,7 @@ function renderHomeExtras(){
       +'<button type="button" class="btn btn-soft" id="today-go-points">去必背</button></div>'
        +(personalPlanTodayText()?'<p class="dim small" id="today-personal-plan" style="line-height:1.7;margin:10px 0 0">'+esc(personalPlanTodayText())+'</p>':'')
       +'<button type="button" class="src-line" id="today-src" aria-expanded="false"><span>ⓘ 来源与核对状态</span><span style="margin-left:auto">›</span></button><div id="today-src-detail" hidden><p class="dim small" style="line-height:1.7">倒计时与节点日期以江西省教育考试院官方通知为准，预估日期已标注；题库为自编练习（非官方真题）。</p><p class="dim small" data-nodes-check-status>'+esc(window.__zsbNodesCheckText?window.__zsbNodesCheckText():'最近核对：尚未核对')+'</p></div>';
-    var countBento=app.querySelector(".bento");
+    var countBento=document.getElementById("pv-progress-wrap")||app.querySelector(".bento");
     if(countBento&&countBento.nextSibling) app.insertBefore(tc,countBento.nextSibling);
     else if(countBento) app.appendChild(tc);
     else app.appendChild(tc);
@@ -9377,8 +9616,7 @@ function renderHomeExtras(){
     try{var nn=(window.__zsbSession&&__zsbSession.keyNodes?__zsbSession.keyNodes():[]).filter(function(n){return n.st&&(n.st.state==="open"||n.st.state==="soon"||n.st.state==="future");})[0];
       if(nn){var nd=document.createElement("button");nd.type="button";nd.className="next-node";nd.id="next-node-card";
       nd.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" class="nn-ic"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="nn-tx"><b>下一个节点 · '+esc(nn.label)+(nn.st.state==="open"?" · 时段已开始":" · 还有 "+nn.st.daysTo+" 天")+'</b><span>日期以江西省教育考试院官方通知为准，临近时铃铛提醒</span><span data-nodes-check-status style="display:block;margin-top:2px">'+esc(window.__zsbNodesCheckText?window.__zsbNodesCheckText():'最近核对：尚未核对')+'</span></span>';
-      var head2=app.querySelector(".p-head");
-      if(head2&&head2.nextSibling) app.insertBefore(nd,head2.nextSibling); else app.insertBefore(nd,tc);
+      if(tc&&tc.nextSibling) app.insertBefore(nd,tc.nextSibling); else app.appendChild(nd);
       nd.onclick=function(){if(window.__zsbSession&&__zsbSession.openKeyNodes)__zsbSession.openKeyNodes();};}}catch(e){}
   }
   var quick=app.querySelector(".card.quick");
@@ -9577,7 +9815,11 @@ function renderVocab(){
   allVocabBooks().forEach(function(bk){ var st=bookStats(bk);
     agg.due+=st.due; agg.overdue+=st.overdue; agg.learned+=st.learned;
     if(st.nextDue&&(!agg.nextDue||st.nextDue<agg.nextDue))agg.nextDue=st.nextDue; });
-  var html='<button class="btn" id="back">← 返回</button><h1 style="margin-top:18px">背单词</h1>'
+  if(!view.hub){
+    if(agg.due>0){ startReview(null); return; }
+    if(studyQueue(bb).length){ startStudy("builtin-zsb","choice"); return; }
+  }
+  var html='<p class="pv-eyebrow">今日复习'+(agg.overdue?' · 含逾期 '+agg.overdue+' 词':'')+'</p><h1 class="pv-title">单词</h1>'
     +'<section class="review-banner"><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">'
     +'<div style="flex:1;min-width:200px"><h2>今日复习</h2>'
     +'<p style="margin:6px 0 0"><span class="rb-num">'+agg.due+'</span> <b>词到期</b>'
@@ -9619,7 +9861,6 @@ function renderVocab(){
     html+='<section class="card"><p class="dim small">还没有导入单词书。用上面的粘贴或文件导入你的第一本。</p></section>';
   }
   app.innerHTML=html;
-  document.getElementById("back").onclick=function(){view={name:"home"};render();};
   function doImport(text,fallbackName){
     var words=parseWordText(text);
     var msg=document.getElementById("vb-msg");
@@ -9948,10 +10189,10 @@ function renderVocabStudy(){
       +'<button class="btn" id="back">← 返回</button></p></section>';
     document.getElementById("again").onclick=function(){
       if(remain>0)startReview(view.bookId);
-      else if(view.review){ view={name:"vocab"}; render(); }
+      else if(view.review){ view={name:"vocab",hub:true}; render(); }
       else startStudy(view.bookId,view.mode);
     };
-    document.getElementById("back").onclick=function(){view={name:"vocab"};render();};
+    document.getElementById("back").onclick=function(){view={name:"vocab",hub:true};render();};
     return;
   }
   var item=view.items[view.index];
@@ -9960,16 +10201,18 @@ function renderVocabStudy(){
   var word=item.word;
   var ex=vocabExample(word);
   var pct=Math.round(view.index/view.items.length*100);
-  var html='<div class="vocab-top"><button class="vocab-back" id="exit" aria-label="退出">‹</button>'
-    +'<span class="dim" style="font-weight:650">'+view.index+'/'+view.items.length+'</span>'
-    +'<span class="vocab-prog bar"><i style="width:'+pct+'%"></i></span>'
-    +'<span class="chip gold">'+(view.review?"今日复习":esc(book.name))+'</span></div>'
-    +(view.review?'<p class="dim small" style="margin:8px 2px 0">记忆曲线第 '+((item.stage||0)+1)+' 轮复习 · '
-      +(item.due<todayStr()?"已逾期，到期日 "+esc(item.due):"今天到期")+' · 答对拉长间隔，答错明天再来</p>':"");
+  var _od=item.due&&item.due<todayStr()?Math.max(1,Math.round((Date.parse(todayStr())-Date.parse(item.due))/86400000)):0;
+  var html='<p class="pv-eyebrow">'+(view.review?("今日复习"+(_od?" · 含逾期":"")):esc(book.name))+'</p><h1 class="pv-title">单词</h1>'
+    +'<div class="pv-prow"><span>第 '+(view.index+1)+' / '+view.items.length+' 词</span>'
+    +'<span class="pv-bar"><i style="width:'+Math.round((view.index+1)/view.items.length*100)+'%;background:#64D2FF"></i></span>'
+    +(_od?'<span class="pv-badge">逾期 '+_od+' 天</span>':(view.review?'<span class="pv-badge green">今天到期</span>':""))
+    +'<button type="button" id="exit" aria-label="退出到单词主页" style="color:var(--dim)">退出</button></div>'
+    +(view.review?'<p class="dim small" style="margin:0 2px 10px">记忆曲线第 '+((item.stage||0)+1)+' 轮复习 · 答对拉长间隔，答错明天再来</p>':"");
   function head(){
-    return '<div class="vocab-head"><div><p class="vocab-word">'+esc(word.w)+'</p>'
-      +'<div class="vocab-phon">'+(word.p?'<span class="phon-capsule"><b>/'+esc(displayPhon(word.p))+'/</b></span>':'<span class="phon-capsule">暂无音标</span>')+'</div></div>'
-      +'<button type="button" class="vocab-say speak" id="speak" aria-label="朗读 '+esc(word.w)+'">'+SPEAK_SVG+'</button></div>';
+    return '<section class="pv-qcard" style="margin-bottom:12px"><p class="dim" style="margin:0;font-weight:600">选出正确释义</p>'
+      +'<div class="vocab-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><p class="vocab-word pv-word">'+esc(word.w)+'</p>'
+      +'<p class="pv-phon">'+(word.p?'/'+esc(displayPhon(word.p))+'/':'暂无音标')+'</p></div>'
+      +'<button type="button" class="vocab-say speak pv-say" id="speak" aria-label="朗读 '+esc(word.w)+'">'+SPEAK_SVG+'</button></div></section>';
   }
   function detail(showMean){
     var fam=vocabFamily(book,word);
@@ -10019,7 +10262,7 @@ function renderVocabStudy(){
         +'<p class="vocab-prompt">先回想词义再选择，想不起来「看答案」</p><div class="vocab-opts">'
         +view.choiceOpts.map(function(o,i){
           var mm=String(o.m).match(/^((?:n|v|vt|vi|adj|adv|prep|conj|pron|num)\.)\s*(.*)$/);
-          return '<button type="button" class="vocab-opt" data-choice-opt="'+i+'"><span class="letter">'+'ABCD'[i]+'</span>'
+          return '<button type="button" class="vocab-opt pv-opt" data-choice-opt="'+i+'"><span class="letter">'+'ABCD'[i]+'</span>'
             +(mm?'<span class="pos">'+esc(mm[1])+'</span> '+esc(cleanMeaning(mm[2])):esc(cleanMeaning(o.m)))+'</button>';
         }).join("")+'</div>'
         +'<button class="vocab-show" id="show">看答案<i></i></button>';
@@ -10029,7 +10272,7 @@ function renderVocabStudy(){
         +view.choiceOpts.map(function(o,i){
           var cls=o.w===word.w?" right":(view.choicePicked===i?" wrong":" dimmed");
           var mm=String(o.m).match(/^((?:n|v|vt|vi|adj|adv|prep|conj|pron|num)\.)\s*(.*)$/);
-          return '<button type="button" class="vocab-opt'+cls+'" disabled><span class="letter">'+'ABCD'[i]+'</span>'
+          return '<button type="button" class="vocab-opt pv-opt'+cls+'" disabled><span class="letter">'+'ABCD'[i]+'</span>'
             +(mm?'<span class="pos">'+esc(mm[1])+'</span> '+esc(cleanMeaning(mm[2])):esc(cleanMeaning(o.m)))
             +(o.w===word.w?'<span class="check">✓ '+(view.choiceRight?'答对了':'正确答案')+'</span>':'')+'</button>';
         }).join("")+'</div>'+detail(false);
@@ -10048,7 +10291,7 @@ function renderVocabStudy(){
     view.autoSpokeCheckedFor=autoKey;
     speakText(word.w,true,"en-US");
   }
-  document.getElementById("exit").onclick=function(){view={name:"vocab"};render();};
+  document.getElementById("exit").onclick=function(){view={name:"vocab",hub:true};render();};
   var sp=document.getElementById("speak"); if(sp)sp.onclick=function(){speakText(word.w,false,"en-US");};
   var spe=document.getElementById("speak-ex"); if(spe)spe.onclick=function(){speakText(ex.en,false,"en-US");};
   function settleWord(known){
@@ -10119,7 +10362,7 @@ function renderVocabList(){
     +(q&&!words.length?'<p style="margin:12px 0 0"><b>没有找到匹配的单词</b></p><p class="dim small">换个关键词试试，或清空搜索看全部单词。</p>':"")
     +(words.length>300?'<p class="dim small">只显示前 300 词，用搜索缩小范围。</p>':"")+'</section>';
   app.innerHTML=html;
-  document.getElementById("back").onclick=function(){view={name:"vocab"};render();};
+  document.getElementById("back").onclick=function(){view={name:"vocab",hub:true};render();};
   var input=document.getElementById("q");
   input.oninput=function(){ view.query=input.value; var pos=input.selectionStart; renderVocabList();
     var n=document.getElementById("q"); n.focus(); n.setSelectionRange(pos,pos); };
