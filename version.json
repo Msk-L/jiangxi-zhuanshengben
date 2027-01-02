@@ -1,15 +1,15 @@
 {
-  "versionCode": 89,
-  "versionName": "1.10.48",
-  "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.48/jiangxi-zhuanshengben.apk",
+  "versionCode": 91,
+  "versionName": "1.10.50",
+  "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.50/jiangxi-zhuanshengben.apk",
   "mirrors": [
-    "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.48/jiangxi-zhuanshengben.apk",
-    "https://gh-proxy.com/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.48/jiangxi-zhuanshengben.apk",
-    "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.48/jiangxi-zhuanshengben.apk"
+    "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.50/jiangxi-zhuanshengben.apk",
+    "https://gh-proxy.com/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.50/jiangxi-zhuanshengben.apk",
+    "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.50/jiangxi-zhuanshengben.apk"
   ],
   "size": 1205673,
-  "sha256": "6baa2475c24e1636188e9b6b34e05b1c21991b4d9d8a3650cb40c288f8656ee4",
-  "notes": "1.10.48 苹果预览五屏结构原样应用：首页三卡进度、刷题胶囊、必背挖空、单词卡、我的分组列表，Star保留。覆盖安装保留数据，请勿先卸载。",
+  "sha256": "f7c599d536857f0cc2af8292d932447702c9a5f060b23d5f45570c6bd3e6e8c1",
+  "notes": "1.10.50 首页下方分组列表重做，Xme清单修复。覆盖安装保留数据，请勿先卸载。",
   "signerSha256": "40bd6d8583418d218707979fc5c22fb431161e652db6fbb9c0d6b058a630cf2f",
-  "signature": "MEUCIQC0BGbeIwa3FzXTyF8LCPFLd1zPkJlKe0nnO34YKFaFwwIgd4WMCpc0d134CA/Lmgcw2GZTr0150ycUQqP3OJyax/g="
+  "signature": "MEYCIQCdUbH12UgoQjcjvIInbg3FAh5OcJLttqQpOxkd5YG9oQIhAPnZ1yUnkD6JAg/xVL+Rfhe1qYPqNC1md6c4VrIV5kAD"
 }
