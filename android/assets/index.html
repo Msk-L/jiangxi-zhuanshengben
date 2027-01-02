@@ -6633,7 +6633,7 @@ function renderQuiz(){
     html += '<div class="quiz-actions"><button type="button" class="pick-start" id="submit">交卷看结果</button></div>';
   app.innerHTML = html;
   document.getElementById("quit").onclick=function(){ view={name:"subject",key:view.key,mode:view.mode,count:view.count}; render(); };
-  app.querySelectorAll("[data-opt]").forEach(function(b){ b.onclick=function(){ view.answers[q.id]=Number(b.getAttribute("data-opt")); renderQuizKeep(); if(state.instantGrade){var ex=app.querySelector(".explain"); if(ex) setTimeout(function(){ex.scrollIntoView({block:"center",behavior:"smooth"});},60);} }; });
+  app.querySelectorAll("[data-opt]").forEach(function(b){ b.onclick=function(){ view.answers[q.id]=Number(b.getAttribute("data-opt")); view.counted=view.counted||{}; if(!view.counted[q.id]){view.counted[q.id]=todayStr(); ensureActivityToday().q++; save();} renderQuizKeep(); if(state.instantGrade){var ex=app.querySelector(".explain"); if(ex) setTimeout(function(){ex.scrollIntoView({block:"center",behavior:"smooth"});},60);} }; });
   app.querySelectorAll("[data-jump]").forEach(function(b){b.onclick=function(){view.current=Number(b.getAttribute("data-jump"));renderQuizKeep();};});
   var it=document.getElementById("instant-toggle"); if(it)it.onclick=function(){state.instantGrade=!state.instantGrade;save();renderQuizKeep();};
   var mq=document.getElementById("mark-q"); if(mq)mq.onclick=function(){view.marked=view.marked||{};view.marked[q.id]=!view.marked[q.id];if(window.__zsbSession)window.__zsbSession.snapshot();renderQuizKeep();};
@@ -6645,7 +6645,7 @@ function renderQuiz(){
     view.submitted=true; submit.disabled=true; submit.textContent="交卷中…";
     var before = insight(view.key).predicted;
     var review = view.questions.map(function(x){
-      var choice = view.answers[x.id]; var correct = recordAnswer(view.key,x,choice);
+      var choice = view.answers[x.id]; var correct = recordAnswer(view.key,x,choice,!!(view.counted&&view.counted[x.id]));
       return {q:x,choice:choice,correct:correct};
     });
     state.attempts[view.key]=(state.attempts[view.key]||0)+1;
@@ -8295,7 +8295,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 84, APP_VERSION_NAME="1.10.43";
+var APP_VERSION_CODE = 85, APP_VERSION_NAME="1.10.44";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -8885,7 +8885,7 @@ ensureExtra();
 function actToday(){ ensureExtra(); var t=todayStr(); if(!state.activity[t]) state.activity[t]={q:0,points:0,cloze:0}; return state.activity[t]; }
 function markPointActivity(id){ var a=actToday(); if(!Array.isArray(a.pointIds))a.pointIds=[]; if(a.pointIds.indexOf(id)>=0)return false; a.pointIds.push(id); a.points=(a.points||0)+1; return true; }
 var _recordAnswer=recordAnswer;
-recordAnswer=function(key,q,choice){ var r=_recordAnswer(key,q,choice); try{ actToday().q++; }catch(e){} return r; };
+recordAnswer=function(key,q,choice,skipCount){ var r=_recordAnswer(key,q,choice); if(!skipCount){ try{ actToday().q++; }catch(e){} } return r; };
 function quizOn(date){ var n=0,fmt=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}); Object.keys(state.history||{}).forEach(function(k){(state.history[k]||[]).forEach(function(a){ if(a.at){var d=new Date(a.at); if(!isNaN(d)&&fmt.format(d)===date)n++;} });}); return n; }
 function daysLeft(){ return Math.max(0,remaining().days); }
 function planCalc(){
@@ -9004,7 +9004,7 @@ function mockSubmit(auto){
   var perSubject={}; var score=0,totalScore=0;
   var review=m.items.map(function(it,i){
     var choice=m.answers[i]; var correct=choice!==undefined&&choice===it.q.answer;
-    if(choice!==undefined) recordAnswer(it.key,it.q,choice);
+    if(choice!==undefined) recordAnswer(it.key,it.q,choice,!!(m.counted&&m.counted[i]));
     else { if(!state.history[it.key])state.history[it.key]=[];
       state.history[it.key].push({questionId:it.q.id,topic:it.q.topic,correct:false,choice:null,at:new Date().toISOString()});
       var id=it.key+":"+it.q.id; var prev=state.wrong[id];
@@ -9058,7 +9058,7 @@ function renderMock(){
   document.getElementById("quit").onclick=function(){
     appConfirm("退出模拟考试","退出后本卷暂不判分；已答进度会自动保存，回到首页点「继续上次」可接着做（计时不暂停，超时会自动交卷）。确定退出吗？","确定退出",function(){view={name:"mockSetup"};render();});
   };
-  app.querySelectorAll("[data-opt]").forEach(function(b){ b.onclick=function(){ m.answers[m.current]=Number(b.getAttribute("data-opt")); if(window.__zsbSession)window.__zsbSession.snapshot(); var y=window.scrollY; renderMock(); window.scrollTo(0,y); }; });
+  app.querySelectorAll("[data-opt]").forEach(function(b){ b.onclick=function(){ m.answers[m.current]=Number(b.getAttribute("data-opt")); m.counted=m.counted||{}; if(!m.counted[m.current]){m.counted[m.current]=todayStr(); ensureActivityToday().q++; save();} if(window.__zsbSession)window.__zsbSession.snapshot(); var y=window.scrollY; renderMock(); window.scrollTo(0,y); }; });
   app.querySelectorAll("[data-jump]").forEach(function(b){ b.onclick=function(){ m.current=Number(b.getAttribute("data-jump")); if(window.__zsbSession)window.__zsbSession.snapshot(); renderMock(); window.scrollTo(0,0); }; });
   var prev=document.getElementById("prev"); if(prev)prev.onclick=function(){m.current--;renderMock();};
   var next=document.getElementById("next"); if(next)next.onclick=function(){m.current++;renderMock();window.scrollTo(0,0);};
@@ -10175,14 +10175,14 @@ function snapshot(){
   if(view.name==="quiz"&&view.questions&&view.questions.length&&!view.submitted){
     sessions.quiz={type:"quiz",key:view.key,mode:view.mode,count:view.count,
       qids:view.questions.map(function(q){return q.id;}),
-      answers:view.answers||{},marked:view.marked||{},current:view.current||0,
+      answers:view.answers||{},marked:view.marked||{},counted:view.counted||{},current:view.current||0,
       started:view.started||Date.now(),savedAt:Date.now()};
     changed=true;
   }else if(view.name==="mock"&&view.mock&&view.mock.items&&view.mock.items.length&&!view.mock.submitted){
     var m=view.mock;
     sessions.mock={type:"mock",kind:m.kind,
       items:m.items.map(function(it){return {key:it.key,qid:it.q.id};}),
-      answers:m.answers||{},flags:m.flags||{},cardOpen:!!m.cardOpen,current:m.current||0,
+      answers:m.answers||{},flags:m.flags||{},counted:m.counted||{},cardOpen:!!m.cardOpen,current:m.current||0,
       started:m.started||Date.now(),deadline:m.deadline||0,savedAt:Date.now()};
     changed=true;
   }else if(view.name==="result"&&sessions.quiz){ delete sessions.quiz; changed=true; }
@@ -10204,8 +10204,10 @@ function validQuiz(s){
   });
   var marked={};
   if(s.marked&&typeof s.marked==="object") Object.keys(s.marked).forEach(function(id){ if(seen[id]&&s.marked[id]) marked[id]=true; });
+  var counted={};
+  if(s.counted&&typeof s.counted==="object") Object.keys(s.counted).forEach(function(id){ if(seen[id]&&answers[id]!==undefined) counted[id]=String(s.counted[id]); });
   var current=(typeof s.current==="number"&&isFinite(s.current))?Math.max(0,Math.min(qs.length-1,Math.floor(s.current))):0;
-  return {key:s.key,mode:typeof s.mode==="string"?s.mode:"random",marked:marked,
+  return {key:s.key,mode:typeof s.mode==="string"?s.mode:"random",marked:marked,counted:counted,
     count:(typeof s.count==="number"&&s.count>0)?s.count:qs.length,
     questions:qs,answers:answers,current:current,
     started:(typeof s.started==="number"&&s.started>0)?s.started:Date.now(),
@@ -10230,8 +10232,10 @@ function validMock(s){
     var idx=Number(k);
     if(idx>=0&&idx<items.length&&Math.floor(idx)===idx&&s.flags[k]) flags[idx]=true;
   });
+  var counted={};
+  if(s.counted&&typeof s.counted==="object") Object.keys(s.counted).forEach(function(k){ var idx=Number(k); if(idx>=0&&idx<items.length&&answers[idx]!==undefined) counted[idx]=String(s.counted[k]); });
   var current=(typeof s.current==="number"&&isFinite(s.current))?Math.max(0,Math.min(items.length-1,Math.floor(s.current))):0;
-  return {kind:s.kind,items:items,answers:answers,flags:flags,current:current,
+  return {kind:s.kind,items:items,answers:answers,flags:flags,counted:counted,current:current,
     started:(typeof s.started==="number"&&s.started>0)?s.started:Date.now(),
     deadline:s.deadline,cardOpen:!!s.cardOpen,
     savedAt:(typeof s.savedAt==="number"&&s.savedAt>0)?s.savedAt:Date.now()};
@@ -10267,12 +10271,16 @@ function resumeSession(slot){
     var q=validQuiz(sessions.quiz); if(!q) return;
     var away=Math.max(0,Date.now()-q.savedAt);
     view={name:"quiz",key:q.key,mode:q.mode,count:q.count,questions:q.questions,
-      answers:q.answers,marked:q.marked||{},current:q.current,started:q.started+away};
+      answers:q.answers,marked:q.marked||{},counted:q.counted||{},current:q.current,started:q.started+away};
+    var _mig=0; Object.keys(view.answers).forEach(function(id){ if(!view.counted[id]){view.counted[id]=todayStr(); _mig++;} });
+    if(_mig){ ensureActivityToday().q+=_mig; save(); }
   }else{
     var m=validMock(sessions.mock); if(!m) return;
     view={name:"mock",mock:{kind:m.kind,spec:{title:MOCK_TITLES[m.kind]},
-      items:m.items,answers:m.answers,flags:m.flags,current:m.current,
+      items:m.items,answers:m.answers,flags:m.flags,counted:m.counted||{},current:m.current,
       started:m.started,deadline:m.deadline,cardOpen:!!m.cardOpen}};
+    var _mm=0; Object.keys(view.mock.answers).forEach(function(i){ if(!view.mock.counted[i]){view.mock.counted[i]=todayStr(); _mm++;} });
+    if(_mm){ ensureActivityToday().q+=_mm; save(); }
   }
   render();
 }
