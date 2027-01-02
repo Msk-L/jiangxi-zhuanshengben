@@ -1,15 +1,15 @@
 {
-  "versionCode": 87,
-  "versionName": "1.10.46",
-  "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.46/jiangxi-zhuanshengben.apk",
+  "versionCode": 88,
+  "versionName": "1.10.47",
+  "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.47/jiangxi-zhuanshengben.apk",
   "mirrors": [
-    "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.46/jiangxi-zhuanshengben.apk",
-    "https://gh-proxy.com/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.46/jiangxi-zhuanshengben.apk",
-    "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.46/jiangxi-zhuanshengben.apk"
+    "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.47/jiangxi-zhuanshengben.apk",
+    "https://gh-proxy.com/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.47/jiangxi-zhuanshengben.apk",
+    "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.47/jiangxi-zhuanshengben.apk"
   ],
   "size": 1201577,
-  "sha256": "c59c2f20f3c8a148e884e9eee86f077d780526d2ae83234430e741d7860bb2c6",
-  "notes": "1.10.46 深色模式主按钮文字修复、科目详情箭头不换行。覆盖安装保留数据，请勿先卸载。",
+  "sha256": "f10f3244cd2180dda0f0f214bd45acc9e25b15c14d0ed60bec1d7ec6445cf1a4",
+  "notes": "1.10.47 修考试范围双箭头。覆盖安装保留数据，请勿先卸载。",
   "signerSha256": "40bd6d8583418d218707979fc5c22fb431161e652db6fbb9c0d6b058a630cf2f",
-  "signature": "MEUCIQCUIa02reZZLlYJJprqrjWgHpfcgOsDHiS5NyuulHh7KAIgYqArBBPLU+mgFiKTh6CrLAqtEuh7GayDGV3AlH7M7rw="
+  "signature": "MEUCIHNcDjgUky72zoclu6NdAwxVmQHfguHjYdrIZq7NEIWxAiEA+Lo3KItgL2u3w9N+j0XOMu+N5ZOR3oLMOKuZe+p+920="
 }
