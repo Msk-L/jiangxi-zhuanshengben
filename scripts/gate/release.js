@@ -41,5 +41,5 @@ module.exports = function (ctx) {
     "version 签名私钥不在仓库内");
   const wf = exists(".github/workflows/release.yml") ? read(".github/workflows/release.yml") : "";
   ok(wf.includes("node scripts/quality-gate.js"), "workflow 质量门入口命令不变（拆分兼容）");
-  ok(wf.includes('"scripts/**"'), "workflow 触发路径覆盖 scripts/**（拆分兼容）");
+  ok(!wf.includes('"scripts/**"'), "workflow 非应用文件不触发打包（防红叉邮件）");
 };
