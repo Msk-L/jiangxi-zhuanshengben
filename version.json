@@ -1,15 +1,15 @@
 {
-  "versionCode": 85,
-  "versionName": "1.10.44",
-  "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.44/jiangxi-zhuanshengben.apk",
+  "versionCode": 86,
+  "versionName": "1.10.45",
+  "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.45/jiangxi-zhuanshengben.apk",
   "mirrors": [
-    "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.44/jiangxi-zhuanshengben.apk",
-    "https://gh-proxy.com/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.44/jiangxi-zhuanshengben.apk",
-    "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.44/jiangxi-zhuanshengben.apk"
+    "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.45/jiangxi-zhuanshengben.apk",
+    "https://gh-proxy.com/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.45/jiangxi-zhuanshengben.apk",
+    "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.45/jiangxi-zhuanshengben.apk"
   ],
-  "size": 1197481,
-  "sha256": "a3c0aca53ebde1af55a9b7861be8a61e4c8d5839b0d96ccccca200627da683a3",
-  "notes": "1.10.44 中途答题即计入今日刷题量，退出首页即更新，交卷不重复计数。覆盖安装保留数据，请勿先卸载。",
+  "size": 1201577,
+  "sha256": "9381de066f8ea5adfd582f4e98235eaa23c1488da12e5f644f405e807fe71c15",
+  "notes": "1.10.45 苹果设计风格：分组列表、系统蓝、液态玻璃导航，我的页同步改版，Star保留。覆盖安装保留数据，请勿先卸载。",
   "signerSha256": "40bd6d8583418d218707979fc5c22fb431161e652db6fbb9c0d6b058a630cf2f",
-  "signature": "MEQCIDrGbFnOtuzOE3/I0Oexp8f3n37UvUSWJvvVx2CuQJtsAiBtqtFKa/uKOzXd/qeluRsgoob6crV/csLwgBQWdjLYeQ=="
+  "signature": "MEYCIQCWIXrxX/3j+RdY9bYFlLtWT5Gk1jZiEXdkoTTv6/OaXgIhANC0Yhck/SMtMwVhhGHMTyjThI7Ph9FxOkLb3QrqQAxe"
 }
