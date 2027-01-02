@@ -6599,7 +6599,7 @@ function renderSubject(){
   if(ins.weak.length) html += '<p class="small">薄弱知识点：'+ins.weak.map(function(w){return '<span class="chip gold">'+esc(w.topic)+' · '+w.accuracy+'%</span>';}).join(" ")+'</p>';
   html += '<p class="dim small">复习建议：'+esc(ins.weak.length && DATA.topicTips[ins.weak[0].topic] ? "优先补「"+ins.weak[0].topic+"」："+DATA.topicTips[ins.weak[0].topic] : (DATA.subjectTips[view.key]||""))+'</p></details></section>';
   if(s.outline && s.outline.length){
-    html += '<section class="card"><details class="src-details"><summary style="font-size:17px;color:var(--text);font-weight:700">考试范围与题型（2027 年说明）›</summary>'
+    html += '<section class="card"><details class="src-details"><summary style="font-size:17px;color:var(--text);font-weight:700">考试范围与题型（2027 年说明）</summary>'
       + '<p class="dim small">按《江西省 2027 年普通高等学校专升本考试各科目考试说明》整理，'+examYear()+' 年以当年官方说明为准。'
       + (s.examForm?'考试形式：'+esc(s.examForm)+'。':'') + (s.questionTypes?'题型：'+esc(s.questionTypes)+'。':'') + '</p>';
     s.outline.forEach(function(item){
@@ -8334,7 +8334,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 87, APP_VERSION_NAME="1.10.46";
+var APP_VERSION_CODE = 88, APP_VERSION_NAME="1.10.47";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -9081,7 +9081,7 @@ function renderMock(){
     +'<button type="button" class="btn" id="flag">'+(m.flags[m.current]?"取消标记":"标记待查")+'</button>'
     +(m.current<m.items.length-1?'<button type="button" class="pick-start" id="next">下一题</button>'
       :'<button type="button" class="pick-start" id="submit">交卷</button>')+'</div>';
-  html+='<section class="card"><details class="src-details" id="mock-card"'+(m.cardOpen?' open':'')+'><summary style="font-size:17px;color:var(--text);font-weight:700">答题卡（已答 '+answered+'/'+m.items.length+'）›</summary><p class="dim small">点题号跳转；已答高亮，标记待查带点。</p><div style="display:flex;flex-wrap:wrap;gap:6px">'
+  html+='<section class="card"><details class="src-details" id="mock-card"'+(m.cardOpen?' open':'')+'><summary style="font-size:17px;color:var(--text);font-weight:700">答题卡（已答 '+answered+'/'+m.items.length+'）</summary><p class="dim small">点题号跳转；已答高亮，标记待查带点。</p><div style="display:flex;flex-wrap:wrap;gap:6px">'
     +m.items.map(function(x,i){
       var st=m.answers[i]!==undefined?"background:var(--accent);color:#fff;":"";
       var cur=i===m.current?"outline:2px solid var(--accent2);":"";
