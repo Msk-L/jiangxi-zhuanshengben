@@ -1,6 +1,6 @@
 {
-  "versionCode": 82,
-  "versionName": "1.10.41",
+  "versionCode": 83,
+  "versionName": "1.10.42",
   "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
   "mirrors": [
     "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk",
@@ -8,8 +8,8 @@
     "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk"
   ],
   "size": 1197481,
-  "sha256": "e480b52cea59b19aa83cec7f58e62a915fefdb2c28f52c78ca69e9414fabbaf2",
-  "notes": "1.10.41 Xme复测与截图修复：默写核心覆盖对齐、填空标点宽松、答题卡标记持久化、空搜索提示、长填空不裁切、科目卡主按钮满行、题库同考点干扰项、音标修正、首页折叠、返回统一。覆盖安装保留数据，请勿先卸载。",
+  "sha256": "0c9e1d5813859314daf52baf63b93abcf80cd512ab7be5901b594d5ac22bb528",
+  "notes": "1.10.42 Xme复测剩余修复：专项刷题标记退出恢复、首页今日刷题计数按上海日期刷新、填空长答案末字不裁切。覆盖安装保留数据，请勿先卸载。",
   "signerSha256": "40bd6d8583418d218707979fc5c22fb431161e652db6fbb9c0d6b058a630cf2f",
-  "signature": "MEYCIQCUmZWjYrUKLJ60wjRnyACh/gxRO596hMPgWe05DzppzgIhAMA088L6LXGcTpqzPUY1pbZqd7D/U2cXjz0EXMHHH049"
+  "signature": "MEYCIQCkUSeT0dNDy21hnJwblMeh+DdcFM3egqOPD/XsBMn3LAIhAK6UhSPnbQB96T9khJPrhJU3zEIdwDhvKPbD7t/d9UUa"
 }
