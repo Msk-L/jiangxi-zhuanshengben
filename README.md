@@ -10,7 +10,7 @@
 
 不用联网、无广告。安卓装 APK 断网可用，苹果添加到主屏幕也能用。
 
-[![Version](https://img.shields.io/badge/version-1.10.48-007aff?style=flat-square)](version.json)
+[![Version](https://img.shields.io/badge/version-1.10.49-007aff?style=flat-square)](version.json)
 [![Platform](https://img.shields.io/badge/Android%20APK%20%7C%20iOS%20网页版-离线可用-34c759?style=flat-square)](#下载与安装)
 [![License](https://img.shields.io/badge/code-MIT-blue?style=flat-square)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/Msk-L/jiangxi-zhuanshengben?style=flat-square&logo=github&label=Star)](https://github.com/Msk-L/jiangxi-zhuanshengben/stargazers)
@@ -63,7 +63,7 @@
 
 ### 安卓（推荐）
 
-1. [下载 APK（版本 1.10.48）](https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk) 并安装。提示「未知来源」是因为未上架应用商店、开发者自签名，确认来自本仓库后允许本次安装即可；不放心可用网页版，功能一致。
+1. [下载 APK（版本 1.10.49）](https://github.com/Msk-L/jiangxi-zhuanshengben/releases/latest/download/jiangxi-zhuanshengben.apk) 并安装。提示「未知来源」是因为未上架应用商店、开发者自签名，确认来自本仓库后允许本次安装即可；不放心可用网页版，功能一致。
 2. 升级直接**覆盖安装，不要先卸载**（卸载会清掉账号和进度），升级前建议先导出备份。
 
 ### 苹果 iPhone / iPad
