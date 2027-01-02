@@ -536,7 +536,7 @@ details{border-top:1px solid var(--border)}
 .card{border-radius:24px}
 h1,h2,h3,.sec h3{text-wrap:balance;overflow-wrap:normal;word-break:keep-all}
 .opt{align-items:flex-start}.opt .letter{flex:none;margin-top:1px}
-.cloze-in{max-width:100%;min-height:48px}textarea.cloze-in{display:block;width:100%;text-align:left;line-height:1.6;resize:vertical;overflow-wrap:anywhere}
+.cloze-in{max-width:100%;min-height:48px;padding-right:18px}textarea.cloze-in{display:block;width:100%;text-align:left;line-height:1.7;resize:vertical;overflow-wrap:anywhere;word-break:break-all;white-space:pre-wrap;padding:10px 18px 10px 14px}
 .subj-actions{grid-template-columns:repeat(3,1fr)!important}.subj-act.primary{grid-column:1/-1;min-height:52px;font-size:16px}.subj-act{white-space:normal;overflow:visible;min-width:0}.subj-act .act-badge{top:3px;right:3px}
 main{padding-top:calc(18px + env(safe-area-inset-top))!important}
 details.home-fold>summary{cursor:pointer;font-weight:750;font-size:17px;padding:14px 4px;list-style:none}details.home-fold>summary::-webkit-details-marker{display:none}
@@ -6636,7 +6636,7 @@ function renderQuiz(){
   app.querySelectorAll("[data-opt]").forEach(function(b){ b.onclick=function(){ view.answers[q.id]=Number(b.getAttribute("data-opt")); renderQuizKeep(); if(state.instantGrade){var ex=app.querySelector(".explain"); if(ex) setTimeout(function(){ex.scrollIntoView({block:"center",behavior:"smooth"});},60);} }; });
   app.querySelectorAll("[data-jump]").forEach(function(b){b.onclick=function(){view.current=Number(b.getAttribute("data-jump"));renderQuizKeep();};});
   var it=document.getElementById("instant-toggle"); if(it)it.onclick=function(){state.instantGrade=!state.instantGrade;save();renderQuizKeep();};
-  var mq=document.getElementById("mark-q"); if(mq)mq.onclick=function(){view.marked=view.marked||{};view.marked[q.id]=!view.marked[q.id];renderQuizKeep();};
+  var mq=document.getElementById("mark-q"); if(mq)mq.onclick=function(){view.marked=view.marked||{};view.marked[q.id]=!view.marked[q.id];if(window.__zsbSession)window.__zsbSession.snapshot();renderQuizKeep();};
   var prev=document.getElementById("prev"); if(prev) prev.onclick=function(){ view.current=Math.max(0,view.current-1); renderQuizKeep(); };
   var next=document.getElementById("next"); if(next) next.onclick=function(){ view.current=Math.min(view.questions.length-1,view.current+1); renderQuizKeep(); };
   var submit=document.getElementById("submit");
@@ -7007,7 +7007,7 @@ function renderPointStudy(){
   var parts=view.currentCloze.parts, body="", bi=0;
   parts.segs.forEach(function(seg,i){
     if(parts.blanks[i]!==undefined){ bi++;
-      body+=parts.blanks[i].length>14?' <textarea class="cloze-in'+(view.checked&&view.clozeRight?' '+(view.clozeRight[i]?"right":"wrong"):"")+'" data-blank="'+i+'" placeholder="空'+bi+'" rows="2" '+(view.checked?"disabled":"")+'></textarea> ':' <input class="cloze-in'+(view.checked&&view.clozeRight?' '+(view.clozeRight[i]?"right":"wrong"):"")+'" data-blank="'+i+'" placeholder="空'+bi+'" autocomplete="off" style="width:'+Math.min(340,Math.max(120,parts.blanks[i].length*19))+'px;max-width:100%" '+(view.checked?"disabled":"")+'> ';
+      body+=parts.blanks[i].length>10?' <textarea class="cloze-in'+(view.checked&&view.clozeRight?' '+(view.clozeRight[i]?"right":"wrong"):"")+'" data-blank="'+i+'" placeholder="空'+bi+'" rows="2" '+(view.checked?"disabled":"")+'></textarea> ':' <input class="cloze-in'+(view.checked&&view.clozeRight?' '+(view.clozeRight[i]?"right":"wrong"):"")+'" data-blank="'+i+'" placeholder="空'+bi+'" autocomplete="off" style="width:'+Math.min(340,Math.max(140,parts.blanks[i].length*22+40))+'px;max-width:100%" '+(view.checked?"disabled":"")+'> ';
     } else body+=fmtMath(seg);
   });
   app.innerHTML=head+'<section class="card" style="margin-top:16px">'
@@ -8295,7 +8295,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 82, APP_VERSION_NAME="1.10.41";
+var APP_VERSION_CODE = 83, APP_VERSION_NAME="1.10.42";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -8886,7 +8886,7 @@ function actToday(){ ensureExtra(); var t=todayStr(); if(!state.activity[t]) sta
 function markPointActivity(id){ var a=actToday(); if(!Array.isArray(a.pointIds))a.pointIds=[]; if(a.pointIds.indexOf(id)>=0)return false; a.pointIds.push(id); a.points=(a.points||0)+1; return true; }
 var _recordAnswer=recordAnswer;
 recordAnswer=function(key,q,choice){ var r=_recordAnswer(key,q,choice); try{ actToday().q++; }catch(e){} return r; };
-function quizOn(date){ var n=0; Object.keys(state.history||{}).forEach(function(k){(state.history[k]||[]).forEach(function(a){ if(a.at&&String(a.at).slice(0,10)===date)n++; });}); return n; }
+function quizOn(date){ var n=0,fmt=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}); Object.keys(state.history||{}).forEach(function(k){(state.history[k]||[]).forEach(function(a){ if(a.at){var d=new Date(a.at); if(!isNaN(d)&&fmt.format(d)===date)n++;} });}); return n; }
 function daysLeft(){ return Math.max(0,remaining().days); }
 function planCalc(){
   ensureExtra();
@@ -9217,7 +9217,7 @@ function renderCloze(){
   var body="",bi=0;
   parts.segs.forEach(function(seg,i){
     if(parts.blanks[i]!==undefined){ bi++;
-      body+=parts.blanks[i].length>14?' <textarea class="cloze-in" data-blank="'+i+'" placeholder="空'+bi+'" rows="2" '+(view.checked?"disabled":"")+'></textarea> ':' <input class="cloze-in" data-blank="'+i+'" placeholder="空'+bi+'" style="width:'+Math.min(340,Math.max(120,parts.blanks[i].length*19))+'px;max-width:100%" '+(view.checked?"disabled":"")+'> ';
+      body+=parts.blanks[i].length>10?' <textarea class="cloze-in" data-blank="'+i+'" placeholder="空'+bi+'" rows="2" '+(view.checked?"disabled":"")+'></textarea> ':' <input class="cloze-in" data-blank="'+i+'" placeholder="空'+bi+'" style="width:'+Math.min(340,Math.max(140,parts.blanks[i].length*22+40))+'px;max-width:100%" '+(view.checked?"disabled":"")+'> ';
     } else body+=fmtMath(seg);
   });
   var html='<p class="row" style="margin:0"><span class="chip gold">挖空填空 · '+esc(subjectName(view.key))+'</span><span class="chip">第 '+(view.index+1)+' / '+view.items.length+' 条</span>'
@@ -9304,7 +9304,7 @@ function renderVariant(){
 }
 /* ---------- 入口注入与路由 ---------- */
 function renderHomeExtras(){
-  var p=planCalc();
+  var p=planCalc(); var _oldTc=document.getElementById("today-task-card"); if(_oldTc)_oldTc.remove();
   if(!document.getElementById("today-task-card")){
     var qPct=Math.min(100,Math.round(p.todayQ/Math.max(1,p.dailyQ)*100));
     var pPct=Math.min(100,Math.round(p.todayP/Math.max(1,p.dailyPoints)*100));
@@ -10175,7 +10175,7 @@ function snapshot(){
   if(view.name==="quiz"&&view.questions&&view.questions.length&&!view.submitted){
     sessions.quiz={type:"quiz",key:view.key,mode:view.mode,count:view.count,
       qids:view.questions.map(function(q){return q.id;}),
-      answers:view.answers||{},current:view.current||0,
+      answers:view.answers||{},marked:view.marked||{},current:view.current||0,
       started:view.started||Date.now(),savedAt:Date.now()};
     changed=true;
   }else if(view.name==="mock"&&view.mock&&view.mock.items&&view.mock.items.length&&!view.mock.submitted){
@@ -10202,8 +10202,10 @@ function validQuiz(s){
   if(s.answers&&typeof s.answers==="object") Object.keys(s.answers).forEach(function(id){
     var v=cleanChoice(s.answers[id]); if(seen[id]&&v!==undefined) answers[id]=v;
   });
+  var marked={};
+  if(s.marked&&typeof s.marked==="object") Object.keys(s.marked).forEach(function(id){ if(seen[id]&&s.marked[id]) marked[id]=true; });
   var current=(typeof s.current==="number"&&isFinite(s.current))?Math.max(0,Math.min(qs.length-1,Math.floor(s.current))):0;
-  return {key:s.key,mode:typeof s.mode==="string"?s.mode:"random",
+  return {key:s.key,mode:typeof s.mode==="string"?s.mode:"random",marked:marked,
     count:(typeof s.count==="number"&&s.count>0)?s.count:qs.length,
     questions:qs,answers:answers,current:current,
     started:(typeof s.started==="number"&&s.started>0)?s.started:Date.now(),
@@ -10247,7 +10249,7 @@ function resumeEntries(){
   var q=validQuiz(sessions.quiz);
   if(q) out.push({slot:"quiz",data:q,
     title:subjectName(q.key)+"刷题",
-    detail:"已答 "+Object.keys(q.answers).length+"/"+q.questions.length+" 题 · 第 "+(q.current+1)+" 题 · "+savedLabel(q.savedAt)});
+    detail:"已答 "+Object.keys(q.answers).length+"/"+q.questions.length+" 题 · 标记 "+Object.keys(q.marked||{}).length+" 题 · 第 "+(q.current+1)+" 题 · "+savedLabel(q.savedAt)});
   var m=validMock(sessions.mock);
   if(m){
     var leftMs=m.deadline-Date.now();
@@ -10265,7 +10267,7 @@ function resumeSession(slot){
     var q=validQuiz(sessions.quiz); if(!q) return;
     var away=Math.max(0,Date.now()-q.savedAt);
     view={name:"quiz",key:q.key,mode:q.mode,count:q.count,questions:q.questions,
-      answers:q.answers,current:q.current,started:q.started+away};
+      answers:q.answers,marked:q.marked||{},current:q.current,started:q.started+away};
   }else{
     var m=validMock(sessions.mock); if(!m) return;
     view={name:"mock",mock:{kind:m.kind,spec:{title:MOCK_TITLES[m.kind]},
