@@ -6,12 +6,12 @@
 
 **江西普通高校专升本备考应用**
 
-离线刷题 · 错题本 · 必背默写 · 背单词 · 模拟考试
+刷题 · 错题本 · 必背默写 · 背单词 · 模拟考试
 
 不用联网、无广告。安卓装 APK 断网可用，苹果添加到主屏幕也能用。
 
-[![Version](https://img.shields.io/badge/version-1.10.45-6d7cff?style=flat-square)](version.json)
-[![Platform](https://img.shields.io/badge/Android%20APK%20%7C%20iOS%20网页版-离线可用-22c55e?style=flat-square)](#下载与安装)
+[![Version](https://img.shields.io/badge/version-1.10.45-007aff?style=flat-square)](version.json)
+[![Platform](https://img.shields.io/badge/Android%20APK%20%7C%20iOS%20网页版-离线可用-34c759?style=flat-square)](#下载与安装)
 [![License](https://img.shields.io/badge/code-MIT-blue?style=flat-square)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/Msk-L/jiangxi-zhuanshengben?style=flat-square&logo=github&label=Star)](https://github.com/Msk-L/jiangxi-zhuanshengben/stargazers)
 
@@ -23,6 +23,12 @@
 
 ---
 
+## 三步开始
+
+1. **下载安装**：安卓下载 APK 安装；iPhone 用 Safari 打开网页版，添加到主屏幕。
+2. **选年份和科目**：2027 / 2028 / 2029 三选一，再选专业科目（九选一）。
+3. **保存凭证、导出备份**：注册后保存账号凭证图片，定期在「我的」导出备份。
+
 ## 功能一览
 
 | | |
@@ -33,7 +39,7 @@
 | 🔤 **背单词** | 内置词书 **4,344 词**（原书顺序、双语例句、词组搭配、同族词），今日复习、拼写自测、自动朗读；可导入自己的单词书 |
 | 📄 **模拟考试** | 公共合卷 150 分钟/300 分、专业科目 120 分钟/150 分，计时、答题卡、自动判分估分 |
 | 🤖 **AI 评价** | 180 道主观题，拍照上传步骤，配置自己的 API 后由视觉模型评价（费用自理） |
-| 📅 **倒计时与节点** | 2027 / 2028 / 2029 三选一；报名、志愿、考试等关键节点提醒，打开应用自动核对官方信息 |
+| 📅 **倒计时与节点** | 报名、志愿、考试等关键节点提醒，打开应用自动核对官方信息 |
 | 📴 **离线与隐私** | 单文件、零外部资源；账号与进度只存本机，无广告、无统计 |
 
 <div align="center">
@@ -76,6 +82,29 @@
 - 账号和进度**只存本机、没有云端**：删应用、清数据、换手机都会丢失；凭证图片只能找回账号密码，找不回进度。
 - 请定期在「我的」导出备份，推荐**加密备份**（密码忘了无法恢复）；明文备份含 API Key 原文。导入前会自动留回滚快照，可撤销上次导入。
 
+## 常见问题
+
+<details>
+<summary>更新时校验没通过、下载好几遍都不行？</summary>
+
+关掉更新弹窗，重新检查更新再下载。旧弹窗可能拿着旧版本的校验信息，重新检查会拿到最新版。
+
+</details>
+
+<details>
+<summary>换手机或删了应用，进度还能回来吗？</summary>
+
+不能自动回来。账号和进度只存本机，换机前先导出备份，新机导入即可；凭证图片只能找回账号密码。
+
+</details>
+
+<details>
+<summary>题目是历年真题吗？</summary>
+
+不是。题库与必背为自编练习内容，按官方考试说明的科目范围、题型与分值整理，不代表官方命题。
+
+</details>
+
 ---
 
 ## 内容说明（如实标注）
@@ -94,8 +123,9 @@
 <details>
 <summary>开发与发版说明（维护者）</summary>
 
-- 单文件 `index.html` 即全部应用逻辑；推送 `main`（`index.html` / `android/**` 变更）后 GitHub Actions 自动打包签名 APK 并发布到 Releases，应用内更新直连 `releases/latest/download/jiangxi-zhuanshengben.apk`。
-- 版本号以 `index.html` 中 `APP_VERSION_CODE` / `APP_VERSION_NAME` 为准，发版同步更新签名 `version.json` 与 README 版本徽章。
+- 单文件 `index.html` 即全部应用逻辑；推送 `main`（`index.html` / `android/**` 变更）后 GitHub Actions 自动打包签名 APK 并发布到 Releases。
+- 版本号以 `index.html` 中 `APP_VERSION_CODE` / `APP_VERSION_NAME` 为准，发版同步更新签名 `version.json`（下载地址钉版 `releases/download/v<版本>/…`，不要用 `releases/latest`，避免新版发布瞬间校验对不上）与 README 版本徽章。
+- 界面规范见 [DESIGN.md](DESIGN.md) 与 `design-tokens.css`，改 UI 前先读。
 - 签名 Secrets 在仓库 Settings → Secrets and variables → Actions 配置，密钥文件绝不提交到仓库。
 - Fork 后在 Settings → Pages 选择 `main` 分支根目录，即可得到自己的在线访问地址。
 
