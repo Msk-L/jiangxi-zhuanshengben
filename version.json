@@ -1,15 +1,15 @@
 {
-  "versionCode": 92,
-  "versionName": "1.10.51",
-  "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.51/jiangxi-zhuanshengben.apk",
+  "versionCode": 93,
+  "versionName": "1.10.52",
+  "apkUrl": "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.52/jiangxi-zhuanshengben.apk",
   "mirrors": [
-    "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.51/jiangxi-zhuanshengben.apk",
-    "https://gh-proxy.com/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.51/jiangxi-zhuanshengben.apk",
-    "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.51/jiangxi-zhuanshengben.apk"
+    "https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.52/jiangxi-zhuanshengben.apk",
+    "https://gh-proxy.com/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.52/jiangxi-zhuanshengben.apk",
+    "https://ghproxy.net/https://github.com/Msk-L/jiangxi-zhuanshengben/releases/download/v1.10.52/jiangxi-zhuanshengben.apk"
   ],
-  "size": 1205673,
-  "sha256": "e1a2cb9f7bef1ae663df2047106042fa587499a92fd7021bbc3f62005e0dc58e",
-  "notes": "1.10.51 Xme清单修复：备份去重复、考试年份去重复、答题卡关闭、科目tab一致。覆盖安装保留数据，请勿先卸载。",
+  "size": 1258921,
+  "sha256": "929497dc8268c44041692a227627927a148c4aa01fdcdb6039bfc98af45474d5",
+  "notes": "1.10.52 词组搭配修复：移植语料搭配、原书搭配连写还原，覆盖4312/4344词。覆盖安装保留数据，请勿先卸载。",
   "signerSha256": "40bd6d8583418d218707979fc5c22fb431161e652db6fbb9c0d6b058a630cf2f",
-  "signature": "MEQCIG+U6H9U8ER5NhjYhCc8PaJ+tv2SsOufS+R8dq5LddtfAiAZrCkAnJsOyR8aDJa8B9sfI6V0y+TErEMKQlem9isQFw=="
+  "signature": "MEQCIEXojHChOnCrBop4YGrZ6WxrkPyI5+XQURQkubOdJkv0AiAG0er8KQyO2JBaj0u5KdMFGPfyzSylmUoZ1xERxo9AsA=="
 }
