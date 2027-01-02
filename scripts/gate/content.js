@@ -14,8 +14,11 @@ module.exports = function (ctx) {
   const size = Buffer.byteLength(index, "utf8");
   const gz = zlib.gzipSync(Buffer.from(index, "utf8"), { level: 9 }).length;
   console.log("INFO index.html 大小 " + size + " 字节，gzip " + gz + " 字节");
-  ok(size < 3.0 * 1024 * 1024, "index.html 体积在预算内 (<3.0MB)");
-  ok(gz < 1.1 * 1024 * 1024, "index.html gzip 体积在预算内 (<1.1MB，离线单文件)");
+  // 预算 1.10.52 上调：移植空间版 OANC 语料搭配（约 128KB 紧凑编码，
+  // 词组搭配覆盖 3357 -> 4312 词）是用户可见数据修复，旧预算容不下；
+  // 仍设上限防无界膨胀，后续新增大块数据须先做紧凑编码再谈预算。
+  ok(size < 3.3 * 1024 * 1024, "index.html 体积在预算内 (<3.3MB)");
+  ok(gz < 1.2 * 1024 * 1024, "index.html gzip 体积在预算内 (<1.2MB，离线单文件)");
 
   const iconMain = read("android/res/drawable/ic_launcher.xml");
   ok(iconMain.length < 2000 && iconMain.includes("ic_launcher_background"), "主图标为引用式 layer-list（无重复大图）");
