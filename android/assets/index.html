@@ -1207,6 +1207,39 @@ input,select,textarea{background:var(--p-soft)!important;border:0!important;bord
 .pv-ava{display:flex!important;align-items:center;justify-content:center;text-align:center;line-height:1}
 .star-banner.pv-row .tx b{font-size:16px;white-space:nowrap}
 @media (max-width:380px){.star-banner.pv-row .tx b{font-size:14.5px}}
+
+/* 1.10.49 Xme清单：导航不遮卡/答题卡去空白/必背计数一致/禁用对比/我的去重复折叠紧凑（预览结构不变） */
+#app{padding-bottom:calc(128px + env(safe-area-inset-bottom))}
+html{scroll-padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+.home-fold{scroll-margin-bottom:calc(112px + env(safe-area-inset-bottom))}
+.answer-card{margin:14px 0!important;padding:6px 18px!important}
+.answer-card summary{padding:12px 2px}
+.answer-card[open]{margin:0!important;padding:14px 18px calc(20px + env(safe-area-inset-bottom))!important;max-height:min(58vh,440px);background:#FFFFFF!important;z-index:70;box-shadow:0 -18px 50px rgba(0,0,0,.35)}
+.answer-card[open] summary{padding:4px 2px 12px}
+.answer-grid.grid{gap:8px}
+.answer-grid button{height:44px}
+.pv-round:disabled{opacity:.62;color:var(--dim)}
+.btn:disabled{opacity:.68}
+.pv-row:disabled{opacity:.68!important}
+.fold{padding:0!important;margin-top:10px!important}
+.fold>button{min-height:52px;padding:10px 18px}
+.fold-body{padding:2px 14px 14px}
+.fold-body .card{margin-top:8px}
+:root[data-theme=dark] .answer-card[open]{background:#1C1C1E!important}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .answer-card[open]{background:#1C1C1E!important}}
+
+.pv-subj-acts{display:grid;grid-template-columns:repeat(3,1fr);border-top:.5px solid var(--border);margin:0 16px}
+.pv-subj-acts button{border:0;background:transparent;color:var(--accent);font-size:15px;font-weight:600;min-height:46px;cursor:pointer;padding:8px 2px;white-space:nowrap}
+.pv-subj-acts button+button{border-left:.5px solid var(--border)}
+.pv-subj+.pv-subj{border-top:.5px solid var(--border)}
+.pv-vocab-stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:6px 8px 14px}
+.pv-vocab-stats b{font-size:22px;font-weight:800;display:block;font-variant-numeric:tabular-nums}
+.pv-vocab-stats span{font-size:12px;color:var(--dim)}
+.today-card{border-radius:24px!important}
+.next-node{border-radius:24px!important;width:100%;text-align:left;box-sizing:border-box}
+.next-node .nn-tx{min-width:0;flex:1}
+.next-node .nn-tx b{display:block;overflow-wrap:anywhere}
+.pv-sec span{text-align:right;max-width:55%}
 </style>
 </head>
 <body>
@@ -6550,48 +6583,41 @@ function renderHome(){
     + _progCard("pv-go-points","必背","#30D158",_plan.todayP,_plan.dailyPoints,"条",_plan.todayP>=_plan.dailyPoints?"已达标":"还差 "+(_plan.dailyPoints-_plan.todayP)+" 条")
     + _progCard("pv-go-vocab","单词","#64D2FF",_todayW,20,"词",_todayW>=20?"已达标":"还差 "+(20-_todayW)+" 词")
     + '</div><p class="dim small" style="margin:8px 2px 0">已完成 '+_pctAll+'%</p></div>';
-  html += '<details class="home-fold"><summary>我的科目与快捷入口 ›</summary><div class="sec"><h3>我的科目</h3><button type="button" id="change-pro">更换专业科目'+uiIcon('chev')+'</button></div>'
-    + '<div class="bento">';
+  html += '<div class="pv-sec"><h3>我的科目</h3><button type="button" id="change-pro">更换专业科目 ›</button></div><div class="pv-group">';
   displayedSubjects().forEach(function(s){
     var ins = insight(s.key); var meta = subjectMeta(s.key);
-    var pct = ins.predicted===null?0:ins.predicted;
     var wrongN = wrongItems(false).filter(function(i){return i.w.key===s.key;}).length;
-    html += '<div class="card subj">'
-      + '<span class="top"><span class="s-ic '+meta[0]+'">'+subjectIcon(s.key)+'</span>'
-      + '<span class="pct">'+(ins.predicted===null?'—':ins.predicted)+'<small>'+(ins.predicted===null?(ins.answered?' 样本不足':' 未测评'):'% 估算掌握')+'</small></span></span>'
-      + '<h4>'+esc(s.name)+'</h4><p>已刷 '+ins.answered+' 题 · 必背 '+allPoints(s.key).filter(function(p){return state.memorized.indexOf(p.id)>=0;}).length+'/'+allPoints(s.key).length+'</p>'
-      + '<span class="bar"><i style="width:'+pct+'%;background:'+meta[1]+';box-shadow:0 0 10px '+meta[1]+'66"></i></span>'
-      + '<span class="subj-actions">'
-      + '<button type="button" class="subj-act primary" data-act="quiz" data-key="'+s.key+'" aria-label="'+esc(s.name)+'刷题">'+uiIcon('play')+'刷题</button>'
-      + '<button type="button" class="subj-act" data-act="weak" data-key="'+s.key+'" aria-label="'+esc(s.name)+'薄弱强化">'+uiIcon('target')+'薄弱</button>'
-      + '<button type="button" class="subj-act" data-act="wrong" data-key="'+s.key+'" aria-label="'+esc(s.name)+'错题，共 '+wrongN+' 道">'+uiIcon('xbook')+'错题'+(wrongN?'<span class="act-badge">'+wrongN+'</span>':'')+'</button>'
-      + '<button type="button" class="subj-act" data-act="points" data-key="'+s.key+'" aria-label="'+esc(s.name)+'必背知识点">'+uiIcon('book')+'必背</button>'
-      + '</span></div>';
+    var memN = allPoints(s.key).filter(function(p){return state.memorized.indexOf(p.id)>=0;}).length;
+    html += '<div class="pv-subj">'
+      + '<button type="button" class="pv-row" data-act="quiz" data-key="'+s.key+'" aria-label="'+esc(s.name)+'刷题"><span class="pv-ic" style="background:'+meta[1]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+subjectIcon(s.key)+'</svg></span>'
+      + '<span class="tx"><b>'+esc(s.name)+'</b><span>已刷 '+ins.answered+' 题 · 必背 '+memN+'/'+allPoints(s.key).length+(ins.predicted===null?' · 未测评':' · 掌握 '+ins.predicted+'%')+'</span></span>'
+      + '<span class="val">刷题</span><span class="chev">›</span></button>'
+      + '<div class="pv-subj-acts">'
+      + '<button type="button" data-act="weak" data-key="'+s.key+'">薄弱强化</button>'
+      + '<button type="button" data-act="wrong" data-key="'+s.key+'">错题'+(wrongN?' '+wrongN:'')+'</button>'
+      + '<button type="button" data-act="points" data-key="'+s.key+'">必背</button>'
+      + '</div></div>';
   });
   html += '</div>';
-  html += '<div class="sec"><h3>快捷入口</h3><span>'+examYear()+' 年 · 时政 '+shizhengRange()+'</span></div>'
-    + '<div class="card quick">'
-    + '<button type="button" class="q-row" id="quick-wrong"><span class="q-ic tint-rose">'+uiIcon('notebook')+'</span>'
-    + '<span class="q-tx"><b>错题本</b><span>点科目直接随机刷错题</span></span>'
-    + (wrongTotal?'<span class="q-badge">'+wrongTotal+' 题</span>':'')+'<svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>'
-    + '<button type="button" class="q-row" id="quick-points"><span class="q-ic tint-blue">'+uiIcon('book')+'</span>'
-    + '<span class="q-tx"><b>必背知识点</b><span>四科共 '+allPoints().length+' 条 · 遮挡自测</span></span>'
-    + '<svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>'
-    + '<button type="button" class="q-row" id="quick-dict"><span class="q-ic tint-violet">'+uiIcon('type')+'</span>'
-    + '<span class="q-tx"><b>默写复习</b><span>今日到期 '+due+' 条 · 待首次默写 '+fresh+' 条</span></span>'
-    + '<svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>'
+  html += '<div class="pv-sec"><h3>快捷入口</h3><span>'+examYear()+' 年</span></div>'
+    + '<div class="pv-group" id="quick-group">'
+    + '<button type="button" class="pv-row" id="quick-wrong"><span class="pv-ic" style="background:#FF453A">'+uiIcon('notebook')+'</span><span class="tx"><b>错题本</b><span>点科目直接随机刷错题</span></span>'+(wrongTotal?'<span class="val">'+wrongTotal+' 题</span>':'')+'<span class="chev">›</span></button>'
+    + '<button type="button" class="pv-row" id="quick-points"><span class="pv-ic" style="background:#0A84FF">'+uiIcon('book')+'</span><span class="tx"><b>必背知识点</b><span>四科共 '+allPoints().length+' 条 · 遮挡自测</span></span><span class="chev">›</span></button>'
+    + '<button type="button" class="pv-row" id="quick-dict"><span class="pv-ic" style="background:#BF5AF2">'+uiIcon('type')+'</span><span class="tx"><b>默写复习</b><span>今日到期 '+due+' 条 · 待首次默写 '+fresh+' 条</span></span><span class="chev">›</span></button>'
     + '</div>';
-  html += '</details>';
-  html += '<details class="home-fold"><summary>更多：本周学习与设置 ›</summary><div class="sec"><h3>本周学习</h3><span>共 <b style="color:#34d399">'+weekTotal+'</b> 题</span></div>'
-    + '<div class="card week"><div class="w-head"><b>每日刷题量</b><span>最近 7 天</span></div>'
+  html += '<div class="pv-sec"><h3>本周学习</h3><span>共 '+weekTotal+' 题</span></div>'
+    + '<div class="pv-card week"><div class="w-head"><b>每日刷题量</b><span>最近 7 天</span></div>'
     + '<div class="bars">' + week.map(function(d){
         return '<div class="col'+(d.today?' today':'')+'"><i style="height:'+Math.max(6,Math.round(d.count/weekMax*100))+'%"></i><em>周'+d.label+'</em></div>';
       }).join('') + '</div></div>';
   html += backupHtml;
-  html += '<section class="card"><h2>考试年份与目标日期</h2>' + yearPickerHtml()
-    + '<p class="row" style="margin-top:10px"><span class="dim small">修改目标日期</span><button type="button" class="date-trigger" id="target-date" aria-haspopup="dialog">'+uiIcon('cal')+targetParts[0]+' 年 '+Number(targetParts[1])+' 月 '+Number(targetParts[2])+' 日</button><button class="btn" id="reset-date">恢复预估日期</button></p></section>';
-  html += '<section class="card"><h2>离线版说明</h2><p class="dim small" style="line-height:1.7">断网、飞行模式都能用。账号和进度只存在本机，删掉应用或清理数据会丢失，请定期在「我的」里导出备份。</p>'
-    + '<p class="row"><button class="btn" id="reset">恢复为导出时的快照</button></p></section></details>';
+  html += '<div class="pv-sec"><h3>考试设置</h3></div><div class="pv-group"><div style="padding:14px 16px 4px;font-size:17px;font-weight:600">考试年份</div>'
+    + '<div style="padding:0 16px 8px">' + yearPickerHtml() + '</div>'
+    + '<button type="button" class="pv-row" id="target-date" aria-haspopup="dialog"><span class="pv-ic" style="background:#FF9F0A">'+uiIcon('cal')+'</span><span class="tx"><b>目标日期</b><span>官方公布后可改</span></span><span class="val">'+targetParts[0]+' 年 '+Number(targetParts[1])+' 月 '+Number(targetParts[2])+' 日</span><span class="chev">›</span></button>'
+    + '<button type="button" class="pv-row" id="reset-date"><span class="pv-ic" style="background:#8E8E93">'+uiIcon('refresh')+'</span><span class="tx"><b>恢复预估日期</b></span><span class="chev">›</span></button>'
+    + '<div class="pv-row"><span class="pv-ic" style="background:#30D158">'+uiIcon('book')+'</span><span class="tx"><b>离线版说明</b><span>断网可用 · 进度只存本机，定期导出备份</span></span></div>'
+    + '<button type="button" class="pv-row" id="reset"><span class="pv-ic" style="background:#FF453A">'+uiIcon('refresh')+'</span><span class="tx"><b>恢复为导出时的快照</b></span><span class="chev">›</span></button>'
+    + '</div>';
   app.innerHTML = html;
   timer = setInterval(function(){ var rr=remaining(); var d=document.getElementById("cd-days"); var h=document.getElementById("cd-hms"); if(d)d.textContent=rr.days; if(h)h.textContent=pad(rr.hours)+":"+pad(rr.minutes); },1000);
   bindYearPicker();
@@ -7026,8 +7052,9 @@ function renderPoints(){
   var _todayP=((state.activity||{})[todayStr()]||{}).points||0;
   var _dailyP=(state.plan&&state.plan.dailyPoints)||5;
   var html = '<p class="pv-eyebrow">'+esc(subjectName(view.key))+' · 今日 '+_dailyP+' 条</p><h1 class="pv-title">必背</h1>';
-  html += '<div class="pv-prow"><span>第 '+(_qi+1)+' / '+Math.min(_queue.length,Math.max(1,_dailyP-_todayP))+' 条</span>'
-    + '<span class="pv-bar"><i style="width:'+Math.round((_qi+1)/Math.max(1,Math.min(_queue.length,Math.max(1,_dailyP-_todayP)))*100)+'%;background:#30D158"></i></span>'
+  var _pvTotal=Math.max(1,_dailyP); var _pvCur=Math.min(_pvTotal,_qi+1);
+  html += '<div class="pv-prow"><span>第 '+_pvCur+' / '+_pvTotal+' 条</span>'
+    + '<span class="pv-bar"><i style="width:'+Math.round(_pvCur/_pvTotal*100)+'%;background:#30D158"></i></span>'
     + '<span class="pv-badge green">已背 '+done+' 条</span></div>';
   if(_item){
     html += '<section class="pv-qcard"><p class="dim small" style="margin:0">'+esc(_item.title)+'</p>'
@@ -8524,7 +8551,7 @@ function renderSubjective(){
 }
 
 
-var APP_VERSION_CODE = 89, APP_VERSION_NAME="1.10.48";
+var APP_VERSION_CODE = 91, APP_VERSION_NAME="1.10.50";
 var UPDATE_URL="https://raw.githubusercontent.com/Msk-L/jiangxi-zhuanshengben/main/version.json";
 var UPDATE_URLS=[UPDATE_URL,
  "https://cdn.jsdelivr.net/gh/Msk-L/jiangxi-zhuanshengben@main/version.json",
@@ -9075,7 +9102,7 @@ function renderMine(){
     +'<section class="card"><h2>账号</h2><p class="dim small" style="line-height:1.7">退出登录后需要输入账号密码才能再进入；进度仍保存在本机该账号下，不会被删除。不同账号的选科和进度互相隔离。</p>'
     +'<p class="row" style="flex-wrap:wrap"><button class="btn" id="export-cred-enc">导出加密凭证（口令保护）</button><button class="btn" id="logout">退出登录</button></p>'
     +'<p class="dim small" style="line-height:1.7">加密凭证不含明文密码，用你自设的凭证口令加密；换手机或重装后在登录页导入并输入口令即可登录。导出前需先验证当前账号密码。</p>'
-    +'<p class="row"><button class="btn" id="check-update">检查更新（当前 '+APP_VERSION_NAME+'）</button></p><p class="dim small" data-update-check-status style="line-height:1.7">'+esc(updateCheckStatusText())+'</p><p class="dim small">专升本（适用江西）'+APP_VERSION_NAME+' · 离线可用</p></section>'
+    +'<p class="dim small" data-update-check-status style="line-height:1.7">'+esc(updateCheckStatusText())+'</p><p class="dim small">专升本（适用江西）'+APP_VERSION_NAME+' · 离线可用</p></section>'
 
     +'<section class="card"><h2>隐私与数据说明</h2><p class="dim small" style="line-height:1.8">账号、进度、错题、必背和 API 配置默认只存在本机，不上传作者服务器。以下情况会联网并把相应内容发给第三方：① 检查更新时向 GitHub/镜像请求版本号；② 免费在线朗读把要读的单词/句子发给百度翻译语音服务（fanyi.baidu.com），百度不可用时英文短词改发有道词典语音服务（dict.youdao.com），首次朗读前会弹窗告知；③ API 朗读把文本发给你配置的服务商；④ AI 评价把答题照片、题目和参考答案发给你配置的 API 服务商；⑤ 点外链（如 Star、下载语音引擎）会打开对应网站/商店。账号凭证图片含明文密码，请勿分享；加密凭证与加密备份用你自设口令加密，口令只在本机使用、不保存，忘了无法恢复。内容版权说明见仓库 NOTICE.md：代码为 MIT，单词书等第三方内容权利归原作者/出版方。</p></section>';
   app.innerHTML=html;
@@ -9084,7 +9111,7 @@ function renderMine(){
     if(h.textContent.trim()==="我的进度")return;
     var fold=document.createElement("div"); fold.className="fold";
     var btn=document.createElement("button"); btn.type="button";
-    var foldLabel={"数据备份（重要）":"数据备份与恢复","AI 评价 API 配置":"AI 评价与朗读配置","修改密码":"账号与密码","账号":"检查更新与账号","隐私与数据说明":"隐私与数据说明"}[h.textContent.trim()]||h.textContent.trim();
+    var foldLabel={"数据备份（重要）":"备份文件（导出 / 导入）","AI 评价 API 配置":"AI 评价与朗读配置","修改密码":"账号与密码","账号":"账号与凭证","隐私与数据说明":"隐私与数据说明"}[h.textContent.trim()]||h.textContent.trim();
     btn.innerHTML='<span>'+esc(foldLabel)+'</span><span aria-hidden="true">▾</span>';
     var body=document.createElement("div"); body.className="fold-body"; body.style.display="none";
     sec.parentNode.insertBefore(fold,sec); fold.appendChild(btn); fold.appendChild(body); body.appendChild(sec);
@@ -9101,7 +9128,7 @@ function renderMine(){
     renderMine(); }; });
   function _openFold(label){ var btns=app.querySelectorAll(".fold > button"); for(var i=0;i<btns.length;i++){ if(btns[i].textContent.indexOf(label)>=0){ var body=btns[i].nextSibling; if(body&&body.style.display==="none")btns[i].click(); btns[i].scrollIntoView({behavior:"smooth",block:"start"}); return; } } }
   document.getElementById("mine-tts-row").onclick=function(){ _openFold("AI 评价与朗读配置"); };
-  document.getElementById("mine-backup-row").onclick=function(){ _openFold("数据备份与恢复"); };
+  document.getElementById("mine-backup-row").onclick=function(){ _openFold("备份文件"); };
   document.getElementById("mine-plan-row").onclick=function(){ view={name:"plan"}; render(); };
   document.getElementById("mine-wrong-row").onclick=function(){ view={name:"wrong",showMastered:false,revealed:{}}; render(); };
   document.getElementById("mine-mock-row").onclick=function(){ view={name:"mockSetup"}; render(); };
@@ -9122,7 +9149,7 @@ function renderMine(){
     pendingCred={username:r.username,password:r.password,saved:false,next:"mine",msg:"密码已修改，请保存新的账号图片。"};
     render();
   };
-  document.getElementById("check-update").onclick=function(){checkUpdate(true);};
+  var _cu=document.getElementById("check-update"); if(_cu)_cu.onclick=function(){checkUpdate(true);};
   var starBtn=document.getElementById("mine-star-go"); if(starBtn) starBtn.onclick=function(){ if(state.starPrompt){state.starPrompt.starred=true; save();} if(window.AndroidBridge && AndroidBridge.openUrl){ AndroidBridge.openUrl(STAR_URL); } else window.open(STAR_URL,"_blank"); };
   document.getElementById("export-cred-enc").onclick=function(){
     var a2=currentAccount(); if(!a2) return;
@@ -9619,7 +9646,7 @@ function renderHomeExtras(){
       if(tc&&tc.nextSibling) app.insertBefore(nd,tc.nextSibling); else app.appendChild(nd);
       nd.onclick=function(){if(window.__zsbSession&&__zsbSession.openKeyNodes)__zsbSession.openKeyNodes();};}}catch(e){}
   }
-  var quick=app.querySelector(".card.quick");
+  var quick=document.getElementById("quick-group");
   if(quick&&!document.getElementById("quick-mock")){
     var rows=[
       ["quick-plan","学习计划","今日刷题 "+p.todayQ+"/"+p.dailyQ+" · 必背 "+p.todayP+"/"+p.dailyPoints+(p.behind>0?" · 落后 "+p.behind+" 题":""),p.behind>0?"落后提醒":"","cal"],
@@ -9627,10 +9654,10 @@ function renderHomeExtras(){
       ["quick-stats","数据统计","正确率趋势 · 考点热力图","","chart"]
     ];
     rows.forEach(function(r){
-      var b=document.createElement("button"); b.type="button"; b.className="q-row"; b.id=r[0];
-      b.innerHTML='<span class="q-ic tint-blue">'+uiIcon(r[4]||"target")+'</span><span class="q-tx"><b>'+r[1]+'</b><span>'+esc(r[2])+'</span></span>'
-        +(r[3]?'<span class="q-badge">'+r[3]+'</span>':"")
-        +'<svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
+      var b=document.createElement("button"); b.type="button"; b.className="pv-row"; b.id=r[0];
+      b.innerHTML='<span class="pv-ic" style="background:#0A84FF">'+uiIcon(r[4]||"target")+'</span><span class="tx"><b>'+r[1]+'</b><span>'+esc(r[2])+'</span></span>'
+        +(r[3]?'<span class="val">'+r[3]+'</span>':"")
+        +'<span class="chev">›</span>';
       quick.appendChild(b);
     });
     document.getElementById("quick-plan").onclick=function(){view={name:"plan"};render();};
@@ -10375,7 +10402,7 @@ function todayWordCount(){ try{ var a=(state.activity||{})[todayStr()]||{};
   return Array.isArray(a.wordIds)?a.wordIds.length:(a.words||0); }catch(e){ return 0; } }
 function renderVocabHomeCard(){
     if(currentAccount()&&!pendingCred&&view.name==="home"){
-      var quick=app.querySelector(".card.quick");
+      var quick=document.getElementById("quick-group");
       if(quick&&!document.getElementById("quick-vocab")){
         ensureVocab();
         var books=[builtinBook()].concat(state.vocabBooks);
@@ -10383,23 +10410,16 @@ function renderVocabHomeCard(){
         books.forEach(function(bk){ var st=bookStats(bk); agg.total+=st.total; agg.learned+=st.learned; agg.due+=st.due; agg.overdue+=st.overdue; agg.fresh+=st.fresh; });
         var todayTask=Math.min(20,agg.due+agg.fresh);
         var pct=agg.total?Math.round(agg.learned/agg.total*100):0;
-        var hero=document.createElement("section"); hero.className="vocab-hero"; hero.id="quick-vocab";
-        hero.innerHTML='<div class="vh-top"><span class="vh-ic">'+uiIcon("book")+'</span>'
-          +'<div><h3>背单词</h3><p class="vh-sub">《专升本英语 你还在背单词吗》原书完整导入</p></div>'
-          +'<span class="vh-badge">今日任务</span></div>'
-          +'<div class="vh-stats">'
-          +'<div class="vh-stat"><b>'+agg.total+'</b><span>总词量</span></div>'
-          +'<div class="vh-stat"><b>'+agg.learned+'</b><span>已学 · '+pct+'%</span></div>'
-          +'<div class="vh-stat"><b>'+agg.due+'</b><span>今日待复习'+(agg.overdue?' · 逾期 '+agg.overdue:'')+'</span></div></div>'
-          +'<div class="vh-bar"><i style="width:'+pct+'%"></i></div>'
-          +'<div class="vh-row"><p class="vh-task">今日进度 <b>'+todayWordCount()+'/20 词</b> · 今日任务 '+todayTask+' 词：先复习到期词，再学新词<br>选义 · 拼写（只测已背）· 例句翻译 · 记忆曲线</p>'
-          +'<div class="vh-btns">'
-          +(agg.due?'<button type="button" class="vh-review" id="vocab-review"><span class="vh-dot"></span>今日复习 '+agg.due+' 词</button>':"")
-          +'<button type="button" class="vh-go" id="vocab-go">'+(agg.due?"背新词 →":"开始背词 →")+'</button></div></div>';
+        var hero=document.createElement("section"); hero.className="pv-group"; hero.id="quick-vocab";
+        hero.innerHTML='<button type="button" class="pv-row" id="vocab-go"><span class="pv-ic" style="background:#64D2FF">'+uiIcon("book")+'</span>'
+          +'<span class="tx"><b>背单词</b><span>今日 '+todayWordCount()+'/20 词 · 待复习 '+agg.due+' 词'+(agg.overdue?' · 逾期 '+agg.overdue:'')+'</span></span>'
+          +'<span class="val">'+(agg.due?"复习":"开始")+'</span><span class="chev">›</span></button>'
+          +'<div class="pv-vocab-stats"><div><b>'+agg.total+'</b><span>总词量</span></div><div><b>'+agg.learned+'</b><span>已学 · '+pct+'%</span></div><div><b>'+agg.due+'</b><span>今日待复习</span></div></div>'
+          +(agg.due?'<div class="pv-subj-acts" style="grid-template-columns:1fr 1fr"><button type="button" id="vocab-review">今日复习 '+agg.due+' 词</button><button type="button" id="vocab-new">背新词</button></div>':"");
         var todayCard=document.getElementById("today-task-card");
         if(todayCard&&todayCard.nextSibling) app.insertBefore(hero,todayCard.nextSibling);
         else quick.parentNode.insertBefore(hero,quick);
-        document.getElementById("vocab-go").onclick=function(){view={name:"vocab"};render();};
+        document.getElementById("vocab-go").onclick=function(){view={name:"vocab"};render();}; var vn=document.getElementById("vocab-new"); if(vn)vn.onclick=function(){view={name:"vocab"};render();};
         var vr=document.getElementById("vocab-review");
         if(vr)vr.onclick=function(){startReview(null);};
       }
